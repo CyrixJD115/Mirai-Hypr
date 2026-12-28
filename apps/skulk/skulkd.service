@@ -1,0 +1,11 @@
+[Unit]
+Description=Skulk's engine: remembers connections and warns, with no window open
+
+[Service]
+ExecStart=%h/.local/bin/skulkd serve
+Restart=on-failure
+RestartSec=5
+Nice=5
+
+[Install]
+WantedBy=default.target

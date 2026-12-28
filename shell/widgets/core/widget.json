@@ -1,0 +1,915 @@
+{
+ "category": "System",
+ "title": "Ring core",
+ "symbol": "target",
+ "help": "Every ring shows one thing of this computer; the middle beats with the sound",
+ "back": "none",
+ "options": [
+  {
+   "key": "rings",
+   "title": "Rings",
+   "kind": "number",
+   "min": 1,
+   "max": 8,
+   "step": 1,
+   "unit": "",
+   "default": 7
+  },
+  {
+   "key": "ring1",
+   "title": "Ring 1",
+   "kind": "choice",
+   "of": [
+    [
+     "cpu",
+     "Processor"
+    ],
+    [
+     "cores",
+     "Busiest core"
+    ],
+    [
+     "memory",
+     "Memory"
+    ],
+    [
+     "swap",
+     "Swap"
+    ],
+    [
+     "gpu",
+     "Graphics"
+    ],
+    [
+     "gpumem",
+     "Video memory"
+    ],
+    [
+     "disk",
+     "Disk"
+    ],
+    [
+     "read",
+     "Reading"
+    ],
+    [
+     "write",
+     "Writing"
+    ],
+    [
+     "down",
+     "Download"
+    ],
+    [
+     "up",
+     "Upload"
+    ],
+    [
+     "heat",
+     "Heat"
+    ],
+    [
+     "gpuheat",
+     "Graphics heat"
+    ],
+    [
+     "diskheat",
+     "Disk heat"
+    ],
+    [
+     "battery",
+     "Battery"
+    ],
+    [
+     "watts",
+     "Power"
+    ],
+    [
+     "fan",
+     "Fans"
+    ],
+    [
+     "load",
+     "Load"
+    ],
+    [
+     "volume",
+     "Volume"
+    ],
+    [
+     "light",
+     "Brightness"
+    ],
+    [
+     "sound",
+     "Sound"
+    ],
+    [
+     "seconds",
+     "Seconds"
+    ],
+    [
+     "minutes",
+     "Minutes"
+    ],
+    [
+     "hours",
+     "Hours"
+    ]
+   ],
+   "default": "cpu"
+  },
+  {
+   "key": "ring2",
+   "title": "Ring 2",
+   "kind": "choice",
+   "of": [
+    [
+     "cpu",
+     "Processor"
+    ],
+    [
+     "cores",
+     "Busiest core"
+    ],
+    [
+     "memory",
+     "Memory"
+    ],
+    [
+     "swap",
+     "Swap"
+    ],
+    [
+     "gpu",
+     "Graphics"
+    ],
+    [
+     "gpumem",
+     "Video memory"
+    ],
+    [
+     "disk",
+     "Disk"
+    ],
+    [
+     "read",
+     "Reading"
+    ],
+    [
+     "write",
+     "Writing"
+    ],
+    [
+     "down",
+     "Download"
+    ],
+    [
+     "up",
+     "Upload"
+    ],
+    [
+     "heat",
+     "Heat"
+    ],
+    [
+     "gpuheat",
+     "Graphics heat"
+    ],
+    [
+     "diskheat",
+     "Disk heat"
+    ],
+    [
+     "battery",
+     "Battery"
+    ],
+    [
+     "watts",
+     "Power"
+    ],
+    [
+     "fan",
+     "Fans"
+    ],
+    [
+     "load",
+     "Load"
+    ],
+    [
+     "volume",
+     "Volume"
+    ],
+    [
+     "light",
+     "Brightness"
+    ],
+    [
+     "sound",
+     "Sound"
+    ],
+    [
+     "seconds",
+     "Seconds"
+    ],
+    [
+     "minutes",
+     "Minutes"
+    ],
+    [
+     "hours",
+     "Hours"
+    ]
+   ],
+   "default": "memory"
+  },
+  {
+   "key": "ring3",
+   "title": "Ring 3",
+   "kind": "choice",
+   "of": [
+    [
+     "cpu",
+     "Processor"
+    ],
+    [
+     "cores",
+     "Busiest core"
+    ],
+    [
+     "memory",
+     "Memory"
+    ],
+    [
+     "swap",
+     "Swap"
+    ],
+    [
+     "gpu",
+     "Graphics"
+    ],
+    [
+     "gpumem",
+     "Video memory"
+    ],
+    [
+     "disk",
+     "Disk"
+    ],
+    [
+     "read",
+     "Reading"
+    ],
+    [
+     "write",
+     "Writing"
+    ],
+    [
+     "down",
+     "Download"
+    ],
+    [
+     "up",
+     "Upload"
+    ],
+    [
+     "heat",
+     "Heat"
+    ],
+    [
+     "gpuheat",
+     "Graphics heat"
+    ],
+    [
+     "diskheat",
+     "Disk heat"
+    ],
+    [
+     "battery",
+     "Battery"
+    ],
+    [
+     "watts",
+     "Power"
+    ],
+    [
+     "fan",
+     "Fans"
+    ],
+    [
+     "load",
+     "Load"
+    ],
+    [
+     "volume",
+     "Volume"
+    ],
+    [
+     "light",
+     "Brightness"
+    ],
+    [
+     "sound",
+     "Sound"
+    ],
+    [
+     "seconds",
+     "Seconds"
+    ],
+    [
+     "minutes",
+     "Minutes"
+    ],
+    [
+     "hours",
+     "Hours"
+    ]
+   ],
+   "default": "gpu"
+  },
+  {
+   "key": "ring4",
+   "title": "Ring 4",
+   "kind": "choice",
+   "of": [
+    [
+     "cpu",
+     "Processor"
+    ],
+    [
+     "cores",
+     "Busiest core"
+    ],
+    [
+     "memory",
+     "Memory"
+    ],
+    [
+     "swap",
+     "Swap"
+    ],
+    [
+     "gpu",
+     "Graphics"
+    ],
+    [
+     "gpumem",
+     "Video memory"
+    ],
+    [
+     "disk",
+     "Disk"
+    ],
+    [
+     "read",
+     "Reading"
+    ],
+    [
+     "write",
+     "Writing"
+    ],
+    [
+     "down",
+     "Download"
+    ],
+    [
+     "up",
+     "Upload"
+    ],
+    [
+     "heat",
+     "Heat"
+    ],
+    [
+     "gpuheat",
+     "Graphics heat"
+    ],
+    [
+     "diskheat",
+     "Disk heat"
+    ],
+    [
+     "battery",
+     "Battery"
+    ],
+    [
+     "watts",
+     "Power"
+    ],
+    [
+     "fan",
+     "Fans"
+    ],
+    [
+     "load",
+     "Load"
+    ],
+    [
+     "volume",
+     "Volume"
+    ],
+    [
+     "light",
+     "Brightness"
+    ],
+    [
+     "sound",
+     "Sound"
+    ],
+    [
+     "seconds",
+     "Seconds"
+    ],
+    [
+     "minutes",
+     "Minutes"
+    ],
+    [
+     "hours",
+     "Hours"
+    ]
+   ],
+   "default": "disk"
+  },
+  {
+   "key": "ring5",
+   "title": "Ring 5",
+   "kind": "choice",
+   "of": [
+    [
+     "cpu",
+     "Processor"
+    ],
+    [
+     "cores",
+     "Busiest core"
+    ],
+    [
+     "memory",
+     "Memory"
+    ],
+    [
+     "swap",
+     "Swap"
+    ],
+    [
+     "gpu",
+     "Graphics"
+    ],
+    [
+     "gpumem",
+     "Video memory"
+    ],
+    [
+     "disk",
+     "Disk"
+    ],
+    [
+     "read",
+     "Reading"
+    ],
+    [
+     "write",
+     "Writing"
+    ],
+    [
+     "down",
+     "Download"
+    ],
+    [
+     "up",
+     "Upload"
+    ],
+    [
+     "heat",
+     "Heat"
+    ],
+    [
+     "gpuheat",
+     "Graphics heat"
+    ],
+    [
+     "diskheat",
+     "Disk heat"
+    ],
+    [
+     "battery",
+     "Battery"
+    ],
+    [
+     "watts",
+     "Power"
+    ],
+    [
+     "fan",
+     "Fans"
+    ],
+    [
+     "load",
+     "Load"
+    ],
+    [
+     "volume",
+     "Volume"
+    ],
+    [
+     "light",
+     "Brightness"
+    ],
+    [
+     "sound",
+     "Sound"
+    ],
+    [
+     "seconds",
+     "Seconds"
+    ],
+    [
+     "minutes",
+     "Minutes"
+    ],
+    [
+     "hours",
+     "Hours"
+    ]
+   ],
+   "default": "down"
+  },
+  {
+   "key": "ring6",
+   "title": "Ring 6",
+   "kind": "choice",
+   "of": [
+    [
+     "cpu",
+     "Processor"
+    ],
+    [
+     "cores",
+     "Busiest core"
+    ],
+    [
+     "memory",
+     "Memory"
+    ],
+    [
+     "swap",
+     "Swap"
+    ],
+    [
+     "gpu",
+     "Graphics"
+    ],
+    [
+     "gpumem",
+     "Video memory"
+    ],
+    [
+     "disk",
+     "Disk"
+    ],
+    [
+     "read",
+     "Reading"
+    ],
+    [
+     "write",
+     "Writing"
+    ],
+    [
+     "down",
+     "Download"
+    ],
+    [
+     "up",
+     "Upload"
+    ],
+    [
+     "heat",
+     "Heat"
+    ],
+    [
+     "gpuheat",
+     "Graphics heat"
+    ],
+    [
+     "diskheat",
+     "Disk heat"
+    ],
+    [
+     "battery",
+     "Battery"
+    ],
+    [
+     "watts",
+     "Power"
+    ],
+    [
+     "fan",
+     "Fans"
+    ],
+    [
+     "load",
+     "Load"
+    ],
+    [
+     "volume",
+     "Volume"
+    ],
+    [
+     "light",
+     "Brightness"
+    ],
+    [
+     "sound",
+     "Sound"
+    ],
+    [
+     "seconds",
+     "Seconds"
+    ],
+    [
+     "minutes",
+     "Minutes"
+    ],
+    [
+     "hours",
+     "Hours"
+    ]
+   ],
+   "default": "heat"
+  },
+  {
+   "key": "ring7",
+   "title": "Ring 7",
+   "kind": "choice",
+   "of": [
+    [
+     "cpu",
+     "Processor"
+    ],
+    [
+     "cores",
+     "Busiest core"
+    ],
+    [
+     "memory",
+     "Memory"
+    ],
+    [
+     "swap",
+     "Swap"
+    ],
+    [
+     "gpu",
+     "Graphics"
+    ],
+    [
+     "gpumem",
+     "Video memory"
+    ],
+    [
+     "disk",
+     "Disk"
+    ],
+    [
+     "read",
+     "Reading"
+    ],
+    [
+     "write",
+     "Writing"
+    ],
+    [
+     "down",
+     "Download"
+    ],
+    [
+     "up",
+     "Upload"
+    ],
+    [
+     "heat",
+     "Heat"
+    ],
+    [
+     "gpuheat",
+     "Graphics heat"
+    ],
+    [
+     "diskheat",
+     "Disk heat"
+    ],
+    [
+     "battery",
+     "Battery"
+    ],
+    [
+     "watts",
+     "Power"
+    ],
+    [
+     "fan",
+     "Fans"
+    ],
+    [
+     "load",
+     "Load"
+    ],
+    [
+     "volume",
+     "Volume"
+    ],
+    [
+     "light",
+     "Brightness"
+    ],
+    [
+     "sound",
+     "Sound"
+    ],
+    [
+     "seconds",
+     "Seconds"
+    ],
+    [
+     "minutes",
+     "Minutes"
+    ],
+    [
+     "hours",
+     "Hours"
+    ]
+   ],
+   "default": "battery"
+  },
+  {
+   "key": "ring8",
+   "title": "Ring 8",
+   "kind": "choice",
+   "of": [
+    [
+     "cpu",
+     "Processor"
+    ],
+    [
+     "cores",
+     "Busiest core"
+    ],
+    [
+     "memory",
+     "Memory"
+    ],
+    [
+     "swap",
+     "Swap"
+    ],
+    [
+     "gpu",
+     "Graphics"
+    ],
+    [
+     "gpumem",
+     "Video memory"
+    ],
+    [
+     "disk",
+     "Disk"
+    ],
+    [
+     "read",
+     "Reading"
+    ],
+    [
+     "write",
+     "Writing"
+    ],
+    [
+     "down",
+     "Download"
+    ],
+    [
+     "up",
+     "Upload"
+    ],
+    [
+     "heat",
+     "Heat"
+    ],
+    [
+     "gpuheat",
+     "Graphics heat"
+    ],
+    [
+     "diskheat",
+     "Disk heat"
+    ],
+    [
+     "battery",
+     "Battery"
+    ],
+    [
+     "watts",
+     "Power"
+    ],
+    [
+     "fan",
+     "Fans"
+    ],
+    [
+     "load",
+     "Load"
+    ],
+    [
+     "volume",
+     "Volume"
+    ],
+    [
+     "light",
+     "Brightness"
+    ],
+    [
+     "sound",
+     "Sound"
+    ],
+    [
+     "seconds",
+     "Seconds"
+    ],
+    [
+     "minutes",
+     "Minutes"
+    ],
+    [
+     "hours",
+     "Hours"
+    ]
+   ],
+   "default": "up"
+  },
+  {
+   "key": "middle",
+   "title": "In the middle",
+   "kind": "choice",
+   "of": [
+    [
+     "time",
+     "Time"
+    ],
+    [
+     "cpu",
+     "Processor"
+    ],
+    [
+     "battery",
+     "Battery"
+    ],
+    [
+     "heat",
+     "Heat"
+    ],
+    [
+     "fox",
+     "Fox"
+    ],
+    [
+     "none",
+     "Nothing"
+    ]
+   ],
+   "default": "time"
+  },
+  {
+   "key": "hears",
+   "title": "Beats with the sound",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "names",
+   "title": "Say what they show",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "size",
+   "title": "Width",
+   "kind": "number",
+   "min": 160,
+   "max": 800,
+   "step": 20,
+   "unit": "px",
+   "default": 380
+  },
+  {
+   "key": "spin",
+   "title": "Turning",
+   "kind": "number",
+   "min": 0,
+   "max": 3,
+   "step": 0.1,
+   "unit": "",
+   "default": 1
+  }
+ ]
+}

@@ -1,0 +1,25 @@
+{
+ "category": "Time",
+ "title": "Orbit clock",
+ "symbol": "track_changes",
+ "help": "Your login screen's rings, turning with the time",
+ "back": "none",
+ "options": [
+  {
+   "key": "middle",
+   "title": "In the middle",
+   "kind": "choice",
+   "of": [
+    [
+     "time",
+     "Time"
+    ],
+    [
+     "fox",
+     "Fox"
+    ]
+   ],
+   "default": "time"
+  }
+ ]
+}

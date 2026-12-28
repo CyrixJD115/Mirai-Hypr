@@ -1,0 +1,29 @@
+[package]
+name = "skulk-core"
+description = "Skulk's engine: watches this computer's connections and the world's network"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "skulk_core"
+
+[[bin]]
+name = "skulkd"
+path = "src/main.rs"
+
+[[bin]]
+name = "skulk-sniff"
+path = "src/sniff.rs"
+
+[dependencies]
+libc = "0.2"
+serde.workspace = true
+serde_json.workspace = true
+maxminddb = { version = "0.34", features = ["mmap"] }
+flate2 = "1"
+image.workspace = true
+ureq = "3"
+tungstenite = { version = "0.30", features = ["rustls-tls-webpki-roots"] }
+sgp4 = "2"
+tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd"] }

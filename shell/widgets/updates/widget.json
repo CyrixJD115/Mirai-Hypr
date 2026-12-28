@@ -1,0 +1,8 @@
+{
+ "category": "System",
+ "title": "Updates",
+ "symbol": "system_update_alt",
+ "help": "How many packages are waiting",
+ "back": "glass",
+ "options": []
+}

@@ -1,0 +1,16 @@
+[package]
+name = "den"
+description = "Den: the Mirai desktop's control app, and its command line"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+den-core.workspace = true
+fur-ui.workspace = true
+iced.workspace = true
+image.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+rfd = "0.18"
+tokio = { version = "1", features = ["rt"] }

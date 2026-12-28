@@ -1,0 +1,3 @@
+{ "title": "Network speed", "help": "Down and up, in the bar",
+  "options": [ { "key": "quiet", "title": "Hide when idle", "kind": "switch", "default": false },
+    { "key": "bits", "title": "Count in", "kind": "choice", "of": [[false, "Bytes"], [true, "Bits"]], "default": false } ] }

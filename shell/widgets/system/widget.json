@@ -1,0 +1,20 @@
+{
+ "category": "System",
+ "title": "System rings",
+ "symbol": "memory",
+ "help": "Processor, memory, disk and battery",
+ "options": [
+  {
+   "key": "battery",
+   "title": "Battery",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "upright",
+   "title": "Below each other",
+   "kind": "switch",
+   "default": false
+  }
+ ]
+}

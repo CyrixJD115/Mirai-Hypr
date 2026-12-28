@@ -1,0 +1,46 @@
+{
+ "category": "System",
+ "keywords": ["process", "cpu"],
+ "title": "Busiest programs",
+ "symbol": "monitor_heart",
+ "help": "What works hardest right now",
+ "back": "glass",
+ "options": [
+  {
+   "key": "by",
+   "title": "Sorted by",
+   "kind": "choice",
+   "of": [
+    [
+     "cpu",
+     "Processor"
+    ],
+    [
+     "memory",
+     "Memory"
+    ]
+   ],
+   "default": "cpu"
+  },
+  {
+   "key": "count",
+   "title": "How many",
+   "kind": "number",
+   "min": 2,
+   "max": 8,
+   "step": 1,
+   "unit": "",
+   "default": 5
+  },
+  {
+   "key": "width",
+   "title": "Width",
+   "kind": "number",
+   "min": 200,
+   "max": 520,
+   "step": 10,
+   "unit": "px",
+   "default": 280
+  }
+ ]
+}

@@ -1,0 +1,136 @@
+//! Every theme as a card, and the wallpapers of the one being worn.
+
+use crate::app::{Den, Message, NAV};
+use crate::studio;
+use den_core::packs::Pack;
+use fur_ui::widgets::{El, Tone, arrive, caps, gap, icon, label, press, scroll, thin};
+use fur_ui::{FONT, Skin, fade, hex, mix};
+use iced::widget::{column, container, image, mouse_area, row, space, stack, text};
+use iced::{Border, Center, Color, ContentFit, Fill, Padding, Shadow, Vector, mouse};
+
+/// A wallpaper, or a dark space until it is loaded.
+pub fn picture<'a>(den: &Den, path: &str, height: f32, radius: f32, zoom: f32, a: f32) -> El<'a, Message> {
+    match den.thumbs.get(path) {
+        Some(h) => container(image(h.clone()).width(Fill).height(height).content_fit(ContentFit::Cover).border_radius(radius).scale(zoom).opacity(a)).clip(true).into(),
+        None => container(space()).width(Fill).height(height).into(),
+    }
+}
+
+fn dot<'a>(c: Color) -> El<'a, Message> {
+    container(space()).width(11).height(11).style(move |_| container::Style { background: Some(c.into()), border: Border { radius: fur_ui::round(6.0).into(), ..Default::default() }, ..Default::default() }).into()
+}
+
+fn card<'a>(den: &'a Den, p: &'a Pack, a: f32, k: Skin) -> El<'a, Message> {
+    let on = p.name == den.look.theme;
+    let hot = den.hover.get(&p.name).map_or(0.0, |s| s.value.clamp(0.0, 1.0));
+    let own = |key: &str| fade(hex(p.colors.get(key).map_or("", String::as_str)), a);
+    let accent = own("accent");
+
+    let effect = if p.effect == "none" { "still" } else { p.effect.as_str() };
+    let details = match p.wallpapers.len() {
+        0 => "Palette only".to_string(),
+        1 => format!("{effect}  ·  1 wallpaper"),
+        n => format!("{effect}  ·  {n} wallpapers"),
+    };
+    let names = column![caps(&p.title, own("foreground")), label(details, 10.0, own("dark_foreground"))].spacing(3);
+    let dots = row(["accent", "blue", "magenta", "red"].map(|c| dot(own(c)))).spacing(6);
+    let foot = container(row![names, space().width(Fill), dots].align_y(Center)).padding([13, 17]);
+    let preview: El<'_, Message> = if p.wallpaper.is_empty() {
+        let swatches = row(["accent", "blue", "magenta", "red", "orange"].map(|key| {
+            let color = own(key);
+            container(space()).width(Fill).height(126).style(move |_| container::Style { background: Some(color.into()), ..Default::default() }).into()
+        }));
+        swatches.into()
+    } else {
+        picture(den, &p.wallpaper, 126.0, 18.0, 1.0 + 0.07 * hot, a)
+    };
+    let face = column![preview, foot];
+
+    let mut tools = row![].spacing(2);
+    if hot > 0.05 {
+        let t = Skin { dim: fade(k.fg, hot), accent: fade(accent, hot), danger: fade(k.danger, hot), ..k };
+        let edit = |copy| Message::Studio(studio::Message::Open(p.name.clone(), copy));
+        if p.mine {
+            tools = tools.push(press(t, Tone::Quiet, icon::PENCIL, "", Some(edit(false))));
+        }
+        tools = tools.push(press(t, Tone::Quiet, icon::COPY, "", Some(edit(true))));
+        if p.mine && !on {
+            tools = tools.push(press(t, Tone::Danger, icon::TRASH, "", Some(Message::Doom(Some(p.name.clone())))));
+        }
+    }
+    let tools = container(tools).style(move |_| container::Style { background: Some(fade(k.ink, 0.72 * hot).into()), border: Border { radius: fur_ui::round(99.0).into(), ..Default::default() }, ..Default::default() });
+    let worn = on.then(|| {
+        container(text(icon::CHECK).size(15).font(FONT).color(own("darker_background")))
+            .center(26)
+            .style(move |_| container::Style { background: Some(accent.into()), border: Border { radius: fur_ui::round(99.0).into(), ..Default::default() }, ..Default::default() })
+    });
+    let top = container(row![worn, space().width(Fill), tools]).padding(11);
+
+    let (bg, line) = (own("background"), mix(fade(k.line, 0.5), accent, if on { 1.0 } else { hot }));
+    let body = container(stack![face, top]).padding(2).style(move |_| container::Style {
+        background: Some(bg.into()),
+        border: Border { color: line, width: if on { 2.0 } else { 1.0 }, radius: fur_ui::round(20.0).into() },
+        shadow: Shadow { color: fade(accent, if on { 0.28 } else { 0.38 * hot }), offset: Vector::new(0.0, 4.0 * hot), blur_radius: 14.0 + 22.0 * hot },
+        ..Default::default()
+    });
+    // It rises a little when pointed at.
+    let lift = Padding { top: 5.0 - 5.0 * hot, bottom: 5.0 * hot, ..Padding::ZERO };
+    mouse_area(container(body).padding(lift))
+        .on_enter(Message::Hover(p.name.clone(), true))
+        .on_exit(Message::Hover(p.name.clone(), false))
+        .on_press(Message::Wear(p.name.clone()))
+        .interaction(mouse::Interaction::Pointer)
+        .into()
+}
+
+pub fn view(den: &Den) -> El<'_, Message> {
+    let room = den.size.width - NAV - 92.0;
+    let (a, k) = den.arriving(0);
+    let pack = den.worn();
+    let active = pack.map_or("Themes", |p| p.title.as_str());
+    let title = mouse_area(container(column![caps("Active theme", k.second), gap(6), thin(active, 30.0, k.fg)]).width(Fill)).on_press(Message::Drag);
+    let new = press(k, Tone::Main, icon::PLUS, "New theme", Some(Message::Studio(studio::Message::Fresh)));
+    let mut page = column![arrive(k, a, row![title, new].align_y(iced::Bottom)), gap(26)];
+
+    let across = ((room / 262.0) as usize).max(1);
+    let mut grid = column![].spacing(14);
+    let offered: Vec<&Pack> = den.packs.iter().filter(|p| !p.auto).collect();
+    for (r, line) in offered.chunks(across).enumerate() {
+        let mut cells = row![].spacing(18);
+        for (c, p) in line.iter().enumerate() {
+            let (a, k) = den.arriving(1 + r * across + c);
+            cells = cells.push(container(card(den, p, a, k)).padding(Padding { top: (1.0 - a) * 36.0, ..Padding::ZERO }).width(Fill));
+        }
+        for _ in line.len()..across {
+            cells = cells.push(space().width(Fill));
+        }
+        grid = grid.push(cells);
+    }
+
+
+    let (a, k) = den.arriving(1);
+    let more = press(k, Tone::Quiet, icon::IMAGE, "All wallpapers", Some(Message::Go(crate::app::Page::Walls)));
+    page = page.push(arrive(k, a, row![caps("Wallpapers", k.second), space().width(Fill), more].align_y(Center))).push(gap(12));
+    let shown = if den.look.wallpaper.is_empty() { pack.map_or("", |p| &p.wallpaper) } else { &den.look.wallpaper };
+    let walls: Vec<&str> = pack.iter().flat_map(|p| p.wallpapers.iter().map(String::as_str)).collect();
+    let across = ((room / 196.0) as usize).max(1);
+    for line in walls.chunks(across) {
+        let cells = line.iter().map(|w| {
+            let hot = den.hover.get(*w).map_or(0.0, |s| s.value.clamp(0.0, 1.0));
+            let edge = if *w == shown { k.accent } else { fade(k.dim, 0.7 * hot) };
+            let frame = container(picture(den, w, 100.0, 14.0, 1.0 + 0.06 * hot, a)).padding(2).width(182).style(move |_| container::Style {
+                border: Border { color: edge, width: 2.0, radius: fur_ui::round(16.0).into() },
+                ..Default::default()
+            });
+            mouse_area(frame)
+                .on_enter(Message::Hover((*w).to_owned(), true))
+                .on_exit(Message::Hover((*w).to_owned(), false))
+                .on_press(Message::Wallpaper((*w).to_owned()))
+                .interaction(mouse::Interaction::Pointer)
+                .into()
+        });
+        page = page.push(row(cells).spacing(14)).push(gap(14));
+    }
+    page = page.push(gap(12)).push(caps("Themes", k.second)).push(gap(12)).push(grid).push(gap(26)).push(crate::rows::sections(den, "themes", offered.len() + 2));
+    scroll(den.skin(), container(page).padding(Padding { top: 38.0, bottom: 60.0, left: 46.0, right: 46.0 }))
+}

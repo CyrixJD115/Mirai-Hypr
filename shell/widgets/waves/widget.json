@@ -1,0 +1,50 @@
+{
+ "category": "Media",
+ "keywords": ["visualizer", "audio"],
+ "title": "Sound waves",
+ "symbol": "waves",
+ "help": "Dances with whatever you hear",
+ "back": "none",
+ "options": [
+  {
+   "key": "shape",
+   "title": "Shape",
+   "kind": "choice",
+   "of": [
+    [
+     "bars",
+     "Bars"
+    ],
+    [
+     "mirror",
+     "Mirrored"
+    ],
+    [
+     "ring",
+     "Ring"
+    ]
+   ],
+   "default": "mirror"
+  },
+  {
+   "key": "width",
+   "title": "Width",
+   "kind": "number",
+   "min": 200,
+   "max": 1600,
+   "step": 20,
+   "unit": "px",
+   "default": 640
+  },
+  {
+   "key": "height",
+   "title": "Height",
+   "kind": "number",
+   "min": 40,
+   "max": 400,
+   "step": 10,
+   "unit": "px",
+   "default": 140
+  }
+ ]
+}

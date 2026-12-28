@@ -1,0 +1,2 @@
+{ "title": "Tailscale", "help": "Shows whether you are connected; click to switch, right-click to copy your address",
+  "options": [ { "key": "count", "title": "Show how many are online", "kind": "switch", "default": true } ] }

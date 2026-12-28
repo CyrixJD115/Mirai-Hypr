@@ -1,0 +1,35 @@
+{
+ "category": "System",
+ "title": "Radar",
+ "symbol": "radar",
+ "help": "Every open connection is a point; new ones flash",
+ "back": "none",
+ "options": [
+  {
+   "key": "size",
+   "title": "Width",
+   "kind": "number",
+   "min": 140,
+   "max": 700,
+   "step": 20,
+   "unit": "px",
+   "default": 300
+  },
+  {
+   "key": "names",
+   "title": "Say what they are",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "spin",
+   "title": "Turning",
+   "kind": "number",
+   "min": 0.2,
+   "max": 3,
+   "step": 0.1,
+   "unit": "",
+   "default": 1
+  }
+ ]
+}

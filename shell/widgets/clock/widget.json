@@ -1,0 +1,375 @@
+{
+ "category": "Time",
+ "title": "Clock",
+ "symbol": "schedule",
+ "help": "The time, large",
+ "back": "none",
+ "options": [
+  {
+   "key": "design",
+   "title": "Design",
+   "kind": "choice",
+   "of": [
+    [
+     "big",
+     "Big"
+    ],
+    [
+     "side",
+     "At the side"
+    ],
+    [
+     "ring",
+     "Ring"
+    ],
+    [
+     "wave",
+     "Wavy ring"
+    ],
+    [
+     "dial",
+     "Dial"
+    ]
+   ],
+   "default": "big"
+  },
+  {
+   "key": "moves",
+   "title": "The ring moves with",
+   "kind": "choice",
+   "of": [
+    [
+     "sound",
+     "Sound"
+    ],
+    [
+     "cpu",
+     "Processor"
+    ],
+    [
+     "down",
+     "Download"
+    ]
+   ],
+   "default": "sound",
+   "when": [
+    "design",
+    "wave"
+   ]
+  },
+  {
+   "key": "seconds",
+   "title": "Seconds",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "date",
+   "title": "Date",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "stacked",
+   "title": "Hours above minutes",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "weight",
+   "title": "Weight",
+   "kind": "number",
+   "min": 100,
+   "max": 800,
+   "step": 100,
+   "unit": "",
+   "default": 200
+  },
+  {
+   "key": "font",
+   "title": "Font",
+   "kind": "text",
+   "hint": "JetBrainsMono Nerd Font",
+   "default": ""
+  },
+  {
+   "key": "size",
+   "title": "Size of the digits",
+   "kind": "number",
+   "min": 40,
+   "max": 300,
+   "step": 2,
+   "unit": "px",
+   "default": 118
+  },
+  {
+   "key": "wide",
+   "title": "Width of the letters",
+   "kind": "number",
+   "min": 25,
+   "max": 151,
+   "step": 1,
+   "unit": "%",
+   "default": 100
+  },
+  {
+   "key": "rounded",
+   "title": "Roundness of the letters",
+   "kind": "number",
+   "min": 0,
+   "max": 100,
+   "step": 1,
+   "unit": "%",
+   "default": 0
+  },
+  {
+   "key": "align",
+   "title": "Lines stand",
+   "kind": "choice",
+   "of": [
+    [
+     "auto",
+     "As the design does"
+    ],
+    [
+     "left",
+     "Left"
+    ],
+    [
+     "center",
+     "In the middle"
+    ],
+    [
+     "right",
+     "Right"
+    ],
+    [
+     "place",
+     "By where it is"
+    ]
+   ],
+   "default": "auto"
+  },
+  {
+   "key": "flip",
+   "title": "Digits slide when they change",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "line",
+   "title": "A line of your own",
+   "kind": "text",
+   "hint": "stay foxy",
+   "default": ""
+  },
+  {
+   "key": "suits",
+   "title": "Choose the dial to suit the wallpaper",
+   "kind": "switch",
+   "default": false,
+   "when": [
+    "design",
+    "dial"
+   ]
+  },
+  {
+   "key": "sides",
+   "title": "Corners of the dial",
+   "kind": "number",
+   "min": 0,
+   "max": 40,
+   "step": 1,
+   "unit": "",
+   "default": 14,
+   "when": [
+    "design",
+    "dial"
+   ]
+  },
+  {
+   "key": "wavy",
+   "title": "Wavy edge",
+   "kind": "switch",
+   "default": false,
+   "when": [
+    "design",
+    "dial"
+   ]
+  },
+  {
+   "key": "turning",
+   "title": "Slowly turning",
+   "kind": "switch",
+   "default": false,
+   "when": [
+    "design",
+    "dial"
+   ]
+  },
+  {
+   "key": "numbers",
+   "title": "Numbers",
+   "kind": "choice",
+   "of": [
+    [
+     "none",
+     "None"
+    ],
+    [
+     "dots",
+     "Dots"
+    ],
+    [
+     "full",
+     "Lines"
+    ],
+    [
+     "numbers",
+     "Numbers"
+    ]
+   ],
+   "default": "full",
+   "when": [
+    "design",
+    "dial"
+   ]
+  },
+  {
+   "key": "hours",
+   "title": "Hour hand",
+   "kind": "choice",
+   "of": [
+    [
+     "classic",
+     "Classic"
+    ],
+    [
+     "fill",
+     "Filled"
+    ],
+    [
+     "hollow",
+     "Hollow"
+    ],
+    [
+     "hide",
+     "None"
+    ]
+   ],
+   "default": "fill",
+   "when": [
+    "design",
+    "dial"
+   ]
+  },
+  {
+   "key": "minutes",
+   "title": "Minute hand",
+   "kind": "choice",
+   "of": [
+    [
+     "classic",
+     "Classic"
+    ],
+    [
+     "thin",
+     "Thin"
+    ],
+    [
+     "medium",
+     "Medium"
+    ],
+    [
+     "bold",
+     "Bold"
+    ],
+    [
+     "hide",
+     "None"
+    ]
+   ],
+   "default": "medium",
+   "when": [
+    "design",
+    "dial"
+   ]
+  },
+  {
+   "key": "sweep",
+   "title": "Second hand",
+   "kind": "choice",
+   "of": [
+    [
+     "dot",
+     "Dot"
+    ],
+    [
+     "line",
+     "Line"
+    ],
+    [
+     "classic",
+     "Classic"
+    ],
+    [
+     "hide",
+     "None"
+    ]
+   ],
+   "default": "dot",
+   "when": [
+    "design",
+    "dial"
+   ]
+  },
+  {
+   "key": "day",
+   "title": "Date on it",
+   "kind": "choice",
+   "of": [
+    [
+     "bubble",
+     "Bubbles"
+    ],
+    [
+     "border",
+     "Around the edge"
+    ],
+    [
+     "rect",
+     "Box"
+    ],
+    [
+     "hide",
+     "None"
+    ]
+   ],
+   "default": "bubble",
+   "when": [
+    "design",
+    "dial"
+   ]
+  },
+  {
+   "key": "digits",
+   "title": "Digits in the middle",
+   "kind": "switch",
+   "default": true,
+   "when": [
+    "design",
+    "dial"
+   ]
+  },
+  {
+   "key": "marks",
+   "title": "Hour marks",
+   "kind": "switch",
+   "default": false,
+   "when": [
+    "design",
+    "dial"
+   ]
+  }
+ ]
+}

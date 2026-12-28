@@ -1,0 +1,23 @@
+{
+ "category": "Time",
+ "keywords": ["timer"],
+ "title": "Countdown",
+ "symbol": "hourglass_top",
+ "help": "Days, hours and minutes until something",
+ "options": [
+  {
+   "key": "name",
+   "title": "What",
+   "kind": "text",
+   "hint": "MFF",
+   "default": "New Year"
+  },
+  {
+   "key": "date",
+   "title": "When",
+   "kind": "text",
+   "hint": "2027-01-01 00:00",
+   "default": "2027-01-01 00:00"
+  }
+ ]
+}

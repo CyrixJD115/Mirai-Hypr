@@ -1,0 +1,15 @@
+{
+ "category": "Time",
+ "title": "Focus and stopwatch",
+ "symbol": "timer",
+ "help": "Work, rest, and time that runs",
+ "back": "glass",
+ "options": [
+  {
+   "key": "watch",
+   "title": "Stopwatch",
+   "kind": "switch",
+   "default": true
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+[package]
+name = "lupus-core"
+description = "Lupus Guard without a window: encrypted vault, 2FA codes, import"
+version.workspace = true
+edition = "2021"
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+argon2 = { version = "0.6", default-features = false, features = ["alloc"] }
+chacha20poly1305 = "0.11"
+aes-gcm = "0.11"          # legacy LupusGuard vaults only
+hmac = "0.13"
+sha1 = "0.11"
+sha2 = "0.11"
+data-encoding = "2"
+getrandom = "0.4"
+zeroize = { version = "1", features = ["derive"] }

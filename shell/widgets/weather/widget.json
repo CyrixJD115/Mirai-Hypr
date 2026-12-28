@@ -1,0 +1,24 @@
+{
+ "category": "Desktop",
+ "title": "Weather",
+ "symbol": "partly_cloudy_day",
+ "help": "One of your places, large",
+ "options": [
+  {
+   "key": "place",
+   "title": "Which place",
+   "kind": "number",
+   "min": 1,
+   "max": 8,
+   "step": 1,
+   "unit": "",
+   "default": 1
+  },
+  {
+   "key": "all",
+   "title": "All places",
+   "kind": "switch",
+   "default": false
+  }
+ ]
+}

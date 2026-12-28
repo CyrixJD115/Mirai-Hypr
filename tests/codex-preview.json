@@ -1,0 +1,333 @@
+{
+  "dockCards": [
+    { "kind": "usage", "title": "78% Left", "shortLabel": "General" },
+    { "kind": "credits", "title": "125.50 credits", "shortLabel": "Credits" }
+  ],
+  "usage": {
+    "planType": "pro",
+    "percentRemaining": 0.78,
+    "limits": [
+      {
+        "name": "General · 5h",
+        "percentRemaining": 0.78
+      }
+    ],
+    "windowUsedTokens": 1200000,
+    "todayUsedTokens": 3700000,
+    "creditsBalance": "125.50",
+    "lastUpdatedAt": 1797870015,
+    "resetAt": 1797877470,
+    "source": "Codex app-server live account limits",
+    "statusLabel": "Updated just now",
+    "isStale": false
+  },
+  "modelSettings": {
+    "shortModelName": "Astra-6.3",
+    "model": "gpt-6.3-astra",
+    "reasoningEffort": "high",
+    "reasoningLabel": "High",
+    "serviceTier": "",
+    "fast": false
+  },
+  "availableModels": [
+    {
+      "id": "gpt-6.3-astra",
+      "family": "astra",
+      "displayName": "Astra 6.3",
+      "defaultEffort": "medium",
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra",
+        "persistent"
+      ],
+      "speedTiers": [
+        "fast"
+      ],
+      "supportsFast": true
+    },
+    {
+      "id": "gpt-6.2-sol",
+      "family": "sol",
+      "displayName": "Sol 6.2",
+      "defaultEffort": "medium",
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra",
+        "persistent"
+      ],
+      "speedTiers": [
+        "fast"
+      ],
+      "supportsFast": true
+    },
+    {
+      "id": "gpt-6.1-terra",
+      "family": "terra",
+      "displayName": "Terra 6.1",
+      "defaultEffort": "medium",
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra",
+        "persistent"
+      ],
+      "speedTiers": [
+        "fast"
+      ],
+      "supportsFast": true
+    },
+    {
+      "id": "gpt-6-luna",
+      "family": "luna",
+      "displayName": "Luna 6",
+      "defaultEffort": "medium",
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra",
+        "persistent"
+      ],
+      "speedTiers": [
+        "fast"
+      ],
+      "supportsFast": true
+    },
+    {
+      "id": "gpt-6.2-astra",
+      "family": "astra",
+      "displayName": "Astra 6.2",
+      "defaultEffort": "medium",
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra",
+        "persistent"
+      ],
+      "speedTiers": [
+        "fast"
+      ],
+      "supportsFast": true
+    },
+    {
+      "id": "gpt-6-astra",
+      "family": "astra",
+      "displayName": "Astra 6",
+      "defaultEffort": "medium",
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra",
+        "persistent"
+      ],
+      "speedTiers": [
+        "fast"
+      ],
+      "supportsFast": true
+    }
+  ],
+  "sessions": [],
+  "counts": {
+    "taskCount": 6,
+    "chatCount": 24
+  },
+  "diagnostics": {},
+  "telemetry": {
+    "samples": [],
+    "modelBreakdowns": [],
+    "sessionCount": 0,
+    "eventCount": 0,
+    "observedUsage": {
+      "totalTokens": 0
+    },
+    "latestContextUsage": null
+  },
+  "analytics": {
+    "daily": [
+      {
+        "dayKey": "2026-12-15",
+        "tokens": 2900000,
+        "eventCount": 30
+      },
+      {
+        "dayKey": "2026-12-16",
+        "tokens": 1300000,
+        "eventCount": 30
+      },
+      {
+        "dayKey": "2026-12-17",
+        "tokens": 5200000,
+        "eventCount": 30
+      },
+      {
+        "dayKey": "2026-12-18",
+        "tokens": 2800000,
+        "eventCount": 30
+      },
+      {
+        "dayKey": "2026-12-19",
+        "tokens": 4100000,
+        "eventCount": 30
+      },
+      {
+        "dayKey": "2026-12-20",
+        "tokens": 4500000,
+        "eventCount": 30
+      },
+      {
+        "dayKey": "2026-12-21",
+        "tokens": 3700000,
+        "eventCount": 30
+      }
+    ],
+    "hourly": [
+      {
+        "hour": 0,
+        "tokens": 5000,
+        "eventCount": 12
+      },
+      {
+        "hour": 2,
+        "tokens": 0,
+        "eventCount": 12
+      },
+      {
+        "hour": 4,
+        "tokens": 0,
+        "eventCount": 12
+      },
+      {
+        "hour": 6,
+        "tokens": 10000,
+        "eventCount": 12
+      },
+      {
+        "hour": 8,
+        "tokens": 22000,
+        "eventCount": 12
+      },
+      {
+        "hour": 10,
+        "tokens": 40000,
+        "eventCount": 12
+      },
+      {
+        "hour": 12,
+        "tokens": 64000,
+        "eventCount": 12
+      },
+      {
+        "hour": 14,
+        "tokens": 35000,
+        "eventCount": 12
+      },
+      {
+        "hour": 16,
+        "tokens": 55000,
+        "eventCount": 12
+      },
+      {
+        "hour": 18,
+        "tokens": 48000,
+        "eventCount": 12
+      },
+      {
+        "hour": 20,
+        "tokens": 24000,
+        "eventCount": 12
+      },
+      {
+        "hour": 22,
+        "tokens": 16000,
+        "eventCount": 12
+      }
+    ],
+    "projects": [
+      {
+        "name": "Aurora",
+        "tokens": 2900000,
+        "eventCount": 32,
+        "sessionCount": 3
+      },
+      {
+        "name": "Workbench",
+        "tokens": 1300000,
+        "eventCount": 32,
+        "sessionCount": 3
+      },
+      {
+        "name": "Orbits",
+        "tokens": 5200000,
+        "eventCount": 32,
+        "sessionCount": 3
+      },
+      {
+        "name": "Studio",
+        "tokens": 2800000,
+        "eventCount": 32,
+        "sessionCount": 3
+      }
+    ],
+    "models": [
+      {
+        "model": "gpt-6.3-astra",
+        "reasoningEffort": "high",
+        "tokens": 5200000,
+        "eventCount": 16,
+        "estimatedCostUsd": null
+      },
+      {
+        "model": "gpt-6.2-sol",
+        "reasoningEffort": "high",
+        "tokens": 4500000,
+        "eventCount": 16,
+        "estimatedCostUsd": null
+      },
+      {
+        "model": "gpt-6.1-terra",
+        "reasoningEffort": "high",
+        "tokens": 4100000,
+        "eventCount": 16,
+        "estimatedCostUsd": null
+      },
+      {
+        "model": "gpt-6-luna",
+        "reasoningEffort": "high",
+        "tokens": 3700000,
+        "eventCount": 16,
+        "estimatedCostUsd": null
+      }
+    ],
+    "quotaPace": {
+      "percentPerHour": 2.8,
+      "resetAt": 1797877470,
+      "willLastToReset": true,
+      "sampleCount": 34
+    },
+    "todayVsPreviousDay": -0.178,
+    "sourceStatuses": [],
+    "dailyGoalTokens": 5000000,
+    "todayTokens": 3700000,
+    "last7DaysTokens": 24500000,
+    "costCoverage": 1
+  }
+}

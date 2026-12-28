@@ -1,0 +1,64 @@
+{
+ "category": "Visuals",
+ "title": "Ticker",
+ "symbol": "breaking_news",
+ "help": "A line of news that runs by: readings, weather, music",
+ "back": "none",
+ "options": [
+  {
+   "key": "width",
+   "title": "Width",
+   "kind": "number",
+   "min": 200,
+   "max": 1900,
+   "step": 20,
+   "unit": "px",
+   "default": 700
+  },
+  {
+   "key": "weather",
+   "title": "Weather",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "media",
+   "title": "Music",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "numbers",
+   "title": "Readings",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "words",
+   "title": "Your own words",
+   "kind": "text",
+   "hint": "",
+   "default": ""
+  },
+  {
+   "key": "speed",
+   "title": "Speed",
+   "kind": "number",
+   "min": 10,
+   "max": 300,
+   "step": 10,
+   "unit": "",
+   "default": 60
+  },
+  {
+   "key": "size",
+   "title": "Letters",
+   "kind": "number",
+   "min": 9,
+   "max": 40,
+   "step": 1,
+   "unit": "px",
+   "default": 14
+  }
+ ]
+}

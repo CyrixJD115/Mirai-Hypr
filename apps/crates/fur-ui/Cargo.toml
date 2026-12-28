@@ -1,0 +1,17 @@
+[package]
+name = "fur-ui"
+description = "The Mirai look for Iced: theme, widgets, and the animated scene"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+den-core.workspace = true
+iced.workspace = true
+bytemuck = { version = "1", features = ["derive"] }
+image.workspace = true
+# The version Iced uses; `glsl` lets it take the window effects as they are.
+wgpu = { version = "27", default-features = false, features = ["glsl"] }
+
+[dev-dependencies]
+naga = { version = "27", features = ["wgsl-in", "glsl-in"] }

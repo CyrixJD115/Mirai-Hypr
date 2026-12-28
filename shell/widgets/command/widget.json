@@ -1,0 +1,42 @@
+{
+ "category": "Automation",
+ "title": "Command output",
+ "symbol": "terminal",
+ "help": "Runs a command again and again and shows what it says",
+ "options": [
+  {
+   "key": "command",
+   "title": "Command",
+   "kind": "text",
+   "hint": "uptime -p",
+   "default": "uptime -p"
+  },
+  {
+   "key": "every",
+   "title": "Every",
+   "kind": "number",
+   "min": 2,
+   "max": 3600,
+   "step": 1,
+   "unit": "s",
+   "default": 30
+  },
+  {
+   "key": "title",
+   "title": "Title",
+   "kind": "text",
+   "hint": "",
+   "default": "UPTIME"
+  },
+  {
+   "key": "size",
+   "title": "Letters",
+   "kind": "number",
+   "min": 8,
+   "max": 60,
+   "step": 1,
+   "unit": "px",
+   "default": 14
+  }
+ ]
+}

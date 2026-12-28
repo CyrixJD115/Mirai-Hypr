@@ -1,0 +1,100 @@
+{
+  "arasaka": {
+    "nome": "Arasaka",
+    "destaque": "#F75049",
+    "secundaria": "#DCDCE4",
+    "alerta": "#FB932E",
+    "fundo": "#0E0E17"
+  },
+  "biotechnica": {
+    "nome": "Biotechnica",
+    "destaque": "#1DED83",
+    "secundaria": "#5EF6FF",
+    "alerta": "#F0B537",
+    "fundo": "#0A1410"
+  },
+  "delamain": {
+    "nome": "Delamain",
+    "destaque": "#9B7BFF",
+    "secundaria": "#5EF6FF",
+    "alerta": "#F75049",
+    "fundo": "#0E0C18"
+  },
+  "dynalar": {
+    "nome": "Dynalar",
+    "destaque": "#B8F23A",
+    "secundaria": "#5EF6FF",
+    "alerta": "#F75049",
+    "fundo": "#0F120A"
+  },
+  "kangtao": {
+    "nome": "Kang Tao",
+    "destaque": "#FF7A1A",
+    "secundaria": "#F0B537",
+    "alerta": "#F75049",
+    "fundo": "#120D0A"
+  },
+  "kiroshi": {
+    "nome": "Kiroshi",
+    "destaque": "#E04FD6",
+    "secundaria": "#5EF6FF",
+    "alerta": "#F75049",
+    "fundo": "#120C14"
+  },
+  "militech": {
+    "nome": "Militech",
+    "destaque": "#FCEE0A",
+    "secundaria": "#FB932E",
+    "alerta": "#F75049",
+    "fundo": "#11100A"
+  },
+  "mooretech": {
+    "nome": "Moore Tech",
+    "destaque": "#C8895A",
+    "secundaria": "#E8E4D8",
+    "alerta": "#F75049",
+    "fundo": "#0F0C0D"
+  },
+  "netwatch": {
+    "nome": "NetWatch",
+    "destaque": "#2570D4",
+    "secundaria": "#5EF6FF",
+    "alerta": "#F75049",
+    "fundo": "#0A0E1A"
+  },
+  "nightcorp": {
+    "nome": "Night Corp",
+    "destaque": "#D4A24C",
+    "secundaria": "#E8E4D8",
+    "alerta": "#F75049",
+    "fundo": "#100E0B"
+  },
+  "petrochem": {
+    "nome": "Petrochem",
+    "destaque": "#17C3B2",
+    "secundaria": "#F0B537",
+    "alerta": "#F75049",
+    "fundo": "#0A1213"
+  },
+  "segotari": {
+    "nome": "Segotari",
+    "destaque": "#2D8CFF",
+    "secundaria": "#F75049",
+    "alerta": "#FB932E",
+    "fundo": "#0A0E18"
+  },
+  "traumateam": {
+    "nome": "Trauma Team",
+    "destaque": "#FF4D7A",
+    "secundaria": "#F2F2F5",
+    "alerta": "#FCEE0A",
+    "fundo": "#140C10"
+  },
+  "zetatech": {
+    "nome": "Zetatech",
+    "destaque": "#D6D0D0",
+    "secundaria": "#5EF6FF",
+    "alerta": "#F75049",
+    "fundo": "#0E0E12"
+  }
+}

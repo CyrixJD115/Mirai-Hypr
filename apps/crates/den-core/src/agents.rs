@@ -1,0 +1,224 @@
+//! What agents may do, and what they did.
+//!
+//! This guides agents that come through Den. It is not a sandbox: a program
+//! that can run commands as the user can go around it, and Den says so.
+
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use std::io::{BufRead, Write};
+use std::path::PathBuf;
+use std::process::{Command, Stdio};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Act {
+    Look,
+    See,
+    Change,
+    Windows,
+    Close,
+    Run,
+    Build,
+    Delete,
+}
+
+pub const ACTS: [(Act, &str, &str); 8] = [
+    (Act::Look, "Look", "Windows, settings, widgets and events, as text"),
+    (Act::See, "See the screen", "Take pictures of what is on it"),
+    (Act::Change, "Change settings", "Anything Den can set; all of it can be undone"),
+    (Act::Windows, "Move windows", "Focus, move, resize, switch workspaces"),
+    (Act::Close, "Close windows", "Something unsaved could be lost"),
+    (Act::Run, "Run and type", "Start programs, press keys, commands in shortcuts"),
+    (Act::Build, "Build", "Write widgets and themes, switch plugins"),
+    (Act::Delete, "Delete", "Widgets, themes, shortcuts, rules"),
+];
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Mode {
+    Trust,
+    #[default]
+    Safe,
+    Ask,
+}
+
+pub const MODES: [(Mode, &str, &str); 3] = [
+    (Mode::Trust, "Full trust", "Agents just do it"),
+    (Mode::Safe, "Safe things freely", "Looking, settings and windows; it asks for the rest"),
+    (Mode::Ask, "Ask each time", "Only looking is free"),
+];
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Say {
+    Allow,
+    Ask,
+    Deny,
+}
+
+impl Mode {
+    pub fn say(self, act: Act) -> Say {
+        match (self, act) {
+            (Self::Trust, _) | (_, Act::Look) | (Self::Safe, Act::Change | Act::Windows) => Say::Allow,
+            _ => Say::Ask,
+        }
+    }
+}
+
+/// Wishes for one agent.
+#[derive(Clone, PartialEq, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct One {
+    /// Without one, what holds for all.
+    pub mode: Option<Mode>,
+    pub acts: BTreeMap<Act, Say>,
+}
+
+#[derive(Clone, PartialEq, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Policy {
+    pub mode: Mode,
+    pub acts: BTreeMap<Act, Say>,
+    pub each: BTreeMap<String, One>,
+}
+
+impl Policy {
+    /// The most particular wish counts, but "never" for all holds for an
+    /// agent with a mode of its own, too.
+    pub fn say(&self, agent: &str, act: Act) -> Say {
+        let one = self.each.get(agent);
+        let all = self.acts.get(&act).copied();
+        if let Some(s) = one.and_then(|o| o.acts.get(&act)) {
+            return *s;
+        }
+        if all == Some(Say::Deny) {
+            return Say::Deny;
+        }
+        one.and_then(|o| o.mode).map(|m| m.say(act)).or(all).unwrap_or_else(|| self.mode.say(act))
+    }
+}
+
+// ---- asking ----
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Answer {
+    Yes,
+    /// And do not ask this agent for this again.
+    Always,
+    No,
+    /// Nobody was there.
+    Nobody,
+}
+
+fn escape(s: &str) -> String {
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+}
+
+/// Show a message; with buttons, wait for one. `None` when nobody chose.
+pub fn notify(title: &str, words: &str, buttons: &[(&str, &str)], urgent: bool, wait: Duration) -> Result<Option<String>, String> {
+    let mut c = Command::new("notify-send");
+    c.args(["-a", "Den", "-i", "den", "-u", if urgent { "critical" } else { "normal" }]);
+    if !buttons.is_empty() {
+        c.arg("--wait").args(["-t", &wait.as_millis().to_string()]);
+        c.args(buttons.iter().map(|(id, name)| format!("--action={id}={name}")));
+    }
+    // What is cut off is said, so that nothing hides at the end.
+    let long = words.chars().count().saturating_sub(700);
+    let mut short: String = words.chars().take(700).collect();
+    if long > 0 {
+        short += &format!("… and {long} more characters");
+    }
+    c.args(["--", title, &escape(&short)]).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null());
+    let mut child = c.spawn().map_err(|e| format!("cannot show a message: {e}"))?;
+    let end = Instant::now() + wait.max(Duration::from_secs(5));
+    while child.try_wait().map_err(|e| e.to_string())?.is_none() {
+        if Instant::now() > end {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Ok(None);
+        }
+        std::thread::sleep(Duration::from_millis(60));
+    }
+    let out = child.wait_with_output().map_err(|e| e.to_string())?;
+    let chosen = String::from_utf8_lossy(&out.stdout).trim().to_owned();
+    Ok(buttons.iter().any(|(id, _)| *id == chosen).then_some(chosen))
+}
+
+pub fn ask(agent: &str, act: Act, what: &str) -> Answer {
+    let name = ACTS.iter().find(|a| a.0 == act).map_or("", |a| a.1);
+    let title = format!("{agent} asks: {}", name.to_lowercase());
+    match notify(&title, what, &[("yes", "Allow"), ("always", "Always"), ("no", "No")], true, Duration::from_secs(90)) {
+        Ok(Some(a)) if a == "yes" => Answer::Yes,
+        Ok(Some(a)) if a == "always" => Answer::Always,
+        Ok(Some(_)) => Answer::No,
+        _ => Answer::Nobody,
+    }
+}
+
+// ---- the log ----
+
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct Entry {
+    pub at: u64,
+    pub agent: String,
+    pub act: Act,
+    pub what: String,
+    /// `done`, `refused` or `failed: why`.
+    pub end: String,
+}
+
+pub fn log_file() -> PathBuf {
+    crate::state_dir().join("agents.jsonl")
+}
+
+pub fn note(agent: &str, act: Act, what: &str, end: &str) {
+    let at = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    let clip = |s: &str| s.chars().take(300).collect::<String>();
+    let e = Entry { at, agent: agent.into(), act, what: clip(what), end: clip(end) };
+    let file = log_file();
+    let _ = file.parent().map(std::fs::create_dir_all);
+    // Half of it goes when it gets long.
+    if file.metadata().is_ok_and(|m| m.len() > 1 << 20) {
+        let keep = seen(usize::MAX);
+        let text: String = keep[keep.len() / 2..].iter().map(|e| serde_json::to_string(e).expect("plain data") + "\n").collect();
+        let _ = crate::desktop::write(&file, text.as_bytes());
+    }
+    let line = serde_json::to_string(&e).expect("plain data") + "\n";
+    let _ = std::fs::OpenOptions::new().create(true).append(true).open(file).and_then(|mut f| f.write_all(line.as_bytes()));
+}
+
+/// The last ones, oldest first.
+pub fn seen(most: usize) -> Vec<Entry> {
+    let Ok(f) = std::fs::File::open(log_file()) else { return vec![] };
+    let all: Vec<Entry> = std::io::BufReader::new(f).lines().map_while(Result::ok).filter_map(|l| serde_json::from_str(&l).ok()).collect();
+    all[all.len().saturating_sub(most)..].to_vec()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn who_may_do_what() {
+        let mut p = Policy::default();
+        assert_eq!((p.say("a", Act::Look), p.say("a", Act::Change), p.say("a", Act::Delete)), (Say::Allow, Say::Allow, Say::Ask));
+        p.acts.insert(Act::Delete, Say::Deny);
+        p.each.insert("a".into(), One { mode: Some(Mode::Trust), ..Default::default() });
+        assert_eq!((p.say("a", Act::Run), p.say("b", Act::Run)), (Say::Allow, Say::Ask));
+        assert_eq!(p.say("a", Act::Delete), Say::Deny, "never means never");
+        p.each.get_mut("a").unwrap().acts.insert(Act::Delete, Say::Ask);
+        assert_eq!(p.say("a", Act::Delete), Say::Ask, "unless said for this one");
+        p.mode = Mode::Ask;
+        assert_eq!((p.say("b", Act::Look), p.say("b", Act::Windows)), (Say::Allow, Say::Ask));
+    }
+
+    #[test]
+    fn reads_what_it_writes() {
+        let mut p = Policy::default();
+        p.acts.insert(Act::Close, Say::Deny);
+        p.each.insert("claude-code".into(), One { mode: Some(Mode::Trust), acts: [(Act::See, Say::Ask)].into() });
+        let text = serde_json::to_string(&p).unwrap();
+        assert_eq!(serde_json::from_str::<Policy>(&text).unwrap(), p, "{text}");
+    }
+}

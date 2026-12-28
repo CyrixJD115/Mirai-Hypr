@@ -1,0 +1,25 @@
+{
+ "category": "Desktop",
+ "title": "App shelf",
+ "symbol": "apps",
+ "help": "Buttons for your pinned apps",
+ "options": [
+  {
+   "key": "list",
+   "title": "Apps",
+   "kind": "text",
+   "hint": "kitty, firefox, org.furarchy.FyzenExplorer",
+   "default": "kitty, org.furarchy.FyzenExplorer, den"
+  },
+  {
+   "key": "size",
+   "title": "Icon size",
+   "kind": "number",
+   "min": 24,
+   "max": 128,
+   "step": 2,
+   "unit": "px",
+   "default": 56
+  }
+ ]
+}

@@ -1,0 +1,530 @@
+{
+ "category": "Gaming",
+ "keywords": ["gpu", "cpu", "vram", "monitor"],
+ "title": "Performance",
+ "symbol": "speed",
+ "help": "The last minute of what a game asks for, one line each",
+ "back": "glass",
+ "options": [
+  {
+   "key": "line1",
+   "title": "Line 1",
+   "kind": "choice",
+   "of": [
+    [
+     "cpu",
+     "Processor"
+    ],
+    [
+     "cores",
+     "Busiest core"
+    ],
+    [
+     "memory",
+     "Memory"
+    ],
+    [
+     "swap",
+     "Swap"
+    ],
+    [
+     "gpu",
+     "Graphics"
+    ],
+    [
+     "gpumem",
+     "Video memory"
+    ],
+    [
+     "disk",
+     "Disk"
+    ],
+    [
+     "read",
+     "Reading"
+    ],
+    [
+     "write",
+     "Writing"
+    ],
+    [
+     "down",
+     "Download"
+    ],
+    [
+     "up",
+     "Upload"
+    ],
+    [
+     "heat",
+     "Heat"
+    ],
+    [
+     "gpuheat",
+     "Graphics heat"
+    ],
+    [
+     "diskheat",
+     "Disk heat"
+    ],
+    [
+     "battery",
+     "Battery"
+    ],
+    [
+     "watts",
+     "Power"
+    ],
+    [
+     "fan",
+     "Fans"
+    ],
+    [
+     "load",
+     "Load"
+    ],
+    [
+     "none",
+     "None"
+    ]
+   ],
+   "default": "cpu"
+  },
+  {
+   "key": "line2",
+   "title": "Line 2",
+   "kind": "choice",
+   "of": [
+    [
+     "cpu",
+     "Processor"
+    ],
+    [
+     "cores",
+     "Busiest core"
+    ],
+    [
+     "memory",
+     "Memory"
+    ],
+    [
+     "swap",
+     "Swap"
+    ],
+    [
+     "gpu",
+     "Graphics"
+    ],
+    [
+     "gpumem",
+     "Video memory"
+    ],
+    [
+     "disk",
+     "Disk"
+    ],
+    [
+     "read",
+     "Reading"
+    ],
+    [
+     "write",
+     "Writing"
+    ],
+    [
+     "down",
+     "Download"
+    ],
+    [
+     "up",
+     "Upload"
+    ],
+    [
+     "heat",
+     "Heat"
+    ],
+    [
+     "gpuheat",
+     "Graphics heat"
+    ],
+    [
+     "diskheat",
+     "Disk heat"
+    ],
+    [
+     "battery",
+     "Battery"
+    ],
+    [
+     "watts",
+     "Power"
+    ],
+    [
+     "fan",
+     "Fans"
+    ],
+    [
+     "load",
+     "Load"
+    ],
+    [
+     "none",
+     "None"
+    ]
+   ],
+   "default": "gpu"
+  },
+  {
+   "key": "line3",
+   "title": "Line 3",
+   "kind": "choice",
+   "of": [
+    [
+     "cpu",
+     "Processor"
+    ],
+    [
+     "cores",
+     "Busiest core"
+    ],
+    [
+     "memory",
+     "Memory"
+    ],
+    [
+     "swap",
+     "Swap"
+    ],
+    [
+     "gpu",
+     "Graphics"
+    ],
+    [
+     "gpumem",
+     "Video memory"
+    ],
+    [
+     "disk",
+     "Disk"
+    ],
+    [
+     "read",
+     "Reading"
+    ],
+    [
+     "write",
+     "Writing"
+    ],
+    [
+     "down",
+     "Download"
+    ],
+    [
+     "up",
+     "Upload"
+    ],
+    [
+     "heat",
+     "Heat"
+    ],
+    [
+     "gpuheat",
+     "Graphics heat"
+    ],
+    [
+     "diskheat",
+     "Disk heat"
+    ],
+    [
+     "battery",
+     "Battery"
+    ],
+    [
+     "watts",
+     "Power"
+    ],
+    [
+     "fan",
+     "Fans"
+    ],
+    [
+     "load",
+     "Load"
+    ],
+    [
+     "none",
+     "None"
+    ]
+   ],
+   "default": "gpuheat"
+  },
+  {
+   "key": "line4",
+   "title": "Line 4",
+   "kind": "choice",
+   "of": [
+    [
+     "cpu",
+     "Processor"
+    ],
+    [
+     "cores",
+     "Busiest core"
+    ],
+    [
+     "memory",
+     "Memory"
+    ],
+    [
+     "swap",
+     "Swap"
+    ],
+    [
+     "gpu",
+     "Graphics"
+    ],
+    [
+     "gpumem",
+     "Video memory"
+    ],
+    [
+     "disk",
+     "Disk"
+    ],
+    [
+     "read",
+     "Reading"
+    ],
+    [
+     "write",
+     "Writing"
+    ],
+    [
+     "down",
+     "Download"
+    ],
+    [
+     "up",
+     "Upload"
+    ],
+    [
+     "heat",
+     "Heat"
+    ],
+    [
+     "gpuheat",
+     "Graphics heat"
+    ],
+    [
+     "diskheat",
+     "Disk heat"
+    ],
+    [
+     "battery",
+     "Battery"
+    ],
+    [
+     "watts",
+     "Power"
+    ],
+    [
+     "fan",
+     "Fans"
+    ],
+    [
+     "load",
+     "Load"
+    ],
+    [
+     "none",
+     "None"
+    ]
+   ],
+   "default": "gpumem"
+  },
+  {
+   "key": "line5",
+   "title": "Line 5",
+   "kind": "choice",
+   "of": [
+    [
+     "cpu",
+     "Processor"
+    ],
+    [
+     "cores",
+     "Busiest core"
+    ],
+    [
+     "memory",
+     "Memory"
+    ],
+    [
+     "swap",
+     "Swap"
+    ],
+    [
+     "gpu",
+     "Graphics"
+    ],
+    [
+     "gpumem",
+     "Video memory"
+    ],
+    [
+     "disk",
+     "Disk"
+    ],
+    [
+     "read",
+     "Reading"
+    ],
+    [
+     "write",
+     "Writing"
+    ],
+    [
+     "down",
+     "Download"
+    ],
+    [
+     "up",
+     "Upload"
+    ],
+    [
+     "heat",
+     "Heat"
+    ],
+    [
+     "gpuheat",
+     "Graphics heat"
+    ],
+    [
+     "diskheat",
+     "Disk heat"
+    ],
+    [
+     "battery",
+     "Battery"
+    ],
+    [
+     "watts",
+     "Power"
+    ],
+    [
+     "fan",
+     "Fans"
+    ],
+    [
+     "load",
+     "Load"
+    ],
+    [
+     "none",
+     "None"
+    ]
+   ],
+   "default": "none"
+  },
+  {
+   "key": "line6",
+   "title": "Line 6",
+   "kind": "choice",
+   "of": [
+    [
+     "cpu",
+     "Processor"
+    ],
+    [
+     "cores",
+     "Busiest core"
+    ],
+    [
+     "memory",
+     "Memory"
+    ],
+    [
+     "swap",
+     "Swap"
+    ],
+    [
+     "gpu",
+     "Graphics"
+    ],
+    [
+     "gpumem",
+     "Video memory"
+    ],
+    [
+     "disk",
+     "Disk"
+    ],
+    [
+     "read",
+     "Reading"
+    ],
+    [
+     "write",
+     "Writing"
+    ],
+    [
+     "down",
+     "Download"
+    ],
+    [
+     "up",
+     "Upload"
+    ],
+    [
+     "heat",
+     "Heat"
+    ],
+    [
+     "gpuheat",
+     "Graphics heat"
+    ],
+    [
+     "diskheat",
+     "Disk heat"
+    ],
+    [
+     "battery",
+     "Battery"
+    ],
+    [
+     "watts",
+     "Power"
+    ],
+    [
+     "fan",
+     "Fans"
+    ],
+    [
+     "load",
+     "Load"
+    ],
+    [
+     "none",
+     "None"
+    ]
+   ],
+   "default": "none"
+  },
+  {
+   "key": "lines",
+   "title": "Draw the lines",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "width",
+   "title": "Width",
+   "kind": "number",
+   "min": 160,
+   "max": 520,
+   "step": 10,
+   "unit": "px",
+   "default": 260
+  }
+ ]
+}

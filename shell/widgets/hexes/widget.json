@@ -1,0 +1,775 @@
+{
+ "category": "System",
+ "title": "Hexagons",
+ "symbol": "hexagon",
+ "help": "A cluster of cells with numbers",
+ "back": "none",
+ "options": [
+  {
+   "key": "cell1",
+   "title": "Cell 1",
+   "kind": "choice",
+   "of": [
+    [
+     "cpu",
+     "Processor"
+    ],
+    [
+     "cores",
+     "Busiest core"
+    ],
+    [
+     "memory",
+     "Memory"
+    ],
+    [
+     "swap",
+     "Swap"
+    ],
+    [
+     "gpu",
+     "Graphics"
+    ],
+    [
+     "gpumem",
+     "Video memory"
+    ],
+    [
+     "disk",
+     "Disk"
+    ],
+    [
+     "read",
+     "Reading"
+    ],
+    [
+     "write",
+     "Writing"
+    ],
+    [
+     "down",
+     "Download"
+    ],
+    [
+     "up",
+     "Upload"
+    ],
+    [
+     "heat",
+     "Heat"
+    ],
+    [
+     "gpuheat",
+     "Graphics heat"
+    ],
+    [
+     "diskheat",
+     "Disk heat"
+    ],
+    [
+     "battery",
+     "Battery"
+    ],
+    [
+     "watts",
+     "Power"
+    ],
+    [
+     "fan",
+     "Fans"
+    ],
+    [
+     "load",
+     "Load"
+    ],
+    [
+     "volume",
+     "Volume"
+    ],
+    [
+     "light",
+     "Brightness"
+    ],
+    [
+     "sound",
+     "Sound"
+    ],
+    [
+     "seconds",
+     "Seconds"
+    ],
+    [
+     "minutes",
+     "Minutes"
+    ],
+    [
+     "hours",
+     "Hours"
+    ],
+    [
+     "none",
+     "None"
+    ]
+   ],
+   "default": "cpu"
+  },
+  {
+   "key": "cell2",
+   "title": "Cell 2",
+   "kind": "choice",
+   "of": [
+    [
+     "cpu",
+     "Processor"
+    ],
+    [
+     "cores",
+     "Busiest core"
+    ],
+    [
+     "memory",
+     "Memory"
+    ],
+    [
+     "swap",
+     "Swap"
+    ],
+    [
+     "gpu",
+     "Graphics"
+    ],
+    [
+     "gpumem",
+     "Video memory"
+    ],
+    [
+     "disk",
+     "Disk"
+    ],
+    [
+     "read",
+     "Reading"
+    ],
+    [
+     "write",
+     "Writing"
+    ],
+    [
+     "down",
+     "Download"
+    ],
+    [
+     "up",
+     "Upload"
+    ],
+    [
+     "heat",
+     "Heat"
+    ],
+    [
+     "gpuheat",
+     "Graphics heat"
+    ],
+    [
+     "diskheat",
+     "Disk heat"
+    ],
+    [
+     "battery",
+     "Battery"
+    ],
+    [
+     "watts",
+     "Power"
+    ],
+    [
+     "fan",
+     "Fans"
+    ],
+    [
+     "load",
+     "Load"
+    ],
+    [
+     "volume",
+     "Volume"
+    ],
+    [
+     "light",
+     "Brightness"
+    ],
+    [
+     "sound",
+     "Sound"
+    ],
+    [
+     "seconds",
+     "Seconds"
+    ],
+    [
+     "minutes",
+     "Minutes"
+    ],
+    [
+     "hours",
+     "Hours"
+    ],
+    [
+     "none",
+     "None"
+    ]
+   ],
+   "default": "memory"
+  },
+  {
+   "key": "cell3",
+   "title": "Cell 3",
+   "kind": "choice",
+   "of": [
+    [
+     "cpu",
+     "Processor"
+    ],
+    [
+     "cores",
+     "Busiest core"
+    ],
+    [
+     "memory",
+     "Memory"
+    ],
+    [
+     "swap",
+     "Swap"
+    ],
+    [
+     "gpu",
+     "Graphics"
+    ],
+    [
+     "gpumem",
+     "Video memory"
+    ],
+    [
+     "disk",
+     "Disk"
+    ],
+    [
+     "read",
+     "Reading"
+    ],
+    [
+     "write",
+     "Writing"
+    ],
+    [
+     "down",
+     "Download"
+    ],
+    [
+     "up",
+     "Upload"
+    ],
+    [
+     "heat",
+     "Heat"
+    ],
+    [
+     "gpuheat",
+     "Graphics heat"
+    ],
+    [
+     "diskheat",
+     "Disk heat"
+    ],
+    [
+     "battery",
+     "Battery"
+    ],
+    [
+     "watts",
+     "Power"
+    ],
+    [
+     "fan",
+     "Fans"
+    ],
+    [
+     "load",
+     "Load"
+    ],
+    [
+     "volume",
+     "Volume"
+    ],
+    [
+     "light",
+     "Brightness"
+    ],
+    [
+     "sound",
+     "Sound"
+    ],
+    [
+     "seconds",
+     "Seconds"
+    ],
+    [
+     "minutes",
+     "Minutes"
+    ],
+    [
+     "hours",
+     "Hours"
+    ],
+    [
+     "none",
+     "None"
+    ]
+   ],
+   "default": "heat"
+  },
+  {
+   "key": "cell4",
+   "title": "Cell 4",
+   "kind": "choice",
+   "of": [
+    [
+     "cpu",
+     "Processor"
+    ],
+    [
+     "cores",
+     "Busiest core"
+    ],
+    [
+     "memory",
+     "Memory"
+    ],
+    [
+     "swap",
+     "Swap"
+    ],
+    [
+     "gpu",
+     "Graphics"
+    ],
+    [
+     "gpumem",
+     "Video memory"
+    ],
+    [
+     "disk",
+     "Disk"
+    ],
+    [
+     "read",
+     "Reading"
+    ],
+    [
+     "write",
+     "Writing"
+    ],
+    [
+     "down",
+     "Download"
+    ],
+    [
+     "up",
+     "Upload"
+    ],
+    [
+     "heat",
+     "Heat"
+    ],
+    [
+     "gpuheat",
+     "Graphics heat"
+    ],
+    [
+     "diskheat",
+     "Disk heat"
+    ],
+    [
+     "battery",
+     "Battery"
+    ],
+    [
+     "watts",
+     "Power"
+    ],
+    [
+     "fan",
+     "Fans"
+    ],
+    [
+     "load",
+     "Load"
+    ],
+    [
+     "volume",
+     "Volume"
+    ],
+    [
+     "light",
+     "Brightness"
+    ],
+    [
+     "sound",
+     "Sound"
+    ],
+    [
+     "seconds",
+     "Seconds"
+    ],
+    [
+     "minutes",
+     "Minutes"
+    ],
+    [
+     "hours",
+     "Hours"
+    ],
+    [
+     "none",
+     "None"
+    ]
+   ],
+   "default": "gpu"
+  },
+  {
+   "key": "cell5",
+   "title": "Cell 5",
+   "kind": "choice",
+   "of": [
+    [
+     "cpu",
+     "Processor"
+    ],
+    [
+     "cores",
+     "Busiest core"
+    ],
+    [
+     "memory",
+     "Memory"
+    ],
+    [
+     "swap",
+     "Swap"
+    ],
+    [
+     "gpu",
+     "Graphics"
+    ],
+    [
+     "gpumem",
+     "Video memory"
+    ],
+    [
+     "disk",
+     "Disk"
+    ],
+    [
+     "read",
+     "Reading"
+    ],
+    [
+     "write",
+     "Writing"
+    ],
+    [
+     "down",
+     "Download"
+    ],
+    [
+     "up",
+     "Upload"
+    ],
+    [
+     "heat",
+     "Heat"
+    ],
+    [
+     "gpuheat",
+     "Graphics heat"
+    ],
+    [
+     "diskheat",
+     "Disk heat"
+    ],
+    [
+     "battery",
+     "Battery"
+    ],
+    [
+     "watts",
+     "Power"
+    ],
+    [
+     "fan",
+     "Fans"
+    ],
+    [
+     "load",
+     "Load"
+    ],
+    [
+     "volume",
+     "Volume"
+    ],
+    [
+     "light",
+     "Brightness"
+    ],
+    [
+     "sound",
+     "Sound"
+    ],
+    [
+     "seconds",
+     "Seconds"
+    ],
+    [
+     "minutes",
+     "Minutes"
+    ],
+    [
+     "hours",
+     "Hours"
+    ],
+    [
+     "none",
+     "None"
+    ]
+   ],
+   "default": "battery"
+  },
+  {
+   "key": "cell6",
+   "title": "Cell 6",
+   "kind": "choice",
+   "of": [
+    [
+     "cpu",
+     "Processor"
+    ],
+    [
+     "cores",
+     "Busiest core"
+    ],
+    [
+     "memory",
+     "Memory"
+    ],
+    [
+     "swap",
+     "Swap"
+    ],
+    [
+     "gpu",
+     "Graphics"
+    ],
+    [
+     "gpumem",
+     "Video memory"
+    ],
+    [
+     "disk",
+     "Disk"
+    ],
+    [
+     "read",
+     "Reading"
+    ],
+    [
+     "write",
+     "Writing"
+    ],
+    [
+     "down",
+     "Download"
+    ],
+    [
+     "up",
+     "Upload"
+    ],
+    [
+     "heat",
+     "Heat"
+    ],
+    [
+     "gpuheat",
+     "Graphics heat"
+    ],
+    [
+     "diskheat",
+     "Disk heat"
+    ],
+    [
+     "battery",
+     "Battery"
+    ],
+    [
+     "watts",
+     "Power"
+    ],
+    [
+     "fan",
+     "Fans"
+    ],
+    [
+     "load",
+     "Load"
+    ],
+    [
+     "volume",
+     "Volume"
+    ],
+    [
+     "light",
+     "Brightness"
+    ],
+    [
+     "sound",
+     "Sound"
+    ],
+    [
+     "seconds",
+     "Seconds"
+    ],
+    [
+     "minutes",
+     "Minutes"
+    ],
+    [
+     "hours",
+     "Hours"
+    ],
+    [
+     "none",
+     "None"
+    ]
+   ],
+   "default": "none"
+  },
+  {
+   "key": "cell7",
+   "title": "Cell 7",
+   "kind": "choice",
+   "of": [
+    [
+     "cpu",
+     "Processor"
+    ],
+    [
+     "cores",
+     "Busiest core"
+    ],
+    [
+     "memory",
+     "Memory"
+    ],
+    [
+     "swap",
+     "Swap"
+    ],
+    [
+     "gpu",
+     "Graphics"
+    ],
+    [
+     "gpumem",
+     "Video memory"
+    ],
+    [
+     "disk",
+     "Disk"
+    ],
+    [
+     "read",
+     "Reading"
+    ],
+    [
+     "write",
+     "Writing"
+    ],
+    [
+     "down",
+     "Download"
+    ],
+    [
+     "up",
+     "Upload"
+    ],
+    [
+     "heat",
+     "Heat"
+    ],
+    [
+     "gpuheat",
+     "Graphics heat"
+    ],
+    [
+     "diskheat",
+     "Disk heat"
+    ],
+    [
+     "battery",
+     "Battery"
+    ],
+    [
+     "watts",
+     "Power"
+    ],
+    [
+     "fan",
+     "Fans"
+    ],
+    [
+     "load",
+     "Load"
+    ],
+    [
+     "volume",
+     "Volume"
+    ],
+    [
+     "light",
+     "Brightness"
+    ],
+    [
+     "sound",
+     "Sound"
+    ],
+    [
+     "seconds",
+     "Seconds"
+    ],
+    [
+     "minutes",
+     "Minutes"
+    ],
+    [
+     "hours",
+     "Hours"
+    ],
+    [
+     "none",
+     "None"
+    ]
+   ],
+   "default": "none"
+  },
+  {
+   "key": "size",
+   "title": "Cell size",
+   "kind": "number",
+   "min": 50,
+   "max": 220,
+   "step": 5,
+   "unit": "px",
+   "default": 104
+  }
+ ]
+}

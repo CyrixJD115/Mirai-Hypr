@@ -1,0 +1,25 @@
+{
+ "api": 1,
+ "category": "Visuals",
+ "keywords": ["earth", "globe", "network", "connections", "tailscale", "map", "weather", "internet"],
+ "title": "Skulk",
+ "symbol": "travel_explore",
+ "help": "Your connections and the living net on a globe you can turn and zoom down to the streets",
+ "back": "none",
+ "options": [
+  { "key": "size", "title": "Width", "kind": "number", "min": 240, "max": 1400, "step": 20, "unit": "px", "default": 520 },
+  { "key": "tall", "title": "Height", "kind": "number", "min": 240, "max": 1000, "step": 20, "unit": "px", "default": 520 },
+  { "key": "map", "title": "Up close", "kind": "choice", "of": [["light", "Hologram of streets"], ["earth", "Photograph from space"], ["none", "No map"]], "default": "light" },
+  { "key": "zoom", "title": "The wheel zooms", "kind": "switch", "default": true },
+  { "key": "mine", "title": "Your connections", "kind": "switch", "default": true },
+  { "key": "tail", "title": "Your tailnet", "kind": "switch", "default": true },
+  { "key": "world", "title": "Live net: routes, pings, outages", "kind": "switch", "default": true },
+  { "key": "cables", "title": "Sea cables", "kind": "switch", "default": true },
+  { "key": "sky", "title": "Clouds, rain and aurora", "kind": "switch", "default": true },
+  { "key": "earth", "title": "Quakes, storms and the space station", "kind": "switch", "default": true },
+  { "key": "labels", "title": "Cities with their weather", "kind": "switch", "default": true },
+  { "key": "words", "title": "Traffic in words", "kind": "switch", "default": true },
+  { "key": "secret", "title": "Hide names and places (for streams)", "kind": "switch", "default": false },
+  { "key": "spin", "title": "Turning", "kind": "number", "min": 0, "max": 2, "step": 0.1, "unit": "", "default": 0.4 }
+ ]
+}

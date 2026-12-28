@@ -1,0 +1,14 @@
+{
+ "category": "Time",
+ "title": "Calendar",
+ "symbol": "calendar_month",
+ "help": "This month",
+ "options": [
+  {
+   "key": "monday",
+   "title": "Weeks begin on Monday",
+   "kind": "switch",
+   "default": false
+  }
+ ]
+}

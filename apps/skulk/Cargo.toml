@@ -1,0 +1,17 @@
+[package]
+name = "skulk"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Skulk, a live globe of your connections and of the net itself"
+
+[dependencies]
+skulk-core = { path = "../crates/skulk-core" }
+serde_json.workspace = true
+toml.workspace = true
+cxx = "1"
+
+[build-dependencies]
+cxx-build = "1"
+pkg-config = "0.3"

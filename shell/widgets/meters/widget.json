@@ -1,0 +1,884 @@
+{
+ "category": "System",
+ "keywords": ["volume", "gpu", "cpu"],
+ "title": "Meters",
+ "symbol": "sort",
+ "help": "Loading bars that really load",
+ "back": "glass",
+ "options": [
+  {
+   "key": "row1",
+   "title": "Row 1",
+   "kind": "choice",
+   "of": [
+    [
+     "cpu",
+     "Processor"
+    ],
+    [
+     "cores",
+     "Busiest core"
+    ],
+    [
+     "memory",
+     "Memory"
+    ],
+    [
+     "swap",
+     "Swap"
+    ],
+    [
+     "gpu",
+     "Graphics"
+    ],
+    [
+     "gpumem",
+     "Video memory"
+    ],
+    [
+     "disk",
+     "Disk"
+    ],
+    [
+     "read",
+     "Reading"
+    ],
+    [
+     "write",
+     "Writing"
+    ],
+    [
+     "down",
+     "Download"
+    ],
+    [
+     "up",
+     "Upload"
+    ],
+    [
+     "heat",
+     "Heat"
+    ],
+    [
+     "gpuheat",
+     "Graphics heat"
+    ],
+    [
+     "diskheat",
+     "Disk heat"
+    ],
+    [
+     "battery",
+     "Battery"
+    ],
+    [
+     "watts",
+     "Power"
+    ],
+    [
+     "fan",
+     "Fans"
+    ],
+    [
+     "load",
+     "Load"
+    ],
+    [
+     "volume",
+     "Volume"
+    ],
+    [
+     "light",
+     "Brightness"
+    ],
+    [
+     "sound",
+     "Sound"
+    ],
+    [
+     "seconds",
+     "Seconds"
+    ],
+    [
+     "minutes",
+     "Minutes"
+    ],
+    [
+     "hours",
+     "Hours"
+    ],
+    [
+     "none",
+     "None"
+    ]
+   ],
+   "default": "disk"
+  },
+  {
+   "key": "row2",
+   "title": "Row 2",
+   "kind": "choice",
+   "of": [
+    [
+     "cpu",
+     "Processor"
+    ],
+    [
+     "cores",
+     "Busiest core"
+    ],
+    [
+     "memory",
+     "Memory"
+    ],
+    [
+     "swap",
+     "Swap"
+    ],
+    [
+     "gpu",
+     "Graphics"
+    ],
+    [
+     "gpumem",
+     "Video memory"
+    ],
+    [
+     "disk",
+     "Disk"
+    ],
+    [
+     "read",
+     "Reading"
+    ],
+    [
+     "write",
+     "Writing"
+    ],
+    [
+     "down",
+     "Download"
+    ],
+    [
+     "up",
+     "Upload"
+    ],
+    [
+     "heat",
+     "Heat"
+    ],
+    [
+     "gpuheat",
+     "Graphics heat"
+    ],
+    [
+     "diskheat",
+     "Disk heat"
+    ],
+    [
+     "battery",
+     "Battery"
+    ],
+    [
+     "watts",
+     "Power"
+    ],
+    [
+     "fan",
+     "Fans"
+    ],
+    [
+     "load",
+     "Load"
+    ],
+    [
+     "volume",
+     "Volume"
+    ],
+    [
+     "light",
+     "Brightness"
+    ],
+    [
+     "sound",
+     "Sound"
+    ],
+    [
+     "seconds",
+     "Seconds"
+    ],
+    [
+     "minutes",
+     "Minutes"
+    ],
+    [
+     "hours",
+     "Hours"
+    ],
+    [
+     "none",
+     "None"
+    ]
+   ],
+   "default": "memory"
+  },
+  {
+   "key": "row3",
+   "title": "Row 3",
+   "kind": "choice",
+   "of": [
+    [
+     "cpu",
+     "Processor"
+    ],
+    [
+     "cores",
+     "Busiest core"
+    ],
+    [
+     "memory",
+     "Memory"
+    ],
+    [
+     "swap",
+     "Swap"
+    ],
+    [
+     "gpu",
+     "Graphics"
+    ],
+    [
+     "gpumem",
+     "Video memory"
+    ],
+    [
+     "disk",
+     "Disk"
+    ],
+    [
+     "read",
+     "Reading"
+    ],
+    [
+     "write",
+     "Writing"
+    ],
+    [
+     "down",
+     "Download"
+    ],
+    [
+     "up",
+     "Upload"
+    ],
+    [
+     "heat",
+     "Heat"
+    ],
+    [
+     "gpuheat",
+     "Graphics heat"
+    ],
+    [
+     "diskheat",
+     "Disk heat"
+    ],
+    [
+     "battery",
+     "Battery"
+    ],
+    [
+     "watts",
+     "Power"
+    ],
+    [
+     "fan",
+     "Fans"
+    ],
+    [
+     "load",
+     "Load"
+    ],
+    [
+     "volume",
+     "Volume"
+    ],
+    [
+     "light",
+     "Brightness"
+    ],
+    [
+     "sound",
+     "Sound"
+    ],
+    [
+     "seconds",
+     "Seconds"
+    ],
+    [
+     "minutes",
+     "Minutes"
+    ],
+    [
+     "hours",
+     "Hours"
+    ],
+    [
+     "none",
+     "None"
+    ]
+   ],
+   "default": "swap"
+  },
+  {
+   "key": "row4",
+   "title": "Row 4",
+   "kind": "choice",
+   "of": [
+    [
+     "cpu",
+     "Processor"
+    ],
+    [
+     "cores",
+     "Busiest core"
+    ],
+    [
+     "memory",
+     "Memory"
+    ],
+    [
+     "swap",
+     "Swap"
+    ],
+    [
+     "gpu",
+     "Graphics"
+    ],
+    [
+     "gpumem",
+     "Video memory"
+    ],
+    [
+     "disk",
+     "Disk"
+    ],
+    [
+     "read",
+     "Reading"
+    ],
+    [
+     "write",
+     "Writing"
+    ],
+    [
+     "down",
+     "Download"
+    ],
+    [
+     "up",
+     "Upload"
+    ],
+    [
+     "heat",
+     "Heat"
+    ],
+    [
+     "gpuheat",
+     "Graphics heat"
+    ],
+    [
+     "diskheat",
+     "Disk heat"
+    ],
+    [
+     "battery",
+     "Battery"
+    ],
+    [
+     "watts",
+     "Power"
+    ],
+    [
+     "fan",
+     "Fans"
+    ],
+    [
+     "load",
+     "Load"
+    ],
+    [
+     "volume",
+     "Volume"
+    ],
+    [
+     "light",
+     "Brightness"
+    ],
+    [
+     "sound",
+     "Sound"
+    ],
+    [
+     "seconds",
+     "Seconds"
+    ],
+    [
+     "minutes",
+     "Minutes"
+    ],
+    [
+     "hours",
+     "Hours"
+    ],
+    [
+     "none",
+     "None"
+    ]
+   ],
+   "default": "gpumem"
+  },
+  {
+   "key": "row5",
+   "title": "Row 5",
+   "kind": "choice",
+   "of": [
+    [
+     "cpu",
+     "Processor"
+    ],
+    [
+     "cores",
+     "Busiest core"
+    ],
+    [
+     "memory",
+     "Memory"
+    ],
+    [
+     "swap",
+     "Swap"
+    ],
+    [
+     "gpu",
+     "Graphics"
+    ],
+    [
+     "gpumem",
+     "Video memory"
+    ],
+    [
+     "disk",
+     "Disk"
+    ],
+    [
+     "read",
+     "Reading"
+    ],
+    [
+     "write",
+     "Writing"
+    ],
+    [
+     "down",
+     "Download"
+    ],
+    [
+     "up",
+     "Upload"
+    ],
+    [
+     "heat",
+     "Heat"
+    ],
+    [
+     "gpuheat",
+     "Graphics heat"
+    ],
+    [
+     "diskheat",
+     "Disk heat"
+    ],
+    [
+     "battery",
+     "Battery"
+    ],
+    [
+     "watts",
+     "Power"
+    ],
+    [
+     "fan",
+     "Fans"
+    ],
+    [
+     "load",
+     "Load"
+    ],
+    [
+     "volume",
+     "Volume"
+    ],
+    [
+     "light",
+     "Brightness"
+    ],
+    [
+     "sound",
+     "Sound"
+    ],
+    [
+     "seconds",
+     "Seconds"
+    ],
+    [
+     "minutes",
+     "Minutes"
+    ],
+    [
+     "hours",
+     "Hours"
+    ],
+    [
+     "none",
+     "None"
+    ]
+   ],
+   "default": "battery"
+  },
+  {
+   "key": "row6",
+   "title": "Row 6",
+   "kind": "choice",
+   "of": [
+    [
+     "cpu",
+     "Processor"
+    ],
+    [
+     "cores",
+     "Busiest core"
+    ],
+    [
+     "memory",
+     "Memory"
+    ],
+    [
+     "swap",
+     "Swap"
+    ],
+    [
+     "gpu",
+     "Graphics"
+    ],
+    [
+     "gpumem",
+     "Video memory"
+    ],
+    [
+     "disk",
+     "Disk"
+    ],
+    [
+     "read",
+     "Reading"
+    ],
+    [
+     "write",
+     "Writing"
+    ],
+    [
+     "down",
+     "Download"
+    ],
+    [
+     "up",
+     "Upload"
+    ],
+    [
+     "heat",
+     "Heat"
+    ],
+    [
+     "gpuheat",
+     "Graphics heat"
+    ],
+    [
+     "diskheat",
+     "Disk heat"
+    ],
+    [
+     "battery",
+     "Battery"
+    ],
+    [
+     "watts",
+     "Power"
+    ],
+    [
+     "fan",
+     "Fans"
+    ],
+    [
+     "load",
+     "Load"
+    ],
+    [
+     "volume",
+     "Volume"
+    ],
+    [
+     "light",
+     "Brightness"
+    ],
+    [
+     "sound",
+     "Sound"
+    ],
+    [
+     "seconds",
+     "Seconds"
+    ],
+    [
+     "minutes",
+     "Minutes"
+    ],
+    [
+     "hours",
+     "Hours"
+    ],
+    [
+     "none",
+     "None"
+    ]
+   ],
+   "default": "none"
+  },
+  {
+   "key": "row7",
+   "title": "Row 7",
+   "kind": "choice",
+   "of": [
+    [
+     "cpu",
+     "Processor"
+    ],
+    [
+     "cores",
+     "Busiest core"
+    ],
+    [
+     "memory",
+     "Memory"
+    ],
+    [
+     "swap",
+     "Swap"
+    ],
+    [
+     "gpu",
+     "Graphics"
+    ],
+    [
+     "gpumem",
+     "Video memory"
+    ],
+    [
+     "disk",
+     "Disk"
+    ],
+    [
+     "read",
+     "Reading"
+    ],
+    [
+     "write",
+     "Writing"
+    ],
+    [
+     "down",
+     "Download"
+    ],
+    [
+     "up",
+     "Upload"
+    ],
+    [
+     "heat",
+     "Heat"
+    ],
+    [
+     "gpuheat",
+     "Graphics heat"
+    ],
+    [
+     "diskheat",
+     "Disk heat"
+    ],
+    [
+     "battery",
+     "Battery"
+    ],
+    [
+     "watts",
+     "Power"
+    ],
+    [
+     "fan",
+     "Fans"
+    ],
+    [
+     "load",
+     "Load"
+    ],
+    [
+     "volume",
+     "Volume"
+    ],
+    [
+     "light",
+     "Brightness"
+    ],
+    [
+     "sound",
+     "Sound"
+    ],
+    [
+     "seconds",
+     "Seconds"
+    ],
+    [
+     "minutes",
+     "Minutes"
+    ],
+    [
+     "hours",
+     "Hours"
+    ],
+    [
+     "none",
+     "None"
+    ]
+   ],
+   "default": "none"
+  },
+  {
+   "key": "row8",
+   "title": "Row 8",
+   "kind": "choice",
+   "of": [
+    [
+     "cpu",
+     "Processor"
+    ],
+    [
+     "cores",
+     "Busiest core"
+    ],
+    [
+     "memory",
+     "Memory"
+    ],
+    [
+     "swap",
+     "Swap"
+    ],
+    [
+     "gpu",
+     "Graphics"
+    ],
+    [
+     "gpumem",
+     "Video memory"
+    ],
+    [
+     "disk",
+     "Disk"
+    ],
+    [
+     "read",
+     "Reading"
+    ],
+    [
+     "write",
+     "Writing"
+    ],
+    [
+     "down",
+     "Download"
+    ],
+    [
+     "up",
+     "Upload"
+    ],
+    [
+     "heat",
+     "Heat"
+    ],
+    [
+     "gpuheat",
+     "Graphics heat"
+    ],
+    [
+     "diskheat",
+     "Disk heat"
+    ],
+    [
+     "battery",
+     "Battery"
+    ],
+    [
+     "watts",
+     "Power"
+    ],
+    [
+     "fan",
+     "Fans"
+    ],
+    [
+     "load",
+     "Load"
+    ],
+    [
+     "volume",
+     "Volume"
+    ],
+    [
+     "light",
+     "Brightness"
+    ],
+    [
+     "sound",
+     "Sound"
+    ],
+    [
+     "seconds",
+     "Seconds"
+    ],
+    [
+     "minutes",
+     "Minutes"
+    ],
+    [
+     "hours",
+     "Hours"
+    ],
+    [
+     "none",
+     "None"
+    ]
+   ],
+   "default": "none"
+  },
+  {
+   "key": "width",
+   "title": "Width",
+   "kind": "number",
+   "min": 180,
+   "max": 900,
+   "step": 20,
+   "unit": "px",
+   "default": 340
+  }
+ ]
+}

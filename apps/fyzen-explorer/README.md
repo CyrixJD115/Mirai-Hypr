@@ -1,0 +1,407 @@
+# Fyzen Explorer
+
+Fyzen Explorer is an English-language Linux file manager. It runs on its own or
+follows the Mirai desktop through Den. Start with **Ctrl+K** to find a command
+or tab, **Ctrl+,** for settings, or **F1** to edit keyboard shortcuts.
+
+## Build and open
+
+The complete application lives in the `apps/fyzen-explorer` Cargo crate, including its QML, shaders, icon, fonts and tests. From the Mirai-Hypr root, run
+
+```sh
+cargo build --locked --release --manifest-path apps/Cargo.toml -p fyzen-explorer
+./apps/target/release/fyzen-explorer .
+```
+
+Pass any number of local directories, files or `file://` URLs. Files in the
+same folder are selected together. The special locations are `trash:` and
+`recent:`. Use `--` before a filename that begins with a dash.
+
+```sh
+./apps/target/release/fyzen-explorer --view list ~/Downloads ~/Pictures
+./apps/target/release/fyzen-explorer --select ~/Downloads
+./apps/target/release/fyzen-explorer --properties ~/Pictures
+./apps/target/release/fyzen-explorer --settings
+./apps/target/release/fyzen-explorer --no-dbus --view grid .
+./apps/target/release/fyzen-explorer --cyberkde .
+```
+
+The crate also builds on its own. Copy the entire `apps/fyzen-explorer`
+directory outside the workspace, or unpack the Cargo source archive. From
+that standalone source directory, run
+
+```sh
+cargo build --release
+./target/release/fyzen-explorer .
+```
+
+To add just Fyzen Explorer to the desktop launcher, run `./install.sh` in
+the crate directory. This script uses Cargo and jq to locate the build.
+The prebuilt Linux package includes the same installer. Extract it and run
+`./install.sh --binary ./fyzen-explorer` to skip the build.
+
+Both methods install the binary in `~/.local/bin` and the launcher and icon
+under `$XDG_DATA_HOME` (normally `~/.local/share`). The suite installer
+`apps/install.sh` installs all the Mirai applications. The default install
+leaves existing file associations alone.
+
+### Use Fyzen by default in Hyprland
+
+From this crate or the extracted binary package, choose one command.
+
+```sh
+./install.sh --hyprland-default
+./install.sh --hyprland-default --binary ./fyzen-explorer
+```
+
+This option requires `kwriteconfig6`, `update-desktop-database` and a systemd
+user session with `hyprland-session.target`. It sets `inode/directory` in
+`$XDG_CONFIG_HOME/hyprland-mimeapps.list` (normally under `~/.config`).
+Other desktops keep their own folder handlers. File associations and file
+picker dialogs are separate from this setting.
+
+Den's **Super+E** shortcut starts a separate Fyzen Home window with every
+press. It falls back to `xdg-open "$HOME"` when Fyzen is unavailable. For a
+custom binding, use `fyzen-explorer --no-dbus "$HOME"`. **Ctrl+N** opens the
+current folder in its own window. Ordinary folder opens still use the shared
+D-Bus instance. The desktop entry ID for pins is `org.furarchy.FyzenExplorer`.
+
+The user unit `fyzen-filemanager.service` starts and stops with Hyprland.
+It listens for “Show in Folder” and properties requests on the user bus
+without opening a window at login. If another file manager already owns
+`org.freedesktop.FileManager1`, the helper waits for that process to exit.
+The bus name is shared if multiple desktops run concurrently on one user bus.
+
+To check the folder handler in Hyprland, run `xdg-mime query default inode/directory`.
+To remove the override and fall back to the shared default, close any Fyzen
+windows after transfers finish and run
+
+```sh
+systemctl --user disable --now fyzen-filemanager.service
+kwriteconfig6 --file "${XDG_CONFIG_HOME:-$HOME/.config}/hyprland-mimeapps.list" \
+  --group 'Default Applications' --key inode/directory --delete
+```
+
+### File dialogs in Hyprland
+
+Fyzen can also handle file and folder requests through the desktop portal.
+This is independent of the folder association and works without Den. To opt
+in from this directory or the extracted release, run
+
+```sh
+./install.sh --hyprland-portal
+# For a prebuilt release use the following command instead.
+./install.sh --hyprland-portal --binary ./fyzen-explorer
+```
+
+The installer registers a D-Bus activated backend and writes
+`~/.config/xdg-desktop-portal/hyprland-portals.conf`. It copies the existing
+portal preferences and changes only `org.freedesktop.impl.portal.FileChooser`.
+Your general `portals.conf` and other desktops' choices stay in place.
+This uses per-user backend discovery, tested with xdg-desktop-portal 1.22.2.
+
+For a writable, regular `~/.config/hypr/hyprland.lua`, the installer adds an
+include for a floating picker window and sets `GTK_USE_PORTAL=1` and
+`PLASMA_INTEGRATION_USE_PORTAL=1` for Hyprland-launched clients. For a
+custom Lua configuration, source the printed `clients.lua` path yourself.
+The second setting works with the KDE Qt platform theme. Firefox 162 and
+GTK 4 used the portal by default in testing. Apps with private file pickers
+may ignore desktop portals.
+
+Log into Hyprland again, or restart `xdg-desktop-portal.service` in the user
+session once any active sharing sessions and file dialogs have ended. Existing
+applications may need a restart to inherit environment changes. To undo the
+integration, run `./portal.sh remove` and log in again.
+
+The picker supports open, save, multiple files, folder selection, batch
+destinations, app-defined file filters and **Options**. Use **Ctrl+L** for
+an exact path, **Ctrl+F** to filter the folder, **Ctrl+H** for hidden files,
+**Ctrl+Shift+N** for a new folder, and **Ctrl+Enter** to confirm. Use
+**Ctrl+click**, **Shift+click** or **Ctrl+A** when the caller allows multiple
+items. Save requests return paths to the caller. The caller writes the files.
+
+### Build requirements
+
+The build uses Rust 1.90 or newer, a C++17 compiler, pkg-config,
+libvterm 0.3 or newer, Qt 6.7 or newer, and the development tools
+`qmake6`, `moc`, `rcc` and `qmlcachegen`.
+On Arch the Qt packages include `qt6-base`, `qt6-declarative`,
+`qt6-multimedia`, `qt6-svg` and `qt6-wayland`. Install `libvterm` too.
+The build was tested with Qt 6.12.1. When available at build time,
+`KF6WindowSystem` (Arch package `kwindowsystem`) links dialogs to their
+calling windows using XDG Foreign on Wayland.
+The executable embeds the QML sources and compiled Qt bytecode, fonts, English
+catalog, shortcut definitions, standard palettes and the shell’s hologram
+shader. It runs outside the checkout with libvterm, the system Qt libraries, platform
+plugins and QML modules installed. These include Qt Quick, Shapes, Effects,
+Controls Basic, Dialogs and Multimedia. Python is only used by tests.
+
+## Working with files
+
+| Task | Default controls |
+| --- | --- |
+| Find a command, open tab or terminal session | Ctrl+K |
+| Settings, edit shortcuts | Ctrl+comma, F1 |
+| Stacks, list, grid | Ctrl+1, Ctrl+2, Ctrl+3 |
+| Explore a stack | Arrow keys, Tab, Enter, Escape |
+| Change location, filter current view, search recursively | Ctrl+L, Ctrl+I, Ctrl+F |
+| Open tab, new window, split pane | Ctrl+T, Ctrl+N, F3 |
+| Reopen a closed tab, focus the other pane | Ctrl+Shift+T, Ctrl+F3 |
+| Copy or move to the opposite pane | Shift+F5, Shift+F6 |
+| Toggle built-in terminal, maximize or restore it | F4, Ctrl+Shift+F4 |
+| Open external terminal | Shift+F4 |
+| Places, details | F9, F11 |
+| Preview, properties | Space, Alt+Enter |
+| Select by glob or regular expression | Ctrl+S |
+| Rename one or several selected items | F2 |
+| Show hidden files, group types | Ctrl+H, Ctrl+G |
+| Trash, permanently delete, undo a supported operation | Delete, Shift+Delete, Ctrl+Z |
+
+The queue shows progress, conflicts and cancellation controls. Closing a
+window with active operations keeps it open so a transfer can be finished or
+cancelled. Undo history belongs to the current process. Permanent deletion
+and emptying Trash require confirmation and cannot be undone. Fyzen Explorer
+refuses to turn a failed Trash request into permanent deletion.
+
+Drag the split divider to resize the panes. Double-click to recenter it.
+Right-click a tab to duplicate it, copy its location or reopen a closed tab.
+Fyzen keeps the last 15 closed tabs in memory, including both folders,
+view modes, selections and the active side. Use the wheel to scroll a
+crowded tab strip.
+
+Click the current folder or empty space in the address bar to edit the full
+path. Click a parent folder to go there. When a path is too long, **…** on
+the left lists its parent folders. Middle-click a breadcrumb to open it in
+a tab. Right-click it for a new window, a terminal or its path. Mouse Back
+and Forward buttons navigate the pane under the pointer.
+
+Click the magnifying glass or press **Ctrl+F** to search beside the path.
+Typing filters the current folder. Press **Enter** to search subfolders, or
+use the funnel to refine the search. **Esc** or **×** closes the search.
+
+The view button shows the current layout. Open it to switch between Stacks,
+List and Grid. In Stacks, the adjacent **Group by type** button groups files
+by type. The **⋮** menu contains Split view, Show in groups, Places and
+Details. With a tall terminal, the Details panel scrolls independently so
+you can reach tags, comments and the preview.
+
+Right-click a file, folder or empty space and choose **Customize menu…**.
+Each has an independent layout. Use **F2** to rename an action, **Space** to
+show or hide it, and **Ctrl+Up** or **Ctrl+Down** to move it. Choose **Save**
+to keep changes. **Settings → Edit menus** also lets you reset a menu.
+Availability, permissions and confirmation prompts still apply to renamed
+actions. Individual service commands come from the desktop.
+
+## Archives
+
+Install `bsdtar` from libarchive. Right-click a selection and use
+**Compress → ZIP here** for a quick copy, or **Create archive…** to choose a
+name, destination and format. Supported output formats are ZIP, 7z, tar,
+tar.gz, tar.xz and tar.zst. Compressed formats offer **Fast**, **Balanced**
+and **Smallest**. The transfer queue tracks the job.
+
+Double-click an archive or press **Space** to inspect it. Filter the listing
+by name or path. The preview is read-only and shows up to 2,000 entries or
+2 MiB of listing output, with a 20-second timeout. Filtering only changes
+the preview. Extraction includes all entries. There is no password prompt.
+
+Right-click to extract here, create a new folder per archive, or choose a
+destination. Name conflicts get numbered copies. Fyzen checks the staged
+tree for special files and unsafe or broken symbolic links before moving
+entries into place.
+
+## Built-in terminal
+
+**F4** starts an interactive shell in the active local directory. The terminal
+uses Linux pseudoterminals and libvterm. It runs the executable in `$SHELL`
+or falls back to `/bin/sh`. Hiding the panel leaves the session running.
+Changing folders leaves shell input alone. Use **+ New Here** to start another
+session in the new folder, and switch sessions with the arrows or **Ctrl+K**
+from the file view. Drag the top edge to change the panel height. Double-click
+it or click **↕** to fill the work area or restore the previous height.
+Hover over **↕** to see the action and your current shortcut.
+
+While the shell has focus, regular file shortcuts go to the terminal.
+Use **Ctrl+Shift+C** and **Ctrl+Shift+V** for the clipboard,
+**Shift+PageUp** and **Shift+PageDown** for scrollback, and **Ctrl+Shift+K**
+to clear the display and history. Each session keeps up to 2,000 scrollback
+lines. Ending a session can interrupt its jobs. Fyzen asks for confirmation
+when it detects a running job during window close. Detached sessions are
+independent of the window.
+
+## Appearance
+
+Open **Settings** in Fyzen or run `fyzen-explorer --settings`. Choose full,
+subtle or disabled motion and adjust the speed from 0.5× to 2×. Preview
+Unfold, Sweep, Scan or Fade with **Preview**. The same motion controls apply
+to popups, view changes, pane transitions and the terminal. Drag a popup by
+its title and double-click the title to recenter it.
+
+Hyprland handles window opening and closing, including new windows launched
+with **Super+E** or **Ctrl+N**. Fyzen draws the full window on its first
+frame. On other desktops Fyzen runs its own reveal. This works with or
+without Den.
+
+In Den, open **Extras → Fyzen Explorer** or run `den open "Fyzen Explorer"`.
+The page shows the installed version, opens the app or its settings, and
+controls the palette, animations, starting view, terminal text size, Places,
+Details, scroll speed, file and folder colors and thumbnails.
+Use `den search fyzen explorer` to see the CLI keys.
+
+### Icons and scrolling
+
+Choose **Settings → Icons & scrolling**, also available from **Ctrl+K**.
+Pick a desktop icon theme such as Papirus-Dark. **Load theme folder…**
+uses an unpacked theme containing `index.theme` in place. **Rescan** finds
+new installations. **System** follows the desktop theme detected at launch.
+This changes only Fyzen. File and folder icons can independently keep their
+original colors or use the holographic palette. Thumbnails can use their
+original colors, match the palette, or give way to icons.
+
+Right-click a folder or a file with an extension to assign a specific themed
+icon or local image. Folder choices follow the exact path. File choices
+apply to the final extension, ignoring case. Use **Reset → Save** to remove
+one. Assignments live in `icons.json`, separate from appearance settings.
+Fyzen leaves the actual files and directories untouched.
+
+The default wheel step moves five rows in a list or one tile row in a grid.
+**Scroll speed** changes wheel and touchpad travel from 0.5× to 3× in file
+views, panels, tabs and terminal history. Touchpads keep system momentum.
+**Ctrl+wheel** zooms the file view independently of scroll speed.
+
+### Shared defaults
+
+Changes made inside Fyzen override individual defaults in
+`furarchy/fyzen-explorer/appearance.json`. Click **↶** beside an option to
+restore its inherited value, or **Follow Den** to restore them all. Without
+Den the same button reads **Reset defaults**. Desktop-wide motion limits
+still apply. Switching off motion globally or setting the app frame rate to
+zero pauses animations even if Fyzen has a local speed setting.
+
+The default mode reads Den’s `furarchy/hypr-shell.json` under the XDG config
+directory and watches the active theme pack. Den and Hyprland are optional at
+runtime. The explorer reads Den’s configuration and tuner data directly. Changes apply to the open window. User packs in
+`furarchy/themes/<name>` take precedence. The crate includes the stock
+Mirai, Furarchy, Aurora, Ember, Midnight, Navy, Synth and Twilight palettes.
+New profiles default to Mirai. The original `furarchy-vortex` ID selects Furarchy.
+The Mirai frame shader follows
+hologram, frame weight, brightness, glow, grid and reveal settings. Software
+rendering uses a simpler outlined frame. Motion settings and the Apps tuner
+control in-app motion, the standalone reveal and the level of detail.
+
+`--cyberkde` opens an independent window with the original frame design,
+always-visible search field, separate view buttons and CyberKDE palette.
+It can read an existing CyberKDE color configuration.
+Both modes use English. Some internal model keys and component names retain
+the reference spelling to support comparisons against the original.
+
+Preferences, shortcuts, places, per-folder views and column visibility live
+under `$XDG_CONFIG_HOME/furarchy/fyzen-explorer/` (normally
+`~/.config/furarchy/fyzen-explorer/`). The application uses the XDG cache
+directory for thumbnails.
+
+## Linux integration
+
+Rust handles directory reads, search, file operations, metadata and desktop
+commands. The Qt adapter hosts the GUI, the item model, image providers,
+filesystem watches, clipboard, D-Bus and the worker pool. This is a
+user-space application and runs with the permissions of its caller.
+
+- XDG places, bookmarks, recent documents, templates, application associations
+  and supported KDE service menus use local desktop files. Opening files uses
+  available helpers including `gio`, `kioclient` and `xdg-open`.
+- Tags, comments and ratings use the XDG and Baloo extended attributes.
+  Filesystem support is required.
+- Storage discovery uses Linux mount information and `lsblk`. Device actions
+  use `udisksctl` with normal desktop authorization.
+- Install `bsdtar` from libarchive for ZIP, 7z, tar and archive extraction.
+  Individual compressed streams use gzip, bzip2, xz or zstd. PDF and video
+  thumbnails use `pdftoppm` and `ffmpegthumbnailer` or `ffmpeg`.
+- A session instance uses `org.furarchy.FyzenExplorer`. Use `--no-dbus` for an
+  independent window. Use `--service` to offer the standard
+  `org.freedesktop.FileManager1` methods when the name is free.
+
+Fyzen Explorer browses local and mounted filesystems. Mount network storage
+before browsing it. Full KIO protocol support is outside this implementation.
+The UI skips names that cannot be represented as UTF-8. The reference search
+limits are 5,000 results and 4 MiB per file for content search. Regular
+expressions use Rust syntax, with some differences from Python.
+
+## Verification
+
+From the crate directory after building the release binary, run
+
+```sh
+bin=$(bash tests/find-binary.sh)
+cargo fmt -p fyzen-explorer --check
+cargo clippy -p fyzen-explorer --all-targets --no-deps -- -D warnings
+cargo test -p fyzen-explorer
+tests/workflow.sh "$bin"
+tests/theme.sh "$bin"
+tests/stress.sh "$bin"
+tests/motion.sh "$bin"
+tests/menus.sh "$bin"
+tests/archive.sh "$bin"
+tests/native.sh "$bin"
+python3 tests/scroll.py "$bin"
+tests/terminal.sh
+tests/wayland.sh "$bin" "$(mktemp -d)"
+tests/portal-install.sh "$bin"
+tests/portal.sh "$bin" "$(mktemp -d)"
+```
+
+The offscreen tests use isolated homes. The motion test samples intermediate
+frames, rapid switches and instant transitions, then checks restored settings.
+The menu test uses the QtTest QML module to exercise toolbar clicks and
+shortcuts while resizing the window.
+The terminal test uses Qt Test, Bash and a real PTY with Linux procfs.
+The archive test requires bsdtar. The icon and clipping checks use Pillow.
+The scroll test uses PyQt6 for wheel events and exercises all four layouts
+with a collection of 5,144 items.
+The Wayland suite starts nested KWin and Hyprland inside
+Bubblewrap with a private session bus. It tests the installer, desktop-specific
+defaults, folder launchers and FileManager1 ownership handoff. It needs `bwrap`,
+`kwin_wayland`, `Hyprland`, `hyprctl`, `gdbus`, `dbus-run-session`, `jq`, `grim`,
+`kwriteconfig6`, `systemctl`, desktop-file-utils, GIO and xdg-utils.
+Install `wl-copy` and `wl-paste` for the shell and external clipboard checks. Set
+`FYZEN_DEN=../target/release/den` for the additional live Den CLI test.
+The output directory must be empty. It receives screenshots and state logs.
+
+The portal tests verify installation and removal under an isolated home, then
+exercise the public FileChooser interface in a private Wayland session. They
+also require xdg-desktop-portal, Python with PyGObject, and wl-clipboard.
+They cover concurrent callers, mixed filters, option values, Unicode paths,
+overwrite prompts, batch collisions, cancellation and client-initiated close.
+
+In the full Mirai-Hypr checkout, `apps/den/tests/fyzen.sh` also clicks
+through Den and Fyzen together in a private Hyprland session. Its header
+lists the build commands for the test mouse and the two apps.
+
+For comparison tests, point `FYZEN_REFERENCE` at the original
+`theme-cyberkde/app/arquivos` directory. These tests require Python,
+PyQt6 and Pillow.
+
+```sh
+export FYZEN_REFERENCE=/path/to/theme-cyberkde/app/arquivos
+ref="$FYZEN_REFERENCE/cyberkde-arquivos.py"
+cargo test -p fyzen-explorer -- --include-ignored
+python3 tests/compare.py "$bin" "$ref"
+python3 tests/visual.py "$bin" "$ref" "$(mktemp -d)"
+```
+
+The visual comparison uses identical fixtures in classic mode and counts
+exact RGB matches across the entire window, including the clock. The test
+fails below 99% per case. The Fyzen branding, English labels, font rendering and
+live counters can differ. `--script` runs trusted local test code with the
+application’s file access. Never use it with an untrusted script.
+
+## Credits
+
+Adapted from [CyberKDE DATASHARD](https://github.com/jrcn1991/theme-cyberkde/tree/5b1e174e13c03b6053a8fba0df6adba815858583/app/arquivos),
+copyright © 2026 Rafael Neves, under [GPL-3.0-or-later](LICENSE). The port
+reuses and modifies its QML views, English text, palette values and shortcuts.
+It replaces the Python backend with Rust and Qt, adds Den integration and
+adapts the window to Mirai’s holographic style. Corporation logos are
+excluded. The bundled Orbitron and Rajdhani fonts retain their respective
+SIL Open Font Licenses for [Orbitron](assets/fonts/OFL-Orbitron.txt) and
+[Rajdhani](assets/fonts/OFL-Rajdhani.txt).

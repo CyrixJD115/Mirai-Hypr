@@ -1,0 +1,74 @@
+{
+ "category": "Desktop",
+ "keywords": ["toggles", "quick settings"],
+ "title": "Quick switches",
+ "symbol": "toggle_on",
+ "help": "The things you turn on and off, always at hand",
+ "back": "glass",
+ "options": [
+  {
+   "key": "night",
+   "title": "Night light",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "quiet",
+   "title": "Do not disturb",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "awake",
+   "title": "Stay awake",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "mute",
+   "title": "Mute",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "mic",
+   "title": "Microphone off",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "ambience",
+   "title": "Ambience",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "sounds",
+   "title": "Desktop sounds",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "games",
+   "title": "Game mode",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "motion",
+   "title": "Movement",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "columns",
+   "title": "In a row",
+   "kind": "number",
+   "min": 1,
+   "max": 9,
+   "step": 1,
+   "unit": "",
+   "default": 4
+  }
+ ]
+}

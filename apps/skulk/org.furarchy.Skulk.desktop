@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Skulk
+GenericName=Network Globe
+Comment=Your connections, your tailnet and the living net on one globe
+Exec=skulk
+Icon=org.furarchy.Skulk
+Terminal=false
+Categories=Network;Monitor;Qt;
+Keywords=network;connections;ports;tailscale;globe;traceroute;weather;furarchy;
+StartupWMClass=org.furarchy.Skulk

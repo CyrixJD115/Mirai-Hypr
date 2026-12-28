@@ -1,0 +1,25 @@
+{
+ "category": "Visuals",
+ "title": "Fox",
+ "symbol": "pets",
+ "help": "Your mark, turning slowly. It speeds up with the processor.",
+ "back": "none",
+ "options": [
+  {
+   "key": "size",
+   "title": "Size",
+   "kind": "number",
+   "min": 60,
+   "max": 600,
+   "step": 10,
+   "unit": "px",
+   "default": 200
+  },
+  {
+   "key": "ring",
+   "title": "Charge ring",
+   "kind": "switch",
+   "default": true
+  }
+ ]
+}

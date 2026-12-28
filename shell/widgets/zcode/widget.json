@@ -1,0 +1,12 @@
+{
+  "category": "Desktop",
+  "title": "ZCode usage",
+  "symbol": "bolt",
+  "help": "Track GLM quota, reset cards and local tokens. Click to open ZCode Usage.",
+  "back": "glass",
+  "options": [
+    {"key": "details", "title": "Limits and daily tokens", "kind": "switch", "default": true},
+    {"key": "model", "title": "New chat defaults", "kind": "switch", "default": true},
+    {"key": "width", "title": "Width", "kind": "number", "min": 220, "max": 460, "step": 10, "unit": "px", "default": 270}
+  ]
+}

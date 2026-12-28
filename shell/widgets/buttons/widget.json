@@ -1,0 +1,187 @@
+{
+ "category": "Automation",
+ "title": "Buttons",
+ "symbol": "bolt",
+ "help": "Your own buttons for your own commands",
+ "back": "glass",
+ "options": [
+  {
+   "key": "name1",
+   "title": "Button 1",
+   "kind": "text",
+   "hint": "a name; empty is none",
+   "default": "Files"
+  },
+  {
+   "key": "sign1",
+   "title": "Its sign",
+   "kind": "text",
+   "hint": "a name from fonts.google.com/icons",
+   "default": "folder_open"
+  },
+  {
+   "key": "run1",
+   "title": "What it runs",
+   "kind": "text",
+   "hint": "a command",
+   "default": "xdg-open ~"
+  },
+  {
+   "key": "name2",
+   "title": "Button 2",
+   "kind": "text",
+   "hint": "a name; empty is none",
+   "default": "Terminal"
+  },
+  {
+   "key": "sign2",
+   "title": "Its sign",
+   "kind": "text",
+   "hint": "a name from fonts.google.com/icons",
+   "default": "terminal"
+  },
+  {
+   "key": "run2",
+   "title": "What it runs",
+   "kind": "text",
+   "hint": "a command",
+   "default": "kitty"
+  },
+  {
+   "key": "name3",
+   "title": "Button 3",
+   "kind": "text",
+   "hint": "a name; empty is none",
+   "default": "Den"
+  },
+  {
+   "key": "sign3",
+   "title": "Its sign",
+   "kind": "text",
+   "hint": "a name from fonts.google.com/icons",
+   "default": "tune"
+  },
+  {
+   "key": "run3",
+   "title": "What it runs",
+   "kind": "text",
+   "hint": "a command",
+   "default": "den"
+  },
+  {
+   "key": "name4",
+   "title": "Button 4",
+   "kind": "text",
+   "hint": "a name; empty is none",
+   "default": ""
+  },
+  {
+   "key": "sign4",
+   "title": "Its sign",
+   "kind": "text",
+   "hint": "a name from fonts.google.com/icons",
+   "default": ""
+  },
+  {
+   "key": "run4",
+   "title": "What it runs",
+   "kind": "text",
+   "hint": "a command",
+   "default": ""
+  },
+  {
+   "key": "name5",
+   "title": "Button 5",
+   "kind": "text",
+   "hint": "a name; empty is none",
+   "default": ""
+  },
+  {
+   "key": "sign5",
+   "title": "Its sign",
+   "kind": "text",
+   "hint": "a name from fonts.google.com/icons",
+   "default": ""
+  },
+  {
+   "key": "run5",
+   "title": "What it runs",
+   "kind": "text",
+   "hint": "a command",
+   "default": ""
+  },
+  {
+   "key": "name6",
+   "title": "Button 6",
+   "kind": "text",
+   "hint": "a name; empty is none",
+   "default": ""
+  },
+  {
+   "key": "sign6",
+   "title": "Its sign",
+   "kind": "text",
+   "hint": "a name from fonts.google.com/icons",
+   "default": ""
+  },
+  {
+   "key": "run6",
+   "title": "What it runs",
+   "kind": "text",
+   "hint": "a command",
+   "default": ""
+  },
+  {
+   "key": "name7",
+   "title": "Button 7",
+   "kind": "text",
+   "hint": "a name; empty is none",
+   "default": ""
+  },
+  {
+   "key": "sign7",
+   "title": "Its sign",
+   "kind": "text",
+   "hint": "a name from fonts.google.com/icons",
+   "default": ""
+  },
+  {
+   "key": "run7",
+   "title": "What it runs",
+   "kind": "text",
+   "hint": "a command",
+   "default": ""
+  },
+  {
+   "key": "name8",
+   "title": "Button 8",
+   "kind": "text",
+   "hint": "a name; empty is none",
+   "default": ""
+  },
+  {
+   "key": "sign8",
+   "title": "Its sign",
+   "kind": "text",
+   "hint": "a name from fonts.google.com/icons",
+   "default": ""
+  },
+  {
+   "key": "run8",
+   "title": "What it runs",
+   "kind": "text",
+   "hint": "a command",
+   "default": ""
+  },
+  {
+   "key": "columns",
+   "title": "In a row",
+   "kind": "number",
+   "min": 1,
+   "max": 8,
+   "step": 1,
+   "unit": "",
+   "default": 4
+  }
+ ]
+}

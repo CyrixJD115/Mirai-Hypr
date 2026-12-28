@@ -1,0 +1,59 @@
+{
+ "category": "System",
+ "title": "Log",
+ "symbol": "receipt_long",
+ "help": "What the system writes, line by line",
+ "back": "glass",
+ "options": [
+  {
+   "key": "what",
+   "title": "Shows",
+   "kind": "choice",
+   "of": [
+    [
+     "journal",
+     "The system's log"
+    ],
+    [
+     "tasks",
+     "The busiest programs"
+    ],
+    [
+     "links",
+     "Connections"
+    ]
+   ],
+   "default": "tasks"
+  },
+  {
+   "key": "lines",
+   "title": "Lines",
+   "kind": "number",
+   "min": 3,
+   "max": 30,
+   "step": 1,
+   "unit": "",
+   "default": 8
+  },
+  {
+   "key": "width",
+   "title": "Width",
+   "kind": "number",
+   "min": 220,
+   "max": 1200,
+   "step": 20,
+   "unit": "px",
+   "default": 440
+  },
+  {
+   "key": "size",
+   "title": "Letters",
+   "kind": "number",
+   "min": 8,
+   "max": 24,
+   "step": 1,
+   "unit": "px",
+   "default": 11
+  }
+ ]
+}

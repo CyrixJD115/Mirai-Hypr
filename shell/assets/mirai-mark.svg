@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Mirai — sunrise over twin peaks</title>
+  <defs>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#ffcf90"/><stop offset="1" stop-color="#ff7083"/>
+    </linearGradient>
+    <linearGradient id="west" x1="0" y1="1" x2=".7" y2="0">
+      <stop stop-color="#42c6e6"/><stop offset="1" stop-color="#94ffe1"/>
+    </linearGradient>
+    <linearGradient id="east" x1=".1" y1="0" x2=".65" y2="1">
+      <stop stop-color="#a1caff"/><stop offset="1" stop-color="#7974ec"/>
+    </linearGradient>
+    <linearGradient id="ridge" x1="0" y1="1" x2="1" y2="0">
+      <stop stop-color="#62e2ee"/><stop offset="1" stop-color="#e0faff"/>
+    </linearGradient>
+  </defs>
+  <circle cx="128" cy="57" r="29" fill="url(#sun)"/>
+  <path d="M5 201 70 55l23 51-42 95z" fill="url(#west)"/>
+  <path d="M70 55 128 125V172L93 106Z" fill="#429ac9"/>
+  <path d="M128 125 186 55 163 106 128 172Z" fill="url(#ridge)"/>
+  <path d="m186 55 65 146h-46l-42-95z" fill="url(#east)"/>
+  <path d="M97 150 128 191 159 150 173 182 128 224 83 182Z" fill="url(#ridge)"/>
+</svg>

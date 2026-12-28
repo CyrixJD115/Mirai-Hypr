@@ -1,0 +1,54 @@
+{
+ "category": "Visuals",
+ "keywords": ["earth", "world"],
+ "title": "Globe",
+ "symbol": "public",
+ "help": "Day and night right now, your places, and what your connections do",
+ "back": "none",
+ "options": [
+  {
+   "key": "size",
+   "title": "Width",
+   "kind": "number",
+   "min": 160,
+   "max": 900,
+   "step": 20,
+   "unit": "px",
+   "default": 380
+  },
+  {
+   "key": "places",
+   "title": "Your places",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "traffic",
+   "title": "Traffic between them",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "follow",
+   "title": "Turn with the traffic",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "spin",
+   "title": "Turning",
+   "kind": "number",
+   "min": 0,
+   "max": 2,
+   "step": 0.05,
+   "unit": "",
+   "default": 0.25
+  },
+  {
+   "key": "words",
+   "title": "With words",
+   "kind": "switch",
+   "default": true
+  }
+ ]
+}

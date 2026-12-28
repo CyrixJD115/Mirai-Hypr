@@ -1,0 +1,28 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "lupus-guard", "den", "pawprint", "fyzen-explorer", "skulk"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+license = "GPL-3.0-or-later"
+
+[workspace.dependencies]
+den-core = { path = "crates/den-core" }
+lupus-core = { path = "crates/lupus-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+toml = "1"
+iced = { version = "0.14", default-features = false, features = ["wgpu", "wayland", "canvas", "image-without-codecs", "advanced", "selector", "tokio", "web-colors"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+fur-ui = { path = "crates/fur-ui" }
+zeroize = { version = "1", features = ["serde"] }
+
+[profile.release]
+lto = "thin"
+strip = true
+
+# Encryption is far too slow without this.
+[profile.dev.package."*"]
+opt-level = 2

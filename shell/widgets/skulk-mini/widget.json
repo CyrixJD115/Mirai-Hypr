@@ -1,0 +1,19 @@
+{
+ "api": 1,
+ "category": "Visuals",
+ "keywords": ["earth", "globe", "network", "connections", "tailscale", "internet", "skulk"],
+ "title": "Skulk Mini",
+ "symbol": "public",
+ "help": "A simple live globe: the sites you are connected to, your tailnet, and the net around them",
+ "back": "none",
+ "options": [
+  { "key": "size", "title": "Width", "kind": "number", "min": 160, "max": 1000, "step": 20, "unit": "px", "default": 420 },
+  { "key": "mine", "title": "Sites you are connected to", "kind": "switch", "default": true },
+  { "key": "tail", "title": "Your tailnet", "kind": "switch", "default": true },
+  { "key": "world", "title": "The live internet", "kind": "switch", "default": true },
+  { "key": "names", "title": "Names beside them", "kind": "number", "min": 0, "max": 12, "step": 1, "unit": "", "default": 5 },
+  { "key": "words", "title": "Traffic in words", "kind": "switch", "default": true },
+  { "key": "secret", "title": "Hide names and places (for streams)", "kind": "switch", "default": false },
+  { "key": "spin", "title": "Turning", "kind": "number", "min": 0, "max": 2, "step": 0.1, "unit": "", "default": 0.6 }
+ ]
+}

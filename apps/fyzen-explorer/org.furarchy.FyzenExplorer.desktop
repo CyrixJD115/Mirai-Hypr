@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Fyzen Explorer
+GenericName=File Manager
+Comment=Browse files in stacks, lists or grids
+Exec=fyzen-explorer -- %U
+Icon=org.furarchy.FyzenExplorer
+Terminal=false
+Categories=System;FileTools;FileManager;Qt;
+MimeType=inode/directory;
+Keywords=files;folders;explorer;search;trash;mirai;furarchy;
+StartupWMClass=fyzen-explorer

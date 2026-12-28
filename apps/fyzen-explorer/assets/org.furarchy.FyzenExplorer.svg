@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>Fyzen Explorer</title>
+  <defs>
+    <linearGradient id="rim" x2="0.78" y2="1">
+      <stop stop-color="#9affff"/><stop offset=".56" stop-color="#00e0f0"/><stop offset="1" stop-color="#488df8"/>
+    </linearGradient>
+    <linearGradient id="front" x2="0.25" y2="1">
+      <stop stop-color="#123d5c"/><stop offset="1" stop-color="#071329"/>
+    </linearGradient>
+  </defs>
+  <path fill="#123354" stroke="url(#rim)" stroke-linejoin="round" stroke-width="5"
+        d="M9 97V25l8-8h31l13 12h45l8 8v58l-10 10H17Z"/>
+  <path fill="url(#rim)" d="M20 36h29l6 6H20z"/>
+  <path fill="url(#front)" stroke="url(#rim)" stroke-linejoin="round" stroke-width="5"
+        d="M7 49h107l8 8-7 44-10 10H21l-8-8z"/>
+  <path fill="#d9ffff" d="M41 61h54l-10 10H55l-4 8H33z"/>
+  <path fill="url(#rim)" d="M56 77h24l-10 10H56l-6 12H36l9-18h9z"/>
+  <path fill="#59faff" d="M90 99h15l1-5H95z"/>
+</svg>

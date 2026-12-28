@@ -1,0 +1,16 @@
+{
+ "category": "System",
+ "keywords": ["energy"],
+ "title": "Power",
+ "symbol": "battery_charging_full",
+ "help": "The battery, what is used right now, and how hard it may work",
+ "back": "glass",
+ "options": [
+  {
+   "key": "modes",
+   "title": "Power modes",
+   "kind": "switch",
+   "default": true
+  }
+ ]
+}

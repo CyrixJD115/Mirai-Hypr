@@ -1,0 +1,18 @@
+{
+ "category": "System",
+ "title": "Load graph",
+ "symbol": "show_chart",
+ "help": "The last minutes of processor and memory",
+ "options": [
+  {
+   "key": "width",
+   "title": "Width",
+   "kind": "number",
+   "min": 160,
+   "max": 900,
+   "step": 10,
+   "unit": "px",
+   "default": 340
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+{
+ "api": 1,
+ "title": "Scoreboard",
+ "symbol": "scoreboard",
+ "category": "Gaming",
+ "keywords": ["match", "score", "counter", "wins", "losses", "tally"],
+ "help": "Count points for two teams. Set a target or use zero for an open match.",
+ "options": [
+  { "key": "home", "title": "First team", "kind": "text", "default": "Home" },
+  { "key": "guest", "title": "Second team", "kind": "text", "default": "Away" },
+  { "key": "target", "title": "First to", "kind": "number", "min": 0, "max": 99, "step": 1, "default": 5 },
+  { "key": "a", "title": "First score", "kind": "number", "min": 0, "max": 999, "step": 1, "default": 0 },
+  { "key": "b", "title": "Second score", "kind": "number", "min": 0, "max": 999, "step": 1, "default": 0 }
+ ]
+}

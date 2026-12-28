@@ -1,0 +1,88 @@
+"""Uses every tool of `den mcp` in the test desktop. usage: python3 -I tests/mcp.py DEN OUT"""
+import base64, json, os, subprocess, sys, threading, time
+
+den, out = sys.argv[1:]
+p = subprocess.Popen([den, "mcp"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+answers, n = {}, 0
+def listen():
+    for l in p.stdout:
+        m = json.loads(l); answers[m["id"]] = m
+threading.Thread(target=listen, daemon=True).start()
+def send(method, params):
+    global n; n += 1
+    p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": n, "method": method, "params": params}) + "\n"); p.stdin.flush(); return n
+def get(i, wait=30):
+    end = time.time() + wait
+    while i not in answers:
+        if time.time() > end: raise SystemExit(f"no answer to {i}")
+        time.sleep(.02)
+    return answers.pop(i)
+bad = 0
+def tool(name, /, fails=False, **a):
+    global bad
+    r = get(send("tools/call", {"name": name, "arguments": a})); r = r.get("result") or r
+    c = r["content"][0]; text = c.get("text", c["type"])
+    ok = r["isError"] == fails
+    bad += not ok
+    print("ok  " if ok else "BAD ", name, "->", text[:150].replace("\n", " "), flush=True)
+    try: return json.loads(text) if c["type"] == "text" else c
+    except ValueError: return text
+
+r = get(send("initialize", {"protocolVersion": "2025-06-18", "clientInfo": {"name": "tester", "version": "1"}, "capabilities": {}}))["result"]
+print(r["serverInfo"], r["protocolVersion"]); p.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
+names = {t["name"] for t in get(send("tools/list", {}))["result"]["tools"]}; used = set()
+_tool = tool
+def tool(name, /, fails=False, **a): used.add(name); return _tool(name, fails=fails, **a)
+
+waiting = send("tools/call", {"name": "wait_for_event", "arguments": {"events": ["window-open"], "about": "kitty", "seconds": 20}}); used.add("wait_for_event")
+time.sleep(.5)
+tool("open_program", command="kitty -o confirm_os_window_close=0", workspace="1")
+print("event:", get(waiting)["result"]["content"][0]["text"]); time.sleep(1)
+d = tool("look_at_desktop"); w = d["windows"][0]["address"]
+def win(): return next(x for x in tool("look_at_desktop")["windows"] if x["address"] == w)
+def expect(what, got, want):
+    global bad
+    if got != want: bad += 1; print("BAD ", what, got, "is not", want)
+tool("control_window", action="float", window=w); expect("float", win()["floating"], True)
+tool("control_window", action="resize", window=w, width=700, height=420); tool("control_window", action="move", window=w, x=300, y=260); time.sleep(1)
+x = win(); expect("place", (x["at"], x["size"]), ([300, 260], [700, 420]))
+tool("press_keys", window=w, text="echo hello from an agent"); tool("press_keys", window=w, keys="Return"); time.sleep(.5)
+open(out + "/mcp-window.jpg", "wb").write(base64.b64decode(tool("take_picture", window=w)["data"]))
+tool("control_window", action="fullscreen", window=w); expect("full", bool(win()["fullscreen"]), True); tool("control_window", action="unfullscreen", window=w); expect("not full", bool(win()["fullscreen"]), False)
+tool("control_window", action="to_workspace", window=w, workspace="3"); expect("workspace", win()["workspace"], "3")
+tool("go_to_workspace", workspace="3"); tool("control_window", action="focus", window=w); tool("control_window", action="center", window=w); tool("control_window", action="tile", window=w); expect("tile", win()["floating"], False)
+tool("control_window", action="focus", window="0x1 }) os.exit(", fails=True)
+tool("go_to_workspace", workspace="1")
+s = tool("find_settings", words="corner radius")[0]; tool("find_settings", page="dock")
+tool("change_settings", changes=[{"id": s["id"], "value": 21}, {"id": "shell:dock.size", "value": 5000}], fails=True)
+expect("none changed", tool("find_settings", words="corner radius")[0]["value"], s["value"])
+tool("change_settings", changes=[{"id": s["id"], "value": 21}]); expect("changed", tool("find_settings", words="corner radius")[0]["value"], 21)
+tool("undo_my_change"); expect("undone", tool("find_settings", words="corner radius")[0]["value"], s["value"])
+tool("recent_changes")
+i = tool("add_widget", kind="note", set={"text": "made by an agent", "x": .3, "y": .3, "tone": "violet"})["id"]
+tool("change_widget", id=i, set={"scale": 1.4}); tool("change_widget", id=i, set={"nope": 1}, fails=True); tool("list_widgets"); tool("read_widget", kind="fox")
+about = {"title": "Pulse", "back": "glass", "options": [{"key": "size", "title": "Size", "kind": "number", "min": 20, "max": 300, "step": 5, "default": 90}]}
+good = "import QtQuick\nimport qs.core\nimport qs.widgets\nBase {\n id: root\n implicitWidth: opt('size'); implicitHeight: opt('size')\n Rectangle { anchors.fill: parent; radius: width / 2; color: root.tone }\n}\n"
+r = tool("write_widget", name="pulse", about=about, qml=good.replace("root.tone", "root.tone; colour: 3")); expect("finds mistakes", bool(r["problems"]), True)
+r = tool("write_widget", name="pulse", about=about, qml=good); expect("no mistakes", r["problems"], []); tool("change_widget", id=r["id"], set={"x": .7, "y": .3})
+tool("write_widget", name="../evil", about=about, qml=good, fails=True); tool("write_widget", name="clock", about=about, qml=good, fails=True)
+open(out + "/mcp-screen.jpg", "wb").write(base64.b64decode(tool("take_picture")["data"]))
+tool("remove_widget", id=i); tool("remove_widget", id=i, fails=True)
+tool("list_themes"); t = tool("make_theme", title="Agent's Den", colors={"accent": "#FF9900", "background": "#101010", "foreground": "#FFFFFF"}, effect="embers")["name"]
+tool("use_theme", name=t); tool("undo_my_change"); tool("delete_theme", name=t)
+for part in ["animations", "shortcuts", "rules", "reactions"]: tool("read_part", part=part)
+tool("set_animations", style="bounce", set={"fade": {"on": True, "time": 3, "curve": {"bezier": [.2, .1, .3, 1]}}}); tool("set_animations", set={"nope": {}}, fails=True)
+tool("set_shortcut", keys="SUPER + SHIFT + F9", name="Test", act={"do": "run", "command": "true"}); tool("remove_shortcut", keys="shift+super+f9")
+tool("set_rule", app="kitty", effects={"opacity": "0.8"}); tool("set_rule", app="kitty", effects={"nope": 1}, fails=True); tool("set_rule", app="kitty", effects={})
+tool("set_plugin", name="nope", on=True, fails=True)
+r = tool("add_reaction", name="Marks it", on="workspace", about="5", steps=[{"do": "run", "command": f"echo $DEN_WHAT > {out}/reacted"}, {"do": "set", "id": "hypr:decoration:rounding", "value": 3}])
+tool("add_reaction", name="No", on="time", steps=[{"do": "notify", "words": "x"}], fails=True)
+tool("go_to_workspace", workspace="5"); time.sleep(2)
+expect("reaction ran", os.path.exists(out + "/reacted") and open(out + "/reacted").read().strip(), "5"); expect("reaction set", tool("find_settings", words="corner radius")[0]["value"], 3)
+tool("remove_reaction", id=r["id"])
+tool("show_progress", title="Building", percent=40); time.sleep(.8); subprocess.run(["grim", out + "/mcp-live.png"]); tool("show_progress", done=True)
+tool("tell_user", title="Hello", words="<b>from</b> a test")
+tool("control_window", action="close", window=w); time.sleep(.5); expect("closed", tool("look_at_desktop")["windows"], [])
+print("not used:", names - used, " BAD:", bad)
+p.stdin.close(); p.wait(5)
+sys.exit(bad > 0)

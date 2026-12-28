@@ -1,0 +1,12 @@
+[package]
+name = "den-core"
+description = "The Mirai desktop's settings and themes, without a window"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+libc = "0.2"
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true

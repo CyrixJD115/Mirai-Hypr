@@ -1,0 +1,36 @@
+{
+ "category": "Media",
+ "keywords": ["mixer", "audio"],
+ "title": "App volumes",
+ "symbol": "tune",
+ "help": "Every program that makes a sound, each with its own volume",
+ "back": "glass",
+ "options": [
+  {
+   "key": "all",
+   "title": "Speakers and microphone",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "count",
+   "title": "At most",
+   "kind": "number",
+   "min": 1,
+   "max": 16,
+   "step": 1,
+   "unit": "",
+   "default": 6
+  },
+  {
+   "key": "width",
+   "title": "Width",
+   "kind": "number",
+   "min": 220,
+   "max": 520,
+   "step": 10,
+   "unit": "px",
+   "default": 300
+  }
+ ]
+}

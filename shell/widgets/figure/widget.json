@@ -1,0 +1,189 @@
+{
+ "category": "Visuals",
+ "title": "Drawn figure",
+ "symbol": "deployed_code",
+ "help": "Points of light draw it: a fox that shows the battery, your laptop, or a pyramid",
+ "back": "none",
+ "options": [
+  {
+   "key": "shape",
+   "title": "Figure",
+   "kind": "choice",
+   "of": [
+    [
+     "fox",
+     "Fox"
+    ],
+    [
+     "laptop",
+     "Laptop"
+    ],
+    [
+     "pyramid",
+     "Pyramid"
+    ]
+   ],
+   "default": "fox"
+  },
+  {
+   "key": "shows",
+   "title": "The fox shows",
+   "kind": "choice",
+   "of": [
+    [
+     "cpu",
+     "Processor"
+    ],
+    [
+     "cores",
+     "Busiest core"
+    ],
+    [
+     "memory",
+     "Memory"
+    ],
+    [
+     "swap",
+     "Swap"
+    ],
+    [
+     "gpu",
+     "Graphics"
+    ],
+    [
+     "gpumem",
+     "Video memory"
+    ],
+    [
+     "disk",
+     "Disk"
+    ],
+    [
+     "read",
+     "Reading"
+    ],
+    [
+     "write",
+     "Writing"
+    ],
+    [
+     "down",
+     "Download"
+    ],
+    [
+     "up",
+     "Upload"
+    ],
+    [
+     "heat",
+     "Heat"
+    ],
+    [
+     "gpuheat",
+     "Graphics heat"
+    ],
+    [
+     "diskheat",
+     "Disk heat"
+    ],
+    [
+     "battery",
+     "Battery"
+    ],
+    [
+     "watts",
+     "Power"
+    ],
+    [
+     "fan",
+     "Fans"
+    ],
+    [
+     "load",
+     "Load"
+    ],
+    [
+     "volume",
+     "Volume"
+    ],
+    [
+     "light",
+     "Brightness"
+    ],
+    [
+     "sound",
+     "Sound"
+    ],
+    [
+     "seconds",
+     "Seconds"
+    ],
+    [
+     "minutes",
+     "Minutes"
+    ],
+    [
+     "hours",
+     "Hours"
+    ]
+   ],
+   "default": "battery",
+   "when": [
+    "shape",
+    "fox"
+   ]
+  },
+  {
+   "key": "names",
+   "title": "With words",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "size",
+   "title": "Width",
+   "kind": "number",
+   "min": 140,
+   "max": 900,
+   "step": 20,
+   "unit": "px",
+   "default": 360
+  },
+  {
+   "key": "sparks",
+   "title": "Points on the way",
+   "kind": "number",
+   "min": 0,
+   "max": 40,
+   "step": 1,
+   "unit": "",
+   "default": 12
+  },
+  {
+   "key": "turns",
+   "title": "Turns",
+   "kind": "choice",
+   "of": [
+    [
+     "swing",
+     "To and fro"
+    ],
+    [
+     "round",
+     "All the way round"
+    ]
+   ],
+   "default": "swing"
+  },
+  {
+   "key": "spin",
+   "title": "How fast",
+   "kind": "number",
+   "min": 0,
+   "max": 2,
+   "step": 0.05,
+   "unit": "",
+   "default": 0.35
+  }
+ ]
+}

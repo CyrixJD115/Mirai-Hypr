@@ -1,0 +1,26 @@
+{
+ "category": "Time",
+ "title": "World clock",
+ "symbol": "travel_explore",
+ "help": "The time in other places, and whether it is day there",
+ "back": "glass",
+ "options": [
+  {
+   "key": "places",
+   "title": "Places",
+   "kind": "text",
+   "hint": "Name Area/City, …",
+   "default": "Dallas America/Chicago, Ohio America/New_York, London Europe/London, Tokyo Asia/Tokyo"
+  },
+  {
+   "key": "width",
+   "title": "Width",
+   "kind": "number",
+   "min": 180,
+   "max": 460,
+   "step": 10,
+   "unit": "px",
+   "default": 240
+  }
+ ]
+}

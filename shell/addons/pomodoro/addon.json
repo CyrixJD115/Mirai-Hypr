@@ -1,0 +1,3 @@
+{ "title": "Focus timer", "help": "Click to work, click again to stop. The island shows it too.",
+  "options": [ { "key": "work", "title": "Work", "kind": "number", "min": 5, "max": 90, "step": 5, "unit": "min", "default": 25 },
+    { "key": "rest", "title": "Rest", "kind": "number", "min": 1, "max": 30, "step": 1, "unit": "min", "default": 5 } ] }

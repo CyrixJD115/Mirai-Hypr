@@ -1,0 +1,17 @@
+[package]
+name = "lupus-guard"
+description = "Lupus Guard: offline 2FA codes for the Mirai desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+den-core.workspace = true
+fur-ui.workspace = true
+lupus-core.workspace = true
+iced.workspace = true
+serde_json.workspace = true
+zeroize.workspace = true
+rfd = "0.18"
+rpassword = "7"
+tokio = { version = "1", features = ["rt"] }

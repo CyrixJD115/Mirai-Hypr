@@ -1,0 +1,32 @@
+[package]
+name = "fyzen-explorer"
+version = "0.4.0"
+edition = "2024"
+rust-version = "1.90"
+license = "GPL-3.0-or-later"
+description = "Fyzen Explorer, a native Rust and Qt Quick file manager for Mirai-Hypr"
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }
+toml = "1"
+regex = "1"
+rustix = { version = "1", features = ["fs", "process"] }
+tempfile = "3"
+chrono = "0.4"
+percent-encoding = "2"
+xattr = "1"
+unicode-normalization = "0.1"
+glob = "0.3"
+roxmltree = "0.21"
+url = "2"
+nix = { version = "0.31", features = ["fs", "user"] }
+shlex = "1"
+dirs = "6"
+rust-ini = "0.18"
+walkdir = "2"
+cxx = "1"
+
+[build-dependencies]
+cxx-build = "1"
+cc = { version = "1", features = ["parallel"] }
+pkg-config = "0.3"

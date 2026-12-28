@@ -1,0 +1,36 @@
+{
+ "category": "Desktop",
+ "keywords": ["memo", "text"],
+ "title": "Note",
+ "symbol": "sticky_note_2",
+ "help": "A few lines to remember",
+ "options": [
+  {
+   "key": "text",
+   "title": "Text",
+   "kind": "text",
+   "hint": "milk, eggs, a new shader",
+   "default": "stay foxy"
+  },
+  {
+   "key": "width",
+   "title": "Width",
+   "kind": "number",
+   "min": 120,
+   "max": 700,
+   "step": 10,
+   "unit": "px",
+   "default": 260
+  },
+  {
+   "key": "size",
+   "title": "Letters",
+   "kind": "number",
+   "min": 10,
+   "max": 72,
+   "step": 1,
+   "unit": "px",
+   "default": 17
+  }
+ ]
+}

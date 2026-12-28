@@ -1,0 +1,30 @@
+{
+ "category": "Desktop",
+ "keywords": ["alerts"],
+ "title": "Notifications",
+ "symbol": "notifications",
+ "help": "The last ones, and a way to be rid of them",
+ "back": "glass",
+ "options": [
+  {
+   "key": "count",
+   "title": "How many",
+   "kind": "number",
+   "min": 1,
+   "max": 8,
+   "step": 1,
+   "unit": "",
+   "default": 3
+  },
+  {
+   "key": "width",
+   "title": "Width",
+   "kind": "number",
+   "min": 220,
+   "max": 560,
+   "step": 10,
+   "unit": "px",
+   "default": 320
+  }
+ ]
+}

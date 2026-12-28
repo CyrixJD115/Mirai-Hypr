@@ -1,0 +1,29 @@
+{
+ "category": "Gaming",
+ "title": "Play time",
+ "symbol": "sports_esports",
+ "help": "How long you have been playing: now, today and this week",
+ "back": "glass",
+ "options": [
+  {
+   "key": "count",
+   "title": "Games to list",
+   "kind": "number",
+   "min": 0,
+   "max": 8,
+   "step": 1,
+   "unit": "",
+   "default": 3
+  },
+  {
+   "key": "width",
+   "title": "Width",
+   "kind": "number",
+   "min": 200,
+   "max": 520,
+   "step": 10,
+   "unit": "px",
+   "default": 280
+  }
+ ]
+}

@@ -1,0 +1,21 @@
+{
+ "category": "Media",
+ "keywords": ["player", "audio"],
+ "title": "Music",
+ "symbol": "music_note",
+ "help": "What is playing, with buttons",
+ "options": [
+  {
+   "key": "cover",
+   "title": "Cover",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "waves",
+   "title": "Sound waves",
+   "kind": "switch",
+   "default": true
+  }
+ ]
+}

@@ -1,0 +1,42 @@
+{
+ "category": "Visuals",
+ "title": "Picture",
+ "symbol": "image",
+ "help": "A framed picture, or an animated GIF",
+ "back": "none",
+ "options": [
+  {
+   "key": "file",
+   "title": "File",
+   "kind": "text",
+   "hint": "/home/you/Pictures/fox.png",
+   "default": ""
+  },
+  {
+   "key": "width",
+   "title": "Width",
+   "kind": "number",
+   "min": 80,
+   "max": 1200,
+   "step": 10,
+   "unit": "px",
+   "default": 320
+  },
+  {
+   "key": "round",
+   "title": "Corners",
+   "kind": "number",
+   "min": 0,
+   "max": 300,
+   "step": 2,
+   "unit": "px",
+   "default": 24
+  },
+  {
+   "key": "frame",
+   "title": "Frame",
+   "kind": "switch",
+   "default": true
+  }
+ ]
+}
