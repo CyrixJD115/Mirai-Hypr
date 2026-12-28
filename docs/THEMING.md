@@ -111,6 +111,8 @@ tests/theme-style.sh build/style-check
 - `theme-style.sh` checks the shader copies, switches through the built-ins
   and a personal theme, and compares the same rendered logo with Hologram
   on and off. Inspect `imported.png`, `soft-picker.png` and `fine.png`.
+- Run `python3 -I tests/reveal.py build/reveal-check` to verify the pixel
+  bounds of all four transitions. This check uses NumPy and Pillow.
 - For the dock and launcher run `bash tests/dock.sh build/dock-check`.
   For Den transitions run `bash apps/den/tests/appearance.sh build/den-check`.
 - For Fyzen run `bash apps/den/tests/fyzen.sh build/fyzen-check` after

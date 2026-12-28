@@ -26,7 +26,9 @@ ShellRoot {
                 Rectangle { anchors.fill: parent; anchors.margins: 10; color: "#ff0000" }
             }
         }
-        CompactBar { id: compact; x: 800; y: 240; limit: 700 }
+        // Keep the entire panel and its glow inside the capture. Home content
+        // varies with hardware and should never change the expected shutter.
+        CompactBar { id: compact; x: 800; y: 240; height: 440; limit: 440 }
     }
     IpcHandler {
         target: "test"

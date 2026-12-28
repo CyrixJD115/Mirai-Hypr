@@ -68,7 +68,12 @@ for style, expected in [("unfold", [113, 10, 287, 230]), ("sweep", [10, 10, 218,
     elif style == "sweep":
         assert mid[:, 880:1040].max() < 16
     elif style == "scan":
-        assert mid[315:, 600:1040].max() < 16
+        # The fixture starts 40 px into the crop. At open=0.6 the edge
+        # follows smoothstep(0.15, 1, open), plus the frame's 14 px glow margin.
+        t = (0.6 - 0.15) / (1.0 - 0.15)
+        edge = round(40 + 440 * t * t * (3 - 2 * t))
+        assert mid[edge - 3:edge + 3, 600:1040].max() > 80, "scan head missing"
+        assert mid[edge + 14:, 600:1040].max() < 16, "content escaped the shutter"
     print("pass", style)
 
 log = (OUT / "shell.log").read_text()
