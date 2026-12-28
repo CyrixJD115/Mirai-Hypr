@@ -46,6 +46,23 @@ export RUN='(
     press furarchy:themes
     shot compact
     ui ui close
+    den theme template > "$OUT/example.mirai.json"
+    den theme check "$OUT/example.mirai.json"
+    test "$(den theme import "$OUT/example.mirai.json")" = jade-rain
+    test "$(den theme import "$OUT/example.mirai.json")" = jade-rain-2
+    for name in mirai furarchy aurora ember midnight navy synth twilight; do
+        den theme export "$name" "$OUT/$name"
+        manifest="$OUT/$name/theme.mirai.json"
+        den theme check "$manifest"
+        test "$(den theme import "$manifest")" = "$name-2"
+    done
+    # Imports create independent copies and leave the active theme untouched.
+    wait_for ".theme == \"furarchy-vortex\" and .wallpaper == \"\""
+    den packs > "$OUT/imported.json"
+    jq -e "[.[] | select(.mine and .logo != \"\" and (.wallpapers | length) == 3)] | length == 8" "$OUT/imported.json"
+    den theme jade-rain
+    wait_for ".theme == \"jade-rain\" and .wallpaper == \"\""
+    shot palette-only
 )'
 "$root/tests/shell.sh" "$out"
 if grep -E '(ThemePicker|core/Theme|core/Settings)\.qml.*(Error|failed|invalid|Cannot|Unable)' "$out/shell.log"; then

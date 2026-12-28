@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="twilight">
+  <defs><linearGradient id="tone" x2="0" y2="1"><stop offset="0" stop-color="#ffd3bd"/><stop offset="0.5" stop-color="#ff91cc"/><stop offset="1" stop-color="#a57aff"/></linearGradient></defs>
+  <path fill="url(#tone)" transform="rotate(0 128 128)" d="M128 105C102 86 76 54 108 10L128 30 148 10C180 54 154 86 128 105Z"/>
+  <path fill="url(#tone)" transform="rotate(72 128 128)" d="M128 105C102 86 76 54 108 10L128 30 148 10C180 54 154 86 128 105Z"/>
+  <path fill="url(#tone)" transform="rotate(144 128 128)" d="M128 105C102 86 76 54 108 10L128 30 148 10C180 54 154 86 128 105Z"/>
+  <path fill="url(#tone)" transform="rotate(216 128 128)" d="M128 105C102 86 76 54 108 10L128 30 148 10C180 54 154 86 128 105Z"/>
+  <path fill="url(#tone)" transform="rotate(288 128 128)" d="M128 105C102 86 76 54 108 10L128 30 148 10C180 54 154 86 128 105Z"/>
+  <circle cx="128" cy="128" r="15" fill="#ffe8ad"/>
+</svg>

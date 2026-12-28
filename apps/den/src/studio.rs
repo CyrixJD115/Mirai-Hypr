@@ -2,7 +2,7 @@
 
 use fur_ui::holo::Panel;
 use crate::app::{self, Den, hsv_of};
-use crate::themes::picture;
+use crate::themes::{emblem, picture};
 use den_core::packs::{Draft, Pack};
 use fur_ui::picker::{Hsv, Picker};
 use fur_ui::widgets::{El, Tone, arrive, caps, field, gap, icon, input_style, label, press, scroll, trace};
@@ -22,6 +22,20 @@ pub enum Message {
     /// A theme by name, or a copy of it.
     Open(String, bool),
     Fresh,
+    Prompt,
+    Paste,
+    Import,
+    Review(Result<Box<Draft>, String>),
+    Export,
+    Exported(Result<String, String>),
+    PickLogo,
+    AddPictures,
+    Logo(String),
+    Pictures(Vec<String>),
+    Cover(String),
+    Remove(String),
+    Extract,
+    Extracted(Result<den_core::packs::Colors, String>),
     Title(String),
     Choose(&'static str),
     Pick(Hsv),
@@ -36,6 +50,7 @@ pub struct Studio {
     chosen: &'static str,
     at: Hsv,
     code: String,
+    changed: bool,
 }
 
 fn light(c: Color) -> f32 {
@@ -55,20 +70,19 @@ fn valid(code: &str) -> bool {
 
 impl Studio {
     pub fn new(p: &Pack, copy: bool) -> Self {
-        let colors = den_core::packs::complete(&p.colors);
-        let draft = Draft {
-            name: if copy { String::new() } else { p.name.clone() },
-            title: if copy { format!("{} copy", p.title) } else { p.title.clone() },
-            effect: p.effect.clone(),
-            wallpaper: p.wallpaper.clone(),
-            mark: p.mark.clone(),
-            colors,
-        };
+        let mut draft = Draft::from(p);
+        if copy {
+            draft.name.clear();
+            draft.title = format!("{} copy", p.title);
+        }
         Self::from_draft(draft)
     }
 
-    pub fn from_draft(draft: Draft) -> Self {
-        let mut s = Self { draft, chosen: "accent", at: Hsv::default(), code: String::new() };
+    pub fn from_draft(mut draft: Draft) -> Self {
+        if !draft.wallpaper.is_empty() && !draft.wallpapers.contains(&draft.wallpaper) {
+            draft.wallpapers.insert(0, draft.wallpaper.clone());
+        }
+        let mut s = Self { draft, chosen: "accent", at: Hsv::default(), code: String::new(), changed: false };
         s.edit(Message::Choose("accent"));
         s
     }
@@ -81,19 +95,45 @@ impl Studio {
     pub fn to_save(&self) -> Draft {
         let keep = |k: &str| MAIN.iter().chain(&TERMINAL).any(|(n, _)| *n == k);
         let mut d = self.draft.clone();
-        d.colors.retain(|k, _| keep(k));
+        if self.changed { d.colors.retain(|k, _| keep(k)); }
         d
     }
 
     pub fn edit(&mut self, message: Message) {
         match message {
-            Message::Title(t) => self.draft.title = t.chars().take(40).collect(),
+            Message::Title(t) => self.draft.title = t.chars().take(80).collect(),
+            Message::Logo(file) => self.draft.logo = file,
+            Message::Pictures(paths) => {
+                for path in paths {
+                    if !self.draft.wallpapers.contains(&path) {
+                        if self.draft.wallpaper.is_empty() { self.draft.wallpaper = path.clone() }
+                        self.draft.wallpapers.push(path);
+                    }
+                }
+            }
+            Message::Cover(path) if self.draft.wallpapers.contains(&path) => {
+                self.draft.wallpaper = path;
+                self.draft.mark.clear();
+            }
+            Message::Remove(path) => {
+                self.draft.wallpapers.retain(|p| p != &path);
+                if self.draft.wallpaper == path {
+                    self.draft.wallpaper = self.draft.wallpapers.first().cloned().unwrap_or_default();
+                    self.draft.mark.clear();
+                }
+            }
+            Message::Extracted(Ok(colors)) => {
+                self.draft.colors = den_core::packs::complete(&colors);
+                self.changed = false;
+                self.edit(Message::Choose(self.chosen));
+            }
             Message::Choose(k) => {
                 self.chosen = k;
                 self.at = hsv_of(&self.draft.colors, k);
                 self.code = self.draft.colors.get(k).cloned().unwrap_or_default();
             }
             Message::Pick(at) => {
+                self.changed = true;
                 self.at = at;
                 self.code = to_hex(at.into());
                 self.draft.colors.insert(self.chosen.into(), self.code.clone());
@@ -101,12 +141,13 @@ impl Studio {
             Message::Code(c) => {
                 self.code = c.trim().chars().take(7).collect();
                 if valid(&self.code) {
+                    self.changed = true;
                     self.at = hex(&self.code).into();
                     self.draft.colors.insert(self.chosen.into(), self.code.to_uppercase());
                 }
             }
             Message::Effect(e) => self.draft.effect = e.into(),
-            Message::Open(..) | Message::Fresh | Message::Save | Message::Cancel => {}
+            _ => {}
         }
     }
 
@@ -150,12 +191,12 @@ fn swatch<'a>(s: &Studio, k: Skin, a: f32, key: &'static str, name: &'static str
 fn preview<'a>(den: &Den, s: &Studio, k: Skin, a: f32) -> El<'a, M> {
     let c = |key: &str| fade(s.color(key), a);
     let words = |parts: Vec<(&'static str, Color)>| row(parts.into_iter().map(|(w, c)| label(w, 11.0, c))).spacing(6);
-    let bar = container(row![label("● Workspace 1", 10.0, c("accent")), space().width(Fill), label("10", 10.0, c("foreground")), label("42", 10.0, c("accent")), space().width(Fill), label("44°F", 10.0, c("blue"))].spacing(5).align_y(Center))
+    let bar = container(row![emblem(&s.draft.logo, 18.0, a), label("Workspace 1", 10.0, c("accent")), space().width(Fill), label("10", 10.0, c("foreground")), label("42", 10.0, c("accent")), space().width(Fill), label("44°F", 10.0, c("blue"))].spacing(5).align_y(Center))
         .padding([5, 14])
         .style({ let b = fade(c("background"), 0.94); move |_| container::Style { background: Some(b.into()), border: Border { radius: iced::border::top(18.0), ..Default::default() }, ..Default::default() } });
     let terminal = container(
         column![
-            words(vec![("fox@den", c("green")), ("~", c("blue")), ("den theme next", c("foreground"))]),
+            words(vec![("mirai@den", c("green")), ("~", c("blue")), ("den theme next", c("foreground"))]),
             words(vec![("aurora ember synth", c("dark_foreground"))]),
             words(vec![("warning:", c("yellow")), ("far", c("orange")), ("too", c("magenta")), ("cosy", c("red"))]),
         ]
@@ -165,7 +206,7 @@ fn preview<'a>(den: &Den, s: &Studio, k: Skin, a: f32) -> El<'a, M> {
     .style({ let (b, e) = (fade(c("background"), 0.9), c("accent")); move |_| container::Style { background: Some(b.into()), border: Border { color: e, width: 1.0, radius: fur_ui::round(10.0).into() }, ..Default::default() } });
     let launcher = container(
         column![
-            label("what are we hunting…", 11.0, c("dark_foreground")),
+            label("Search apps…", 11.0, c("dark_foreground")),
             trace(c("accent"), 1.0),
             container(label("Firefox", 11.0, c("accent"))).padding([4, 9]).width(Fill).style({ let b = fade(c("accent"), 0.14); move |_| container::Style { background: Some(b.into()), border: Border { radius: fur_ui::round(8.0).into(), ..Default::default() }, ..Default::default() } }),
             container(label("Files", 11.0, c("foreground"))).padding([4, 9]),
@@ -189,7 +230,11 @@ fn preview<'a>(den: &Den, s: &Studio, k: Skin, a: f32) -> El<'a, M> {
 pub fn view<'a>(den: &'a Den, s: &'a Studio) -> El<'a, M> {
     let (a0, k0) = den.arriving(0);
     let send = |m| M::Studio(m);
-    let head = mouse_area(arrive(k0, a0, container(column![caps("Theme studio", k0.second), gap(18)]).width(Fill))).on_press(M::Drag);
+    let head = row![
+        mouse_area(container(row![emblem(&s.draft.logo, 34.0, a0), caps("Theme studio", k0.second)].spacing(12).align_y(Center)).width(Fill)).on_press(M::Drag),
+        press(k0, Tone::Quiet, "", "Cancel", Some(send(Message::Cancel))),
+        press(k0, Tone::Main, icon::CHECK, "Save and apply", s.ready().then_some(send(Message::Save))),
+    ].spacing(8).align_y(Center);
 
     let (a, k) = den.arriving(1);
     let list = |all: &'static [(&str, &str)]| column(all.iter().map(|(key, name)| swatch(s, k, a, key, name)));
@@ -232,26 +277,49 @@ pub fn view<'a>(den: &'a Den, s: &'a Studio) -> El<'a, M> {
     .wrap();
     let hard = s.hard_to_read();
     let warning = (!hard.is_empty()).then(|| container(label(format!("Hard to read on this background: {}.", hard.join(", ")), 12.0, k3.danger)).padding(Padding { top: 14.0, ..Padding::ZERO }));
+    let tiles = row(s.draft.wallpapers.iter().map(|path| {
+        let current = *path == s.draft.wallpaper;
+        let line = if current { k.accent } else { k.line };
+        let frame = container(picture(den, path, 63.0, 6.0, 1.0, a)).width(119).padding(2).style(move |_| container::Style {
+            border: Border { color: line, width: 1.5, radius: 8.0.into() }, ..Default::default()
+        });
+        let choose = send(Message::Cover(path.clone()));
+        column![
+            mouse_area(frame).on_press(choose.clone()).interaction(iced::mouse::Interaction::Pointer),
+            row![
+                press(k, Tone::Quiet, "", if current { "Cover" } else { "Set cover" }, (!current).then_some(choose)),
+                press(k, Tone::Danger, icon::CLOSE, "", Some(send(Message::Remove(path.clone())))),
+            ].align_y(Center)
+        ].into()
+    })).spacing(10).wrap().vertical_spacing(8);
+    let gallery = column![
+        row![
+            press(k, Tone::Quiet, icon::PENCIL, "Choose logo", Some(send(Message::PickLogo))),
+            (!s.draft.logo.is_empty()).then(|| press(k, Tone::Quiet, icon::RESET, "Reset", Some(send(Message::Logo(String::new()))))),
+            space().width(Fill),
+            press(k, Tone::Quiet, icon::PLUS, "Add wallpapers", Some(send(Message::AddPictures))),
+        ].spacing(4).align_y(Center),
+        tiles,
+    ].spacing(8);
+    let tuning = column![
+        caps("Wallpaper effect", k3.dim),
+        gap(6), effects, gap(12),
+        press(k3, Tone::Quiet, icon::PALETTE, "Use cover colours", (!s.draft.wallpaper.is_empty()).then_some(send(Message::Extract))),
+    ];
+    let controls: El<'_, M> = if den.size.width < 1050.0 {
+        column![picker, tuning].spacing(16).into()
+    } else {
+        row![container(picker).width(Fill), container(tuning).width(Fill)].spacing(20).into()
+    };
     let right = column![
         container(preview(den, s, k2, a2)).padding(Padding { top: (1.0 - a2) * 30.0, ..Padding::ZERO }),
         warning,
         gap(18),
-        row![
-            container(picker).width(Fill),
-            column![
-                row![caps("Wallpaper effect", k3.dim), space().width(Fill)],
-                gap(6),
-                effects,
-                gap(12),
-                press(k3, Tone::Quiet, icon::IMAGE, "Choose wallpaper", Some(M::PickPicture)),
-            ]
-            .width(Fill)
-        ]
-        .spacing(24),
-        gap(20),
-        row![space().width(Fill), press(k3, Tone::Quiet, "", "Cancel", Some(send(Message::Cancel))), press(k3, Tone::Main, icon::CHECK, "Save and wear", s.ready().then_some(send(Message::Save)))].spacing(8),
+        gallery,
+        gap(18),
+        controls,
     ];
-    let body = column![head, row![arrive(k, a, left), container(arrive(k, a3.max(a2), right)).width(Fill)].spacing(34)];
+    let body = column![head, gap(18), row![arrive(k, a, left), container(arrive(k, a3.max(a2), right)).width(Fill)].spacing(34)];
     scroll(den.skin(), container(body).padding(Padding { top: 38.0, bottom: 38.0, left: 46.0, right: 46.0 }))
 }
 
@@ -261,7 +329,7 @@ mod tests {
 
     fn studio() -> Studio {
         let p = Pack {
-            name: "x".into(), title: "X".into(), colors_file: Default::default(), colors: [("accent".into(), "#112233".into())].into(),
+            name: "x".into(), title: "X".into(), logo: String::new(), colors_file: Default::default(), colors: [("accent".into(), "#112233".into())].into(),
             wallpaper: String::new(), wallpapers: vec![], effect: "drift".into(), mark: vec![], mine: true, auto: false,
         };
         Studio::new(&p, true)
@@ -281,6 +349,24 @@ mod tests {
         s.edit(Message::Title("  ".into()));
         assert!(!s.ready());
         assert_eq!(s.to_save().colors.len(), 12);
+    }
+
+    #[test]
+    fn gallery_keeps_one_cover_and_clears_a_stale_halo() {
+        let mut s = studio();
+        s.edit(Message::Logo("leaf.png".into()));
+        s.edit(Message::Pictures(vec!["dawn.webp".into(), "dusk.jpg".into(), "dawn.webp".into()]));
+        assert_eq!(s.draft.wallpapers, ["dawn.webp", "dusk.jpg"]);
+        assert_eq!(s.draft.wallpaper, "dawn.webp");
+        s.draft.mark = vec![0.3, 0.4, 0.1];
+        s.edit(Message::Cover("dusk.jpg".into()));
+        assert!(s.draft.mark.is_empty());
+        assert_eq!(s.to_save().wallpaper, "dusk.jpg");
+        s.edit(Message::Remove("dusk.jpg".into()));
+        assert_eq!(s.draft.wallpaper, "dawn.webp");
+        s.edit(Message::Remove("dawn.webp".into()));
+        assert!(s.to_save().wallpaper.is_empty());
+        assert_eq!(s.to_save().logo, "leaf.png");
     }
 
     #[test]

@@ -6,9 +6,9 @@ use iced::widget::shader::{self, Viewport};
 use iced::{Color, Element, Event, Fill, Point, Rectangle, mouse, wgpu, window};
 
 /// Everything the scene needs to know for one frame.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct Scene {
-    pub furarchy: bool,
+    pub logo: String,
     pub time: f32,
     pub old: Skin,
     pub new: Skin,
@@ -45,14 +45,19 @@ impl From<&Skin> for Look {
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
-pub struct Frame {
+struct Uniforms {
     view: [f32; 4],
     orbit: [f32; 4],
     pointer: [f32; 4],
     wipe: [f32; 4],
     old: Look,
     new: Look,
-    branding: [f32; 4],
+}
+
+#[derive(Clone, Debug)]
+pub struct Frame {
+    values: Uniforms,
+    logo: String,
 }
 
 /// The pointer, followed softly so that light trails behind it.
@@ -80,27 +85,37 @@ impl<M> shader::Program<M> for Scene {
 
     fn draw(&self, trail: &Trail, _: mouse::Cursor, bounds: Rectangle) -> Frame {
         let at = trail.at.unwrap_or(Point::new(-500.0, 0.0));
-        Frame {
+        let values = Uniforms {
             view: [bounds.width, bounds.height, 1.0, self.time],
             orbit: [self.orbit.x, self.orbit.y, self.core, self.strength],
             pointer: [at.x, at.y, self.charge, self.energy],
             wipe: [self.wipe.0.x, self.wipe.0.y, self.wipe.1, self.edge],
             old: (&self.old).into(),
             new: (&self.new).into(),
-            branding: [if self.furarchy { 1.0 } else { 0.0 }, 0.0, 0.0, 0.0],
-        }
+        };
+        Frame { values, logo: self.logo.clone() }
     }
 }
 
 pub struct Pipeline {
     pipeline: wgpu::RenderPipeline,
     uniforms: wgpu::Buffer,
-    group: wgpu::BindGroup,
+    sampler: wgpu::Sampler,
+    group: Option<(String, wgpu::BindGroup)>,
 }
 
 /// The emblem and ever smaller copies of it, so it stays smooth when drawn small.
-fn mark(device: &wgpu::Device, queue: &wgpu::Queue, bytes: &[u8]) -> wgpu::TextureView {
-    let mut picture = image::load_from_memory(bytes).expect("our own picture is valid").into_rgba8();
+fn mark(device: &wgpu::Device, queue: &wgpu::Queue, path: &str) -> wgpu::TextureView {
+    let decoded = image::ImageReader::open(path).ok().and_then(|mut reader| {
+        let mut limits = image::Limits::default();
+        limits.max_image_width = Some(4096);
+        limits.max_image_height = Some(4096);
+        reader.limits(limits);
+        reader.decode().ok()
+    }).unwrap_or_else(|| image::load_from_memory(include_bytes!("../../../den/icon.png")).expect("bundled icon"));
+    let small = decoded.resize(384, 384, image::imageops::FilterType::Triangle).into_rgba8();
+    let mut picture = image::RgbaImage::new(384, 384);
+    image::imageops::replace(&mut picture, &small, ((384 - small.width()) / 2).into(), ((384 - small.height()) / 2).into());
     // Premultiplied, or its edges would pick up the colour of nothing.
     for p in picture.pixels_mut() {
         let a = p.0[3] as u32;
@@ -135,14 +150,14 @@ fn mark(device: &wgpu::Device, queue: &wgpu::Queue, bytes: &[u8]) -> wgpu::Textu
 }
 
 impl shader::Pipeline for Pipeline {
-    fn new(device: &wgpu::Device, queue: &wgpu::Queue, format: wgpu::TextureFormat) -> Self {
+    fn new(device: &wgpu::Device, _queue: &wgpu::Queue, format: wgpu::TextureFormat) -> Self {
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("scene"),
             source: wgpu::ShaderSource::Wgsl(include_str!("scene.wgsl").into()),
         });
         let uniforms = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("scene"),
-            size: size_of::<Frame>() as u64,
+            size: size_of::<Uniforms>() as u64,
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
@@ -168,33 +183,37 @@ impl shader::Pipeline for Pipeline {
             mipmap_filter: wgpu::FilterMode::Linear,
             ..Default::default()
         });
-        let entry = |binding, resource| wgpu::BindGroupEntry { binding, resource };
-        let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("scene"),
-            layout: &pipeline.get_bind_group_layout(0),
-            entries: &[
-                entry(0, uniforms.as_entire_binding()),
-                entry(1, wgpu::BindingResource::TextureView(&mark(device, queue, include_bytes!("../assets/mark.png")))),
-                entry(3, wgpu::BindingResource::TextureView(&mark(device, queue, include_bytes!("../../../den/icon.png")))),
-                entry(2, wgpu::BindingResource::Sampler(&sampler)),
-            ],
-        });
-        Self { pipeline, uniforms, group }
+        Self { pipeline, uniforms, sampler, group: None }
     }
 }
 
 impl shader::Primitive for Frame {
     type Pipeline = Pipeline;
 
-    fn prepare(&self, p: &mut Pipeline, _: &wgpu::Device, queue: &wgpu::Queue, _: &Rectangle, viewport: &Viewport) {
-        let mut frame = *self;
+    fn prepare(&self, p: &mut Pipeline, device: &wgpu::Device, queue: &wgpu::Queue, _: &Rectangle, viewport: &Viewport) {
+        // Reuse the GPU texture between frames, including throughout a colour wipe.
+        if p.group.as_ref().is_none_or(|(path, _)| path != &self.logo) {
+            let entry = |binding, resource| wgpu::BindGroupEntry { binding, resource };
+            let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some("scene"),
+                layout: &p.pipeline.get_bind_group_layout(0),
+                entries: &[
+                    entry(0, p.uniforms.as_entire_binding()),
+                    entry(1, wgpu::BindingResource::TextureView(&mark(device, queue, &self.logo))),
+                    entry(2, wgpu::BindingResource::Sampler(&p.sampler)),
+                ],
+            });
+            p.group = Some((self.logo.clone(), group));
+        }
+        let mut frame = self.values;
         frame.view[2] = viewport.scale_factor();
         queue.write_buffer(&p.uniforms, 0, bytemuck::bytes_of(&frame));
     }
 
     fn draw(&self, p: &Pipeline, pass: &mut wgpu::RenderPass<'_>) -> bool {
         pass.set_pipeline(&p.pipeline);
-        pass.set_bind_group(0, &p.group, &[]);
+        let Some((_, group)) = &p.group else { return false };
+        pass.set_bind_group(0, group, &[]);
         pass.draw(0..3, 0..1);
         true
     }
@@ -211,6 +230,6 @@ mod tests {
             .validate(&module)
             .unwrap_or_else(|e| panic!("{}", e.emit_to_string(source)));
         let (_, scene) = module.types.iter().find(|(_, t)| t.name.as_deref() == Some("Scene")).unwrap();
-        assert_eq!(scene.inner.size(module.to_ctx()) as usize, size_of::<super::Frame>());
+        assert_eq!(scene.inner.size(module.to_ctx()) as usize, size_of::<super::Uniforms>());
     }
 }

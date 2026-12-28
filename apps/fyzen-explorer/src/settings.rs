@@ -316,11 +316,11 @@ mod tests {
         for (name, accent) in [
             ("furarchy-aurora", "#3CF0B0"),
             ("furarchy-ember", "#FF8A3C"),
-            ("furarchy-midnight", "#14A6BC"),
+            ("furarchy-midnight", "#ADBAFF"),
             ("furarchy-synth", "#F45CD0"),
-            ("furarchy-navy", "#00E0F0"),
+            ("furarchy-navy", "#57D4FF"),
             ("furarchy-vortex", "#00E0F0"),
-            ("furarchy-twilight", "#00E0F0"),
+            ("furarchy-twilight", "#FFA6CC"),
             (DEFAULT_THEME, "#7BF4DB"),
         ] {
             assert_eq!(palette_for(&tmp.path().join(name), name)["accent"], accent);

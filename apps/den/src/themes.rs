@@ -8,6 +8,14 @@ use fur_ui::{FONT, Skin, fade, hex, mix};
 use iced::widget::{column, container, image, mouse_area, row, space, stack, text};
 use iced::{Border, Center, Color, ContentFit, Fill, Padding, Shadow, Vector, mouse};
 
+pub fn emblem<'a>(path: &str, size: f32, opacity: f32) -> El<'a, Message> {
+    static DEFAULT: std::sync::LazyLock<image::Handle> = std::sync::LazyLock::new(|| {
+        image::Handle::from_bytes(include_bytes!("../icon.png").as_slice())
+    });
+    let handle = if path.is_empty() { DEFAULT.clone() } else { image::Handle::from_path(path) };
+    image(handle).width(size).height(size).content_fit(ContentFit::Contain).opacity(opacity).into()
+}
+
 /// A wallpaper, or a dark space until it is loaded.
 pub fn picture<'a>(den: &Den, path: &str, height: f32, radius: f32, zoom: f32, a: f32) -> El<'a, Message> {
     match den.thumbs.get(path) {
@@ -34,7 +42,7 @@ fn card<'a>(den: &'a Den, p: &'a Pack, a: f32, k: Skin) -> El<'a, Message> {
     };
     let names = column![caps(&p.title, own("foreground")), label(details, 10.0, own("dark_foreground"))].spacing(3);
     let dots = row(["accent", "blue", "magenta", "red"].map(|c| dot(own(c)))).spacing(6);
-    let foot = container(row![names, space().width(Fill), dots].align_y(Center)).padding([13, 17]);
+    let foot = container(row![emblem(&p.logo, 29.0, a), names, space().width(Fill), dots].spacing(8).align_y(Center)).padding([12, 12]);
     let preview: El<'_, Message> = if p.wallpaper.is_empty() {
         let swatches = row(["accent", "blue", "magenta", "red", "orange"].map(|key| {
             let color = own(key);
@@ -88,9 +96,23 @@ pub fn view(den: &Den) -> El<'_, Message> {
     let (a, k) = den.arriving(0);
     let pack = den.worn();
     let active = pack.map_or("Themes", |p| p.title.as_str());
-    let title = mouse_area(container(column![caps("Active theme", k.second), gap(6), thin(active, 30.0, k.fg)]).width(Fill)).on_press(Message::Drag);
-    let new = press(k, Tone::Main, icon::PLUS, "New theme", Some(Message::Studio(studio::Message::Fresh)));
-    let mut page = column![arrive(k, a, row![title, new].align_y(iced::Bottom)), gap(26)];
+    let send = |m| Message::Studio(m);
+    let title = mouse_area(container(row![
+        emblem(pack.map_or("", |p| &p.logo), 52.0, a),
+        column![caps("Global theme", k.second), gap(4), thin(active, 28.0, k.fg)],
+    ].spacing(16).align_y(Center)).width(Fill)).on_press(Message::Drag);
+    let edit = pack.map(|p| press(k, Tone::Quiet, icon::PENCIL, if p.mine { "Edit" } else { "Edit a copy" }, Some(send(studio::Message::Open(p.name.clone(), !p.mine)))));
+    let export = press(k, Tone::Quiet, icon::UP, "Export", pack.map(|_| send(studio::Message::Export)));
+    let actions = row![
+        press(k, Tone::Main, icon::PLUS, "New theme", Some(send(studio::Message::Fresh))),
+        press(k, Tone::Quiet, "\u{F024B}", "Import JSON", Some(send(studio::Message::Import))),
+        press(k, Tone::Quiet, icon::COPY, "Copy AI prompt", Some(send(studio::Message::Prompt))),
+        press(k, Tone::Quiet, icon::DOWN, "Paste JSON", Some(send(studio::Message::Paste))),
+    ].spacing(5).wrap();
+    let mut page = column![
+        arrive(k, a, row![title, edit, export].spacing(6).align_y(Center)),
+        gap(16), actions, gap(18),
+    ];
 
     let across = ((room / 262.0) as usize).max(1);
     let mut grid = column![].spacing(14);

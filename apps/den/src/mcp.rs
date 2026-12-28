@@ -74,7 +74,7 @@ fn tools() -> Vec<(&'static str, &'static str, Value, bool)> {
         ("write_widget", "Make a Quickshell widget or replace one of the user's own. Refreshes widgets, adds a desktop instance if needed and reports new QML errors.", obj(&[("name", text("Lowercase letters, numbers and -")), ("about", map("widget.json: api (1), title, category, keywords (strings), help, back (none, glass, solid), options: [{key, title, kind: switch|number|choice|color|text, default, min, max, step, unit, of, when}]")), ("qml", text("All of Widget.qml"))], &["name", "about", "qml"]), false),
         ("list_themes", "Themes with their colours, and the one in use.", obj(&[], &[]), true),
         ("use_theme", "Put on a theme: shell, windows and other programs follow.", obj(&[("name", text("From list_themes"))], &["name"]), false),
-        ("make_theme", "Make a theme, or change one that was made in Den. Colours that are left out are worked out from the others.", obj(&[("title", text("Its name")), ("name", text("Only to change an existing one")), ("colors", map("accent, background, foreground, and others as in list_themes")), ("effect", text("Moving backdrop, as in list_themes")), ("wallpaper", text("Path of a picture"))], &["title", "colors"]), false),
+        ("make_theme", "Make a theme, or change one that was made in Den. Colours that are left out are worked out from the others.", obj(&[("title", text("Its name")), ("name", text("Only to change an existing one")), ("colors", map("accent, background, foreground, and others as in list_themes")), ("effect", text("Moving backdrop, as in list_themes")), ("wallpaper", text("Local cover picture")), ("wallpapers", list("Ordered local image paths", text("PNG, JPEG or WebP path"))), ("logo", text("Path to a local theme emblem, preferably a transparent PNG"))], &["title", "colors"]), false),
         ("delete_theme", "Move a theme that was made in Den to the trash.", obj(&[("name", text("From list_themes"))], &["name"]), false),
         ("find_wallpapers", "Look for wallpapers in the user's folder or on the net.", obj(&[("source", one_of("Where: the user's folder, Wallhaven, e926 (furry, safe), or motion (moving ones)", &["mine", "wallhaven", "e926", "motion"])), ("words", text("What to look for")), ("page", number("From 1"))], &["source"]), true),
         ("use_wallpaper", "Put on a wallpaper; one from the net is downloaded first.", obj(&[("at", text("A file, or 'at' from find_wallpapers; empty is the theme's own")), ("screen", text("Only on this screen"))], &["at"]), false),
@@ -445,19 +445,28 @@ fn run(tool: &str, a: &Value, by: &str) -> Said {
         }
         "read_widget" => read_widget(need(a, "kind")?),
         "write_widget" => write_widget(a, by),
-        "list_themes" => say(&json!({ "using": Store::open().look(), "effects": packs::EFFECTS, "themes": packs::list().iter().map(|p| json!({ "name": p.name, "title": p.title, "mine": p.mine, "effect": p.effect, "colors": p.colors })).collect::<Vec<_>>() })),
+        "list_themes" => say(&json!({ "using": Store::open().look(), "effects": packs::EFFECTS, "themes": packs::list().iter().map(|p| json!({ "name": p.name, "title": p.title, "mine": p.mine, "effect": p.effect, "colors": p.colors, "logo": p.logo, "wallpaper": p.wallpaper, "wallpapers": p.wallpapers })).collect::<Vec<_>>() })),
         "use_theme" => {
             theme(need(a, "name")?, by)?;
             done()
         }
         "make_theme" => {
+            let folders = colours::folders();
+            let name = word(a, "name");
+            let prior = (!name.is_empty()).then(|| packs::resolve(&folders, name)).flatten();
             let draft = packs::Draft {
-                name: word(a, "name").into(),
+                name: name.into(),
                 title: need(a, "title")?.into(),
                 colors: serde_json::from_value(a["colors"].clone()).map_err(|e| format!("colors: {e}"))?,
-                effect: a["effect"].as_str().unwrap_or("none").into(),
-                wallpaper: word(a, "wallpaper").into(),
-                mark: vec![],
+                effect: a["effect"].as_str().or_else(|| prior.as_ref().map(|p| p.effect.as_str())).unwrap_or("none").into(),
+                logo: a["logo"].as_str().or_else(|| prior.as_ref().map(|p| p.logo.as_str())).unwrap_or_default().into(),
+                wallpaper: a["wallpaper"].as_str().or_else(|| prior.as_ref().filter(|_| a["wallpapers"].is_null()).map(|p| p.wallpaper.as_str())).unwrap_or_default().into(),
+                wallpapers: if a["wallpapers"].is_null() {
+                    prior.as_ref().map(|p| p.wallpapers.clone()).unwrap_or_default()
+                } else {
+                    serde_json::from_value(a["wallpapers"].clone()).map_err(|e| format!("wallpapers: {e}"))?
+                },
+                mark: prior.filter(|_| a["wallpaper"].is_null() && a["wallpapers"].is_null()).map(|p| p.mark).unwrap_or_default(),
             };
             say(&json!({ "name": packs::save(&colours::folders(), &draft)?, "next": "use_theme puts it on" }))
         }

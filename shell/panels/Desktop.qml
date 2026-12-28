@@ -60,9 +60,22 @@ PanelWindow {
             fillMode: Image.PreserveAspectCrop; asynchronous: true; retainWhileLoading: false
             sourceSize: Qt.size(Math.ceil(root.width * root.overscan), 0)
             property string path: Theme.still(root.wallpaper)
-            onPathChanged: { old.source = source; opacity = 0; source = Theme.fileUrl(path) }
+            onPathChanged: {
+                fade.stop()
+                old.source = path ? source : ""
+                opacity = 0
+                source = Theme.fileUrl(path)
+            }
             Component.onCompleted: source = Theme.fileUrl(path)
-            onStatusChanged: if (status === Image.Ready) fade.restart()
+            onStatusChanged: {
+                if (status === Image.Ready) fade.restart()
+                else if (status === Image.Error) {
+                    // A missing selection should never leave the last theme underneath.
+                    const cover = Theme.pack?.wallpaper ?? ""
+                    if (cover && source.toString() !== Theme.fileUrl(cover)) source = Theme.fileUrl(cover)
+                    else old.source = ""
+                }
+            }
             NumberAnimation { id: fade; target: wall; property: "opacity"; to: 1; duration: Settings.o.motion ? 500 : 0; onFinished: old.source = "" }
         }
         Loader { // A moving wallpaper: silent, and still when nobody can see it.
@@ -93,7 +106,9 @@ PanelWindow {
             property real time: 0
             property real effect: ["none", "drift", "embers", "aurora", "grid", "strands"].indexOf(Theme.effect)
             property vector2d size: Qt.vector2d(width, height)
-            property vector4d mark: Theme.mark && root.wallpaper === Theme.pack?.wallpaper ? Qt.vector4d(Theme.mark[0] * width, Theme.mark[1] * height, Theme.mark[2] * width, 0.2) : Qt.vector4d(0, 0, 1, 0)
+            property vector4d mark: Theme.mark && root.wallpaper === Theme.pack?.wallpaper
+                ? Qt.vector4d(Theme.mark[0] * width, Theme.mark[1] * height, Math.max(1, Theme.mark[2] * width), 0.2)
+                : Qt.vector4d(width / 2, height / 2, Math.max(1, width * 0.10), 0)
             // Taken with each step, or every sample of the music would draw a picture.
             property real sound: 0
             property real load: 0

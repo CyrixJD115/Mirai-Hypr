@@ -6,5 +6,11 @@
     0.742,
     0.488,
     0.19
+  ],
+  "logo": "logo.png",
+  "wallpapers": [
+    "01-orbit.webp",
+    "02-current.webp",
+    "03-quiet.webp"
   ]
 }

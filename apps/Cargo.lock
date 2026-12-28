@@ -807,6 +807,7 @@ dependencies = [
 name = "den-core"
 version = "0.1.0"
 dependencies = [
+ "image",
  "libc",
  "serde",
  "serde_json",

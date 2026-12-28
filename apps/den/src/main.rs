@@ -38,6 +38,8 @@ den: control the Mirai desktop
   den                     open the window
   den open PAGE           open it there: den open widgets, den open displays
   den theme list|next|NAME [PACK_WALLPAPER]
+  den theme template|prompt
+  den theme check FILE | import FILE | export NAME NEW_DIRECTORY
   den wall FILE|LINK [SCREEN] | next | own (the theme's)
   den wall find mine|wallhaven|e926|motion WORDS
   den look save NAME | list | NAME    the whole desktop at once
@@ -116,6 +118,22 @@ fn act(words: &[&str], json: bool) -> Result<(), String> {
         }
         ["theme", "list"] => {
             packs::list().iter().filter(|p| !p.auto).for_each(|p| println!("{}", packs::short_name(&p.name)));
+            Ok(())
+        }
+        ["theme", "template"] => { print!("{}", den_core::theme_file::template()); Ok(()) }
+        ["theme", "prompt"] => { print!("{}", den_core::theme_file::PROMPT); Ok(()) }
+        ["theme", action @ ("check" | "import"), file] => {
+            let draft = den_core::theme_file::from_file(std::path::Path::new(file))?;
+            if action == "import" {
+                println!("{}", packs::save(&den_core::theme::folders(), &draft)?);
+            } else {
+                println!("{} · {} · {} wallpapers", draft.title, draft.effect, draft.wallpapers.len());
+            }
+            Ok(())
+        }
+        ["theme", "export", name, dir] => {
+            let pack = packs::resolve(&den_core::theme::folders(), name).ok_or("Unknown theme")?;
+            println!("{}", den_core::theme_file::export(&pack, std::path::Path::new(dir))?.display());
             Ok(())
         }
         ["theme", name] => theme(name, ""),

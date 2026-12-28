@@ -1,10 +1,12 @@
 {
   "title": "Midnight",
-  "wallpaper": "01-deep-right.png",
+  "wallpaper": "01-observatory.webp",
   "effect": "strands",
-  "mark": [
-    0.742,
-    0.488,
-    0.19
+  "mark": [],
+  "logo": "logo.png",
+  "wallpapers": [
+    "01-observatory.webp",
+    "02-crest.webp",
+    "03-horizon.webp"
   ]
 }

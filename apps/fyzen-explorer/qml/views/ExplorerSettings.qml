@@ -43,7 +43,7 @@ Modal {
             SettingsChoice {
                 unit: 70; option: "theme"
                 labels: ["Desktop", "Mirai", "Furarchy", "Aurora", "Ember", "Midnight", "Navy", "Synth", "Twilight"]
-                swatches: ["", "#7BF4DB", "#00E0F0", "#3CF0B0", "#FF8A3C", "#14A6BC", "#00E0F0", "#F45CD0", "#00E0F0"]
+                swatches: ["", "#7BF4DB", "#00E0F0", "#3CF0B0", "#FF8A3C", "#ADBAFF", "#57D4FF", "#F45CD0", "#FFA6CC"]
                 values: ["desktop", "mirai", "furarchy-vortex", "furarchy-aurora", "furarchy-ember", "furarchy-midnight", "furarchy-navy", "furarchy-synth", "furarchy-twilight"]
             }
         }

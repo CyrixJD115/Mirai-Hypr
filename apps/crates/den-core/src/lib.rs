@@ -19,6 +19,7 @@ pub mod packs;
 pub mod plugins;
 pub mod settings;
 pub mod theme;
+pub mod theme_file;
 pub mod tuner;
 pub mod system;
 pub mod walls;

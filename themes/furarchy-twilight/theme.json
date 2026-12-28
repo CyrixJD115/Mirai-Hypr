@@ -1,6 +1,12 @@
 {
   "title": "Twilight",
-  "wallpaper": "01-afterglow.webp",
+  "wallpaper": "01-wisteria.webp",
   "effect": "drift",
-  "mark": []
+  "mark": [],
+  "logo": "logo.png",
+  "wallpapers": [
+    "01-wisteria.webp",
+    "01-afterglow.webp",
+    "02-crest.webp"
+  ]
 }

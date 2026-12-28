@@ -38,7 +38,12 @@ switch sections, **Enter** to apply and **Esc** to close.
 | --- | --- |
 | **Mirai** | First Light, Signal, Tide |
 | **Furarchy** | Orbit, Current, Quiet |
-| Aurora, Ember, Midnight, Navy, Synth, Twilight | Each keeps its own palette and backgrounds |
+| **Aurora** | Polar Light, Crest, Horizon |
+| **Ember** | Caldera, Crest, Horizon |
+| **Midnight** | Observatory, Crest, Horizon |
+| **Navy** | Beacon, Crest, Horizon |
+| **Synth** | Night Drive, Crest, Horizon |
+| **Twilight** | Wisteria, Afterglow, Crest |
 
 ```sh
 den theme list
@@ -51,7 +56,17 @@ den wall own
 New profiles start with Mirai. Existing profiles keep their current theme.
 Switching back to a theme restores the last picture chosen from its collection.
 Choose **All wallpapers** for personal files and per-monitor backgrounds.
-Use **New theme** to build a custom palette, or copy a theme to start with its colours.
+
+## Make your own
+
+Open **Theme Studio** in the picker. Choose **New theme** or **Edit a copy**,
+preview your palette, add a logo and wallpapers, then select **Save and apply**.
+You can also sample the colours of a cover image.
+
+To work with your own AI, use **Copy AI prompt**, add your idea in your model
+of choice and bring its reply back with **Paste JSON**. Review the result
+before applying it. The [creator guide](themes/README.md) covers file imports,
+sharing and the [Jade Rain example](themes/example.mirai.json).
 
 The original Furarchy desktop used KDE Plasma. Its cyan Vortex theme is now
 **Furarchy**. Existing settings, desktop IDs, shortcuts, the `furarchy-vortex`

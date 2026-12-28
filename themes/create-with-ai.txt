@@ -1,0 +1,7 @@
+Design an original dark theme for Mirai-Hypr using the aesthetic I describe. Return one raw JSON object, without Markdown, prose or code. Include only "title", "effect" and "colors". Use a unique short theme title. Pick one effect from "strands", "drift", "embers", "aurora", "grid" or "none". Set colors to an object with these exact keys.
+
+accent, blue, background, darker_background, foreground, dark_foreground, muted, red, green, yellow, orange, magenta
+
+Use six-digit #RRGGBB strings. The background should be dark, darker_background deeper still, foreground easy to read, dark_foreground legible for secondary text and muted for outlines. Aim for at least 4.5 to 1 contrast for body text and 3 to 1 for accents against the background. Keep the palette distinctive and coherent. The desktop derives the remaining shades. Omit image paths, links, commands and scripts. I will add artwork locally.
+
+My theme idea is

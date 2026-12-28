@@ -103,6 +103,10 @@ pub fn palette_of(folders: &[PathBuf], name: &str) -> Palette {
     read_palette(folders, name).map(|(_, c)| Palette::from_colors(&c)).unwrap_or_default()
 }
 
+pub fn logo() -> String {
+    crate::packs::resolve(&folders(), &active()).map(|p| p.logo).unwrap_or_default()
+}
+
 pub fn palette() -> Palette {
     palette_of(&folders(), &active())
 }

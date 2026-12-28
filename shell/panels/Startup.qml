@@ -161,7 +161,7 @@ Scope {
                     visible: root.full
                     anchors { right: parent.horizontalCenter; rightMargin: core.width / 2 + 50; verticalCenter: parent.verticalCenter }
                     opacity: win.span(0.3, 0.8); spacing: 6
-                    Label { anchors.right: parent.right; text: Theme.furarchy ? "FURARCHY" : "MIRAI"; font.pixelSize: 26; font.weight: Font.Light; track: 9; color: Theme.fg }
+                    Label { anchors.right: parent.right; text: (Theme.pack?.title || "Mirai").toUpperCase(); width: 260; horizontalAlignment: Text.AlignRight; font.pixelSize: 26; font.weight: Font.Light; track: text.length > 10 ? 2 : 7; color: Theme.fg }
                     Label { anchors.right: parent.right; text: Math.min(root.up, Math.max(0, Math.floor((win.t - 0.45) / 0.15) + 1)) + " / " + root.parts.length + " SYSTEMS READY"; font.pixelSize: 10; track: 3; color: Theme.neon }
                     Trace { anchors.right: parent.right; width: 260 * win.span(0.4, 1.6) }
                 }

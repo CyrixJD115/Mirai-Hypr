@@ -140,6 +140,7 @@ pub struct App {
     to: Skin,
     wiped: Instant,
     stamp: (String, Option<SystemTime>),
+    logo: String,
     orbit: [Spring; 3],
     charge: Spring,
     energy: Spring,
@@ -229,6 +230,7 @@ impl App {
             fps: den_core::tuner::levels().app_fps.unwrap_or(60.0),
             born: now, now, since: now,
             from: skin, to: skin, wiped: now - WIPE, stamp: theme::stamp(),
+            logo: theme::logo(),
             orbit: [Spring::calm(230.0), Spring::calm(250.0), Spring::calm(30.0)],
             charge: Spring::lively(0.0), energy: Spring::calm(0.0), anger: Spring::calm(0.0),
             toast: None, toast_a: Spring::lively(0.0),
@@ -382,7 +384,7 @@ impl App {
         let far = self.size.width.hypot(self.size.height) + 80.0;
         let angry = |k: Skin| Skin { accent: fur_ui::mix(k.accent, k.danger, self.anger.value.clamp(0.0, 1.0)), ..k };
         Scene {
-            furarchy: self.stamp.0.starts_with("furarchy-"),
+            logo: self.logo.clone(),
             time: if self.fps > 0.0 { self.now.saturating_duration_since(self.born).as_secs_f32() } else { 0.0 },
             old: angry(self.from),
             new: angry(self.to),
@@ -409,6 +411,7 @@ impl App {
                 let stamp = theme::stamp();
                 if stamp != self.stamp {
                     self.stamp = stamp;
+                    self.logo = theme::logo();
                     self.now = Instant::now();
                     fur_ui::holo::choose(theme::hologram()); { let (h, l) = theme::frames(); fur_ui::holo::frame(h, l) }
                     (self.from, self.to, self.wiped) = (self.skin(), Skin::from(&theme::palette()), self.now);

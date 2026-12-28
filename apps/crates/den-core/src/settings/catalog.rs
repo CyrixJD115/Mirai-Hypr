@@ -372,7 +372,7 @@ fn shell(l: &mut List) {
 
     l.at("dock", "Dock");
     l.switch("shell:dock.enable", "Show the dock", "").words("taskbar panel");
-    l.choice("shell:dock.design", "Design", "Orbit arranges apps around the fox as you approach", &[(json!("floating"), "Floating"), (json!("panel"), "Panel"), (json!("minimal"), "Only icons"), (json!("orbit"), "Orbit")]).words("dock style orbit fox floating");
+    l.choice("shell:dock.design", "Design", "Orbit arranges apps around the theme logo as you approach", &[(json!("floating"), "Floating"), (json!("panel"), "Panel"), (json!("minimal"), "Only icons"), (json!("orbit"), "Orbit")]).words("dock style orbit fox floating");
     l.choice("shell:dock.side", "Side", "", &[(json!("left"), "Left"), (json!("bottom"), "Bottom"), (json!("right"), "Right")]).words("dock position");
     l.choice("shell:dock.hide", "Hides", "It returns when the mouse touches the edge", &[(json!("never"), "Never"), (json!("windows"), "With windows open"), (json!("always"), "Always")]).words("dock autohide auto-hide");
     l.choice("shell:dock.screens", "Screens", "", &[(json!("all"), "All"), (json!("main"), "The first")]).words("dock monitor");
@@ -388,7 +388,7 @@ fn shell(l: &mut List) {
 
     l.at("dock", "Sections");
     l.switch("shell:dock.launcher", "Fox button", "Right click for Dock settings").words("dock launcher start");
-    l.switch("shell:dock.startMenu", "Start menu", "Search and pin apps from the fox. Turn off to open the usual launcher.").words("dock start windows launcher menu");
+    l.switch("shell:dock.startMenu", "Start menu", "Search and pin apps from the theme logo. Turn off to open the usual launcher.").words("dock start windows launcher menu");
     l.choice("shell:dock.separators", "Separators", "Between Start, pinned apps, other windows and resources", &[(json!("slice"), "Slashes"), (json!("line"), "Line"), (json!("space"), "Space"), (json!("none"), "None")]).words("dock dividers spacers splitters sections");
     l.switch("shell:dock.spread", "Spread across the panel", "In Panel mode, keep apps at the start and resources at the far end").words("dock taskbar windows alignment");
     l.at("dock", "Resources on the strip");

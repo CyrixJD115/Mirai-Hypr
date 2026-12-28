@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="Aurora">
+  <defs>
+    <linearGradient id="light" x2="0.9" y2="0.8"><stop stop-color="#eeffb0"/><stop offset=".49" stop-color="#66ffbf"/><stop offset="1" stop-color="#13bec6"/></linearGradient>
+  </defs>
+  <path fill="url(#light)" d="M15 199C47 85 75 164 104 53S174 59 175 120Q157 154 145 146Q129 18 116 104C98 215 61 130 15 199Z"/>
+  <path fill="url(#light)" d="M31 230C114 118 147 249 212 59L238 117C162 237 105 166 31 230Z"/>
+  <path fill="#deffba" d="M58 42Q63 75 90 79Q63 83 58 116Q53 83 26 79Q53 75 58 42Z"/>
+</svg>

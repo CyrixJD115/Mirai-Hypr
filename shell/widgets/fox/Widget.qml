@@ -11,7 +11,7 @@ Base {
     Image {
         id: mark
         anchors.centerIn: parent; width: root.width * 0.8; height: width
-        source: Quickshell.shellPath("assets/furarchy-mark.png"); sourceSize: Qt.size(width * 1.5, width * 1.5); mipmap: true
+        source: Theme.logo; fillMode: Image.PreserveAspectFit; sourceSize: Qt.size(width * 1.5, width * 1.5); mipmap: true
         Pulse { behind: root.still; onBeat: dt => mark.rotation = (mark.rotation + dt * (5 + Sys.cpu * 80)) % 360 }
     }
 }

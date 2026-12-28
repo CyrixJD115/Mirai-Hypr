@@ -18,8 +18,14 @@ Singleton {
     property int tries: 0
     onPacksChanged: choose()
     Connections { target: Settings.o; function onThemeChanged() { root.tries = 0; root.choose() } }
-    readonly property bool furarchy: (pack?.name ?? Settings.o.theme).startsWith("furarchy-")
-    readonly property url logo: Qt.resolvedUrl(furarchy ? "../assets/furarchy-mark.png" : "../assets/mirai-mark.svg")
+    readonly property url logo: pack?.logo ? fileUrl(pack.logo) : Qt.resolvedUrl("../assets/mirai-mark.svg")
+    // A studio save may change the logo or cover without changing the ID.
+    FileView {
+        path: root.pack?.colorsFile?.replace(/colors\.toml$/, "theme.json") ?? ""
+        watchChanges: true
+        printErrors: false
+        onFileChanged: root.refresh()
+    }
     function fileUrl(path) {
         return path ? "file://" + path.split("/").map(part => encodeURIComponent(part)).join("/") : ""
     }

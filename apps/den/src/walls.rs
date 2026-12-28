@@ -165,7 +165,7 @@ pub fn draft(path: &str) -> Result<packs::Draft, String> {
     let title: String = Path::new(path).file_stem().map(|s| s.to_string_lossy().replace(['-', '_'], " ")).unwrap_or_default().chars().take(30).collect();
     // A theme holds pictures; a moving one is there as its still.
     let still = walls::make_still(path)?;
-    Ok(packs::Draft { name: String::new(), title, colors: packs::complete(&extract::from_file(Path::new(path))?), effect: "none".into(), wallpaper: still.display().to_string(), mark: vec![] })
+    Ok(packs::Draft { name: String::new(), title, colors: packs::complete(&extract::from_file(Path::new(path))?), effect: "none".into(), logo: String::new(), wallpapers: vec![], wallpaper: still.display().to_string(), mark: vec![] })
 }
 
 impl Den {

@@ -2,5 +2,11 @@
   "title": "Mirai",
   "wallpaper": "01-first-light.webp",
   "effect": "drift",
-  "mark": []
+  "mark": [],
+  "logo": "logo.png",
+  "wallpapers": [
+    "01-first-light.webp",
+    "02-signal.webp",
+    "03-tide.webp"
+  ]
 }

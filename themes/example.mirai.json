@@ -1,0 +1,18 @@
+{
+  "title": "Jade Rain",
+  "effect": "drift",
+  "colors": {
+    "accent": "#96EDC2",
+    "blue": "#7AC6EA",
+    "background": "#102326",
+    "darker_background": "#071516",
+    "foreground": "#EDF8F1",
+    "dark_foreground": "#A5C1B6",
+    "muted": "#47716A",
+    "red": "#FF8896",
+    "green": "#8DEEAB",
+    "yellow": "#F2D989",
+    "orange": "#FFAD79",
+    "magenta": "#D3A2D6"
+  }
+}

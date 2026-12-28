@@ -1,9 +1,8 @@
 //! Finding, making and applying theme packs.
 //!
-//! A pack is a folder: `colors.toml`, `backgrounds/` and `theme.json` with
-//! `title`, `wallpaper`, `effect` (drift, embers, aurora, grid, none), `mark`
-//! (centre x, y and radius of the glow, as fractions; none for no glow) and
-//! `den` for packs made here. Only those may be changed or deleted here.
+//! A pack contains a palette, an optional logo and backgrounds. The manifest
+//! names the cover, ordered gallery, effect and optional halo. Only personal
+//! packs made in Den may be changed or deleted here.
 
 use crate::{desktop, theme};
 use serde::{Deserialize, Serialize};
@@ -21,6 +20,7 @@ pub struct Pack {
     pub name: String,
     pub title: String,
     pub colors_file: PathBuf,
+    pub logo: String,
     pub colors: Colors,
     pub wallpaper: String,
     pub wallpapers: Vec<String>,
@@ -32,15 +32,23 @@ pub struct Pack {
     pub auto: bool,
 }
 
-/// Coalesce overrides by file name. Earlier folders take priority.
+/// A manifest can only select images in its own pack. A local file with the
+/// same name still takes precedence over the shipped image.
+fn asset(folders: &[PathBuf], name: &str, sub: &str, file: &str) -> Option<String> {
+    if file.starts_with('.') || file.contains(['/', '\\']) || !crate::theme_file::image_name(file) {
+        return None;
+    }
+    folders.iter().map(|d| d.join(name).join(sub).join(file)).find(|p| p.is_file()).map(|p| p.display().to_string())
+}
+
+/// Older hand-built packs can leave the gallery unspecified.
 fn pictures(folders: &[PathBuf], name: &str, preferred: Option<&str>) -> Vec<String> {
     let mut walls = BTreeMap::new();
     for base in folders {
         for entry in std::fs::read_dir(base.join(name).join("backgrounds")).into_iter().flatten().flatten() {
             let Ok(file) = entry.file_name().into_string() else { continue };
             let path = entry.path();
-            let image = path.extension().is_some_and(|e| ["png", "jpg", "jpeg", "webp"].iter().any(|k| e.eq_ignore_ascii_case(k)));
-            if !file.starts_with('.') && image && path.is_file() {
+            if !file.starts_with('.') && crate::theme_file::image_name(&file) && path.is_file() {
                 walls.entry((Some(file.as_str()) != preferred, file)).or_insert(path);
             }
         }
@@ -75,9 +83,21 @@ fn load(folders: &[PathBuf], name: String) -> Option<Pack> {
             meta.extend(m);
         }
     }
+    // A local override must never turn a shipped pack into an editable one.
+    let personal = !folders.iter().skip(1).any(|base| base.join(&name).join("colors.toml").is_file());
     let text = |k: &str| meta.get(k).and_then(Value::as_str).map(str::to_owned);
     let preferred = text("wallpaper");
-    let wallpapers = pictures(folders, &name, preferred.as_deref());
+    let logo = asset(folders, &name, "", text("logo").as_deref().unwrap_or("logo.png")).unwrap_or_default();
+    let wallpapers = if let Some(items) = meta.get("wallpapers").and_then(Value::as_array) {
+        // Resolve the declared collection directly. Inherited directories may
+        // contain unrelated wallpapers from older desktop installations.
+        let mut seen = std::collections::HashSet::new();
+        preferred.as_deref().into_iter().chain(items.iter().filter_map(Value::as_str))
+            .filter(|file| seen.insert(*file))
+            .filter_map(|file| asset(folders, &name, "backgrounds", file)).collect()
+    } else {
+        pictures(folders, &name, preferred.as_deref())
+    };
     let wallpaper = wallpapers.first().cloned().unwrap_or_default();
     let original = preferred.as_deref().is_some_and(|n| Path::new(&wallpaper).file_name().is_some_and(|f| f == n));
     let mark: Vec<f64> = meta.get("mark").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_f64).collect();
@@ -87,9 +107,10 @@ fn load(folders: &[PathBuf], name: String) -> Option<Pack> {
         wallpaper,
         wallpapers,
         mark: if original && mark.len() == 3 { mark } else { vec![] },
-        mine: meta.get("den") == Some(&Value::Bool(true)),
-        auto: meta.get("auto") == Some(&Value::Bool(true)),
+        mine: personal && meta.get("den") == Some(&Value::Bool(true)),
+        auto: personal && meta.get("auto") == Some(&Value::Bool(true)),
         colors_file,
+        logo,
         colors,
         name,
     })
@@ -329,15 +350,28 @@ pub struct Draft {
     pub title: String,
     pub colors: Colors,
     pub effect: String,
-    /// A picture anywhere; it is copied into the pack.
+    #[serde(default)]
+    pub logo: String,
+    #[serde(default)]
+    pub wallpapers: Vec<String>,
+    /// The cover is always placed first when saving.
     pub wallpaper: String,
     #[serde(default)]
     pub mark: Vec<f64>,
 }
 
-/// `Neon Den!` becomes `neon-den`.
+impl From<&Pack> for Draft {
+    fn from(p: &Pack) -> Self {
+        Self {
+            name: p.name.clone(), title: p.title.clone(), colors: complete(&p.colors), effect: p.effect.clone(),
+            wallpaper: p.wallpaper.clone(), wallpapers: p.wallpapers.clone(), logo: p.logo.clone(), mark: p.mark.clone(),
+        }
+    }
+}
+
+/// Neon Den becomes neon-den.
 fn slug(title: &str) -> String {
-    let s: String = title.to_lowercase().chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).collect();
+    let s: String = title.to_lowercase().chars().map(|c| if c.is_alphanumeric() { c } else { '-' }).collect();
     s.split('-').filter(|p| !p.is_empty()).collect::<Vec<_>>().join("-").chars().take(40).collect()
 }
 
@@ -347,7 +381,10 @@ pub fn save(folders: &[PathBuf], draft: &Draft) -> Result<String, String> {
     if title.is_empty() || slug(title).is_empty() {
         return Err("give the theme a name with letters or numbers".into());
     }
-    if let Some((k, v)) = draft.colors.iter().find(|(k, v)| *k != "mode" && !theme::is_color(v)) {
+    if title.chars().count() > 80 || title.chars().any(char::is_control) {
+        return Err("Use a title of up to 80 characters on one line".into());
+    }
+    if let Some((k, v)) = draft.colors.iter().find(|(k, v)| !k.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') || (*k == "mode" && *v != "dark") || (*k != "mode" && !theme::is_color(v))) {
         return Err(format!("{k}: '{v}' is not a colour like #00E0F0"));
     }
     if !EFFECTS.contains(&draft.effect.as_str()) {
@@ -356,7 +393,7 @@ pub fn save(folders: &[PathBuf], draft: &Draft) -> Result<String, String> {
     let all = list_in(folders);
     let name = if draft.name.is_empty() {
         let base = slug(title);
-        let taken = |n: &str| find(&all, n).is_some() || folders.iter().any(|d| d.join(n).exists());
+        let taken = |n: &str| ["next", "list", "import", "export", "check", "template", "prompt"].contains(&n) || find(&all, n).is_some() || folders.iter().any(|d| d.join(n).exists());
         (1..).map(|i| if i == 1 { base.clone() } else { format!("{base}-{i}") }).find(|n| !taken(n)).expect("endless")
     } else if all.iter().any(|p| p.name == draft.name && p.mine) {
         draft.name.clone()
@@ -365,18 +402,9 @@ pub fn save(folders: &[PathBuf], draft: &Draft) -> Result<String, String> {
     };
     let dir = folders[0].join(&name);
     let fail = |e: std::io::Error| format!("{}: {e}", dir.display());
-    let mut picture = String::new();
-    if !draft.wallpaper.is_empty() {
-        let from = Path::new(&draft.wallpaper);
-        let file = from.file_name().ok_or("the wallpaper has no file name")?;
-        let to = dir.join("backgrounds").join(file);
-        if from != to {
-            std::fs::create_dir_all(dir.join("backgrounds")).map_err(fail)?;
-            std::fs::copy(from, &to).map_err(|e| format!("{}: {e}", from.display()))?;
-        }
-        picture = file.to_string_lossy().into_owned();
-    }
-    let meta = json!({"title": title, "wallpaper": picture, "effect": draft.effect, "mark": draft.mark, "den": true});
+    let (logo, pictures) = crate::theme_file::copy_assets(&dir, draft)?;
+    let cover = pictures.first().map_or("", String::as_str);
+    let meta = json!({"title": title, "logo": logo, "wallpaper": cover, "wallpapers": pictures, "effect": draft.effect, "mark": draft.mark, "den": true});
     desktop::write(&dir.join("theme.json"), &serde_json::to_vec_pretty(&meta).expect("plain data")).map_err(fail)?;
     // Last: a pack without colours does not count, so half a pack never shows.
     let mut text = String::from("# Made in Den. Change it there or here; the desktop follows.\n");
@@ -432,13 +460,15 @@ mod tests {
         std::fs::write(shipped.join("colors.toml"), "accent = \"#FF8A3C\"\n").unwrap();
         std::fs::write(shipped.join("theme.json"), r#"{"title":"Ember","effect":"embers","wallpaper":"b.png","mark":[0.5,0.5,0.1]}"#).unwrap();
         for f in ["a.png", "b.png", "notes.txt"] {
-            std::fs::write(shipped.join("backgrounds").join(f), f).unwrap();
+            let path = shipped.join("backgrounds").join(f);
+            if f.ends_with(".png") { image::RgbaImage::new(4, 4).save(path).unwrap(); }
+            else { std::fs::write(path, f).unwrap(); }
         }
         vec![d.join("user"), d.join("shipped")]
     }
 
     fn draft(title: &str) -> Draft {
-        Draft { name: String::new(), title: title.into(), colors: [("accent".into(), "#112233".into())].into(), effect: "grid".into(), wallpaper: String::new(), mark: vec![] }
+        Draft { name: String::new(), title: title.into(), colors: [("accent".into(), "#112233".into())].into(), effect: "grid".into(), logo: String::new(), wallpapers: vec![], wallpaper: String::new(), mark: vec![] }
     }
 
     #[test]
@@ -474,13 +504,37 @@ mod tests {
     }
 
     #[test]
-    fn fresh_checkout_has_two_complete_collections_and_legacy_aliases() {
+    fn declared_gallery_keeps_order_and_local_overrides_without_inheriting_strays() {
+        let at = place("gallery");
+        let shipped = at[1].join("furarchy-ember");
+        let local = at[0].join("furarchy-ember");
+        let walls = local.join("backgrounds");
+        std::fs::create_dir_all(&walls).unwrap();
+        for file in ["a.png", "unrelated.png"] {
+            std::fs::write(walls.join(file), file).unwrap();
+        }
+        std::fs::write(shipped.join("theme.json"), r#"{"wallpaper":"b.png","wallpapers":["a.png","b.png","missing.png","../other.png"]}"#).unwrap();
+        std::fs::write(local.join("theme.json"), r#"{"den":true,"auto":true}"#).unwrap();
+        let p = resolve(&at, "ember").unwrap();
+        assert_eq!(p.wallpapers, [shipped.join("backgrounds/b.png").display().to_string(), walls.join("a.png").display().to_string()]);
+        assert!(!p.mine && !p.auto);
+    }
+
+    #[test]
+    fn fresh_checkout_has_distinct_collections_and_legacy_aliases() {
         let all = list_in(&[Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../themes")]);
         assert_eq!((short_name(&all[0].name), short_name(&all[1].name)), ("mirai", "furarchy"));
         assert_eq!(find(&all, "vortex"), find(&all, "furarchy"));
         assert_eq!(find(&all, "furarchy-vortex"), find(&all, "furarchy"));
-        for p in &all[..2] {
-            assert!(p.wallpapers.len() >= 3);
+        assert_eq!(all.len(), 8);
+        let mut logos = std::collections::HashSet::new();
+        let mut images = std::collections::HashSet::new();
+        for p in &all {
+            assert!(logos.insert(std::fs::read(&p.logo).unwrap()), "reused logo in {}", p.name);
+            assert_eq!(p.wallpapers.len(), 3, "{}", p.name);
+            for path in &p.wallpapers {
+                assert!(images.insert(std::fs::read(path).unwrap()), "reused wallpaper in {}", p.name);
+            }
         }
         for p in all {
             assert!(!p.wallpaper.is_empty(), "{}", p.name);

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="midnight">
+  <defs><linearGradient id="tone" x2="0" y2="1"><stop offset="0" stop-color="#e6f7ff"/><stop offset="0.5" stop-color="#adbfff"/><stop offset="1" stop-color="#7666e6"/></linearGradient></defs>
+  <path fill="url(#tone)" d="M139 18A110 110 0 1 0 239 161A91 91 0 1 1 139 18Z"/>
+  <path fill="#d7ecff" transform="translate(158 111) scale(2.55)" d="M0 -23Q3 -3 20 0Q3 3 0 23Q-3 3 -20 0Q-3 -3 0 -23"/><path fill="#96abff" transform="translate(211 48) scale(1)" d="M0 -23Q3 -3 20 0Q3 3 0 23Q-3 3 -20 0Q-3 -3 0 -23"/><path fill="#afa2ff" transform="translate(110 59) scale(0.6)" d="M0 -23Q3 -3 20 0Q3 3 0 23Q-3 3 -20 0Q-3 -3 0 -23"/>
+</svg>

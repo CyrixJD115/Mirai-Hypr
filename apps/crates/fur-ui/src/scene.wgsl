@@ -9,12 +9,10 @@ struct Scene {
     wipe: vec4f,     // x, y, radius, brightness of its edge
     was: Look,
     now: Look,
-    branding: vec4f, // x selects the Furarchy fox
 }
 @group(0) @binding(0) var<uniform> s: Scene;
-@group(0) @binding(1) var fox: texture_2d<f32>;
+@group(0) @binding(1) var emblem: texture_2d<f32>;
 @group(0) @binding(2) var smooth_: sampler;
-@group(0) @binding(3) var mirai: texture_2d<f32>;
 
 struct Out { @builtin(position) at: vec4f, @location(0) uv: vec2f }
 @vertex fn vs(@builtin(vertex_index) i: u32) -> Out {
@@ -51,27 +49,6 @@ fn specks(p: vec2f, cell: f32, r: f32, t: f32) -> f32 {
     let c = 0.5 + 0.32 * vec2f(sin(t * (0.3 + h.y * 0.4) + h.x * 40.0), cos(t * (0.24 + h.x * 0.5) + h.y * 40.0));
     let d = length(fract(p / cell) - c) * cell;
     return smoothstep(r, 0.0, d) * (0.5 + 0.5 * sin(t * (0.6 + h.y) + h.y * 30.0));
-}
-
-fn to_hsv(c: vec3f) -> vec3f {
-    let hi = max(c.r, max(c.g, c.b));
-    let d = hi - min(c.r, min(c.g, c.b));
-    var h = 0.0;
-    if d > 0.0001 {
-        if hi == c.r { h = (c.g - c.b) / d; } else if hi == c.g { h = 2.0 + (c.b - c.r) / d; } else { h = 4.0 + (c.r - c.g) / d; }
-    }
-    return vec3f(fract(h / 6.0 + 1.0), select(0.0, d / hi, hi > 0.0), hi);
-}
-fn to_rgb(c: vec3f) -> vec3f {
-    let k = abs(fract(c.x + vec3f(0.0, 2.0, 1.0) / 3.0) * 6.0 - 3.0);
-    return c.z * mix(vec3f(1.0), clamp(k - 1.0, vec3f(0.0), vec3f(1.0)), c.y);
-}
-// The fox wears the theme: its cyan becomes the accent, its blues the second.
-fn dye(c: vec3f, look: Look) -> vec3f {
-    let h = to_hsv(c);
-    let cyan = 1.0 - smoothstep(0.525, 0.545, h.x);
-    let to = to_hsv(mix(look.second.rgb, look.accent.rgb, cyan));
-    return to_rgb(vec3f(to.x, h.y * mix(0.75, 1.0, to.y), h.z));
 }
 
 @fragment fn fs(in: Out) -> @location(0) vec4f {
@@ -161,13 +138,7 @@ fn dye(c: vec3f, look: Look) -> vec3f {
         var f = (q - lean * core * 0.07 - vec2f(0.0, sin(t * 0.8) * core * 0.02)) / size;
         let r = lean.x * 0.07 + sin(t * 0.5) * 0.012;
         f = vec2f(f.x * cos(r) + f.y * sin(r), f.y * cos(r) - f.x * sin(r)) + 0.5;
-        var tex: vec4f;
-        if (s.branding.x > 0.5) {
-            tex = textureSampleLevel(fox, smooth_, f, max(0.0, log2(f32(textureDimensions(fox).x) / (size * s.view.z))));
-            tex = vec4f(dye(tex.rgb / max(tex.a, 0.001), look) * tex.a, tex.a);
-        } else {
-            tex = textureSampleLevel(mirai, smooth_, f, max(0.0, log2(f32(textureDimensions(mirai).x) / (size * s.view.z))));
-        }
+        let tex = textureSampleLevel(emblem, smooth_, f, max(0.0, log2(f32(textureDimensions(emblem).x) / (size * s.view.z))));
         let inside = step(0.0, f.x) * step(f.x, 1.0) * step(0.0, f.y) * step(f.y, 1.0);
         c = mix(c, tex.rgb / max(tex.a, 0.001), tex.a * inside * k);
     }
