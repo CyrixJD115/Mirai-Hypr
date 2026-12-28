@@ -37,23 +37,6 @@ LazyLoader {
             return name.replace(/[-_]/g, " ").replace(/\b\w/g, letter => letter.toUpperCase())
         }
 
-        component Link: Rectangle {
-            id: link
-            required property string text
-            required property string page
-            width: title.implicitWidth + 26
-            height: root.compact ? 28 : 34
-            radius: 8
-            border.color: Qt.alpha(Theme.neon, over.hovered ? 0.95 : 0.36)
-            color: Qt.alpha(Theme.neon, over.hovered ? 0.16 : 0.05)
-            Accessible.role: Accessible.Button
-            Accessible.name: text
-            Accessible.onPressAction: root.openDen(page)
-            Label { id: title; anchors.centerIn: parent; text: link.text; font.pixelSize: 11; color: Theme.neon; track: 0.5 }
-            HoverHandler { id: over; cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: root.openDen(link.page) }
-        }
-
         Column {
             anchors { fill: parent; margins: root.margin }
             spacing: root.gap
@@ -78,10 +61,12 @@ LazyLoader {
                     text: root.offered.length + " available"
                     font.pixelSize: 11; track: 0.4; color: Theme.dim
                 }
-                Link {
+                ThemeLink {
+                    height: root.compact ? 28 : 34
                     id: studio
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                    text: root.width < 500 ? "Studio ↗" : "Theme Studio  ↗"; page: "themes"
+                    text: root.width < 500 ? "Studio ↗" : "Theme Studio  ↗"
+                    onActivated: root.openDen("themes")
                 }
             }
             GridView {
@@ -190,10 +175,12 @@ LazyLoader {
                     text: root.width > 800 ? "Tab  switch section    Enter  apply    Esc  close" : ""
                     track: 0; font.pixelSize: 10
                 }
-                Link {
+                ThemeLink {
+                    height: root.compact ? 28 : 34
                     id: browse
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                    text: root.width < 500 ? "More ↗" : "All wallpapers  ↗"; page: "wallpapers"
+                    text: root.width < 500 ? "More ↗" : "All wallpapers  ↗"
+                    onActivated: root.openDen("wallpapers")
                 }
             }
             ListView {
