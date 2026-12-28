@@ -2,6 +2,6 @@ Design an original dark theme for Mirai-Hypr using the aesthetic I describe. Ret
 
 accent, blue, background, darker_background, foreground, dark_foreground, muted, red, green, yellow, orange, magenta
 
-Use six-digit #RRGGBB strings. The background should be dark, darker_background deeper still, foreground easy to read, dark_foreground legible for secondary text and muted for outlines. Aim for at least 4.5 to 1 contrast for body text and 3 to 1 for accents against the background. Keep the palette distinctive and coherent. The desktop derives the remaining shades. Omit image paths, links, commands and scripts. I will add artwork locally.
+Use six-digit #RRGGBB strings. The background should be dark, darker_background deeper still, foreground easy to read, dark_foreground legible for secondary text and muted for outlines. Aim for at least 4.5 to 1 contrast for body text and 3 to 1 for accents against the background. Keep the palette distinctive and coherent. The desktop uses the Mirai holographic style for every theme. Use a luminous accent for thin frame edges and icon highlights, and a separate blue for secondary light. The effect field controls only the wallpaper. Leave all frame, icon and motion controls to the desktop. The desktop derives the remaining shades. Omit image paths, links, commands and scripts. I will add artwork locally.
 
 My theme idea is

@@ -215,7 +215,7 @@ pub fn run() -> iced::Result {
 impl App {
     fn new(session: Arc<Mutex<Session>>, copied: Copied) -> Self {
         let now = Instant::now();
-        fur_ui::holo::choose(theme::hologram()); { let (h, l) = theme::frames(); fur_ui::holo::frame(h, l) }
+        fur_ui::holo::follow_desktop();
         let skin = Skin::from(&theme::palette());
         let s = session.lock().unwrap();
         let (state, path) = (s.state(), s.path().display().to_string());
@@ -413,7 +413,7 @@ impl App {
                     self.stamp = stamp;
                     self.logo = theme::logo();
                     self.now = Instant::now();
-                    fur_ui::holo::choose(theme::hologram()); { let (h, l) = theme::frames(); fur_ui::holo::frame(h, l) }
+                    fur_ui::holo::follow_desktop();
                     (self.from, self.to, self.wiped) = (self.skin(), Skin::from(&theme::palette()), self.now);
                 }
                 // While something is being derived the session is taken.

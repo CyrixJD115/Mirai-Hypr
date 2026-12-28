@@ -1,4 +1,5 @@
 import QtQuick
+import qs.parts as Mirai
 import Quickshell
 import qs.core
 import qs
@@ -56,7 +57,7 @@ RippleButton {
 
     altAction: () => Ui.toggleLauncher("")
 
-    Image {
+    Mirai.HoloIcon {
         id: distroIcon
         anchors.centerIn: parent
         width: 26

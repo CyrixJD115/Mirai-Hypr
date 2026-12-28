@@ -3,7 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.SystemTray
 import Quickshell.Widgets
-import Qt5Compat.GraphicalEffects
+import qs.parts as Mirai
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
@@ -68,9 +68,10 @@ MouseArea {
         }
     }
 
-    IconImage {
-        id: trayIcon
-        visible: !Config.options.tray.monochromeIcons
+    Mirai.HoloIcon {
+        monochrome: Config.options.tray.monochromeIcons
+        tint: Appearance.colors.colOnLayer0
+        lit: root.containsMouse ? 1 : 0
         source: {
             // An icon name this system lacks would show as a pink checkerboard.
             const name = root.item.icon.match(/^image:\/\/icon\/([^?]+)$/)?.[1];
@@ -80,25 +81,6 @@ MouseArea {
         anchors.centerIn: parent
         width: parent.width
         height: parent.height
-    }
-
-    Loader {
-        active: Config.options.tray.monochromeIcons
-        anchors.fill: trayIcon
-        sourceComponent: Item {
-            Desaturate {
-                id: desaturatedIcon
-                visible: false // There's already color overlay
-                anchors.fill: parent
-                source: trayIcon
-                desaturation: 0.8 // 1.0 means fully grayscale
-            }
-            ColorOverlay {
-                anchors.fill: desaturatedIcon
-                source: desaturatedIcon
-                color: ColorUtils.transparentize(Appearance.colors.colOnLayer0, 0.9)
-            }
-        }
     }
 
     PopupToolTip {

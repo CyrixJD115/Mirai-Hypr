@@ -6,6 +6,7 @@ import qs.modules.common.models
 import qs.modules.common.widgets
 import qs.modules.common.functions
 import QtQuick
+import qs.parts as Mirai
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
@@ -154,7 +155,7 @@ RippleButton {
 
         Component {
             id: iconImageComponent
-            IconImage {
+            Mirai.HoloIcon {
                 source: Quickshell.iconPath(root.iconName, "image-missing")
                 width: 35
                 height: 35
@@ -285,7 +286,7 @@ RippleButton {
                         Loader {
                             anchors.centerIn: parent
                             active: actionButton.iconType === LauncherSearchResult.IconType.System && actionButton.iconName !== ""
-                            sourceComponent: IconImage {
+                            sourceComponent: Mirai.HoloIcon {
                                 source: Quickshell.iconPath(actionButton.iconName)
                                 implicitSize: 20
                             }

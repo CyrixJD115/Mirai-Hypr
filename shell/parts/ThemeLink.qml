@@ -1,14 +1,14 @@
 import QtQuick
 import qs.core
 
-Rectangle {
+ThemeTile {
     id: link
     required property string text
     signal activated()
     width: caption.implicitWidth + 26
     radius: 8
-    border.color: Qt.alpha(Theme.neon, over.hovered ? 0.95 : 0.36)
-    color: Qt.alpha(Theme.neon, over.hovered ? 0.16 : 0.05)
+    selected: over.hovered
+    ink: Qt.tint(Theme.ink, Qt.alpha(Theme.neon, over.hovered ? 0.16 : 0.05))
     Accessible.role: Accessible.Button
     Accessible.name: text
     Accessible.onPressAction: link.activated()

@@ -3,17 +3,22 @@
 use crate::app::{Den, Message, NAV};
 use crate::studio;
 use den_core::packs::Pack;
+use fur_ui::holo::{self, Panel};
 use fur_ui::widgets::{El, Tone, arrive, caps, gap, icon, label, press, scroll, thin};
 use fur_ui::{FONT, Skin, fade, hex, mix};
 use iced::widget::{column, container, image, mouse_area, row, space, stack, text};
 use iced::{Border, Center, Color, ContentFit, Fill, Padding, Shadow, Vector, mouse};
 
-pub fn emblem<'a>(path: &str, size: f32, opacity: f32) -> El<'a, Message> {
+pub fn emblem<'a>(path: &str, size: f32, opacity: f32, skin: Skin) -> El<'a, Message> {
     static DEFAULT: std::sync::LazyLock<image::Handle> = std::sync::LazyLock::new(|| {
         image::Handle::from_bytes(include_bytes!("../icon.png").as_slice())
     });
     let handle = if path.is_empty() { DEFAULT.clone() } else { image::Handle::from_path(path) };
-    image(handle).width(size).height(size).content_fit(ContentFit::Contain).opacity(opacity).into()
+    // Use the same frame as the rest of Den, including the preview in Studio.
+    let framed = holo::on() && size >= 24.0;
+    let side = if framed { size - 6.0 } else { size };
+    let art = image(handle).width(side).height(side).content_fit(ContentFit::Contain).opacity(opacity);
+    if framed { container(art).center(size).panel(skin, 8.0) } else { art.into() }
 }
 
 /// A wallpaper, or a dark space until it is loaded.
@@ -42,7 +47,7 @@ fn card<'a>(den: &'a Den, p: &'a Pack, a: f32, k: Skin) -> El<'a, Message> {
     };
     let names = column![caps(&p.title, own("foreground")), label(details, 10.0, own("dark_foreground"))].spacing(3);
     let dots = row(["accent", "blue", "magenta", "red"].map(|c| dot(own(c)))).spacing(6);
-    let foot = container(row![emblem(&p.logo, 29.0, a), names, space().width(Fill), dots].spacing(8).align_y(Center)).padding([12, 12]);
+    let foot = container(row![emblem(&p.logo, 32.0, a, Skin { accent, bg: own("darker_background"), ..k }), names, space().width(Fill), dots].spacing(8).align_y(Center)).padding([12, 12]);
     let preview: El<'_, Message> = if p.wallpaper.is_empty() {
         let swatches = row(["accent", "blue", "magenta", "red", "orange"].map(|key| {
             let color = own(key);
@@ -75,12 +80,18 @@ fn card<'a>(den: &'a Den, p: &'a Pack, a: f32, k: Skin) -> El<'a, Message> {
     let top = container(row![worn, space().width(Fill), tools]).padding(11);
 
     let (bg, line) = (own("background"), mix(fade(k.line, 0.5), accent, if on { 1.0 } else { hot }));
-    let body = container(stack![face, top]).padding(2).style(move |_| container::Style {
-        background: Some(bg.into()),
-        border: Border { color: line, width: if on { 2.0 } else { 1.0 }, radius: fur_ui::round(20.0).into() },
-        shadow: Shadow { color: fade(accent, if on { 0.28 } else { 0.38 * hot }), offset: Vector::new(0.0, 4.0 * hot), blur_radius: 14.0 + 22.0 * hot },
-        ..Default::default()
-    });
+    let contents = stack![face, top];
+    let body: El<'_, Message> = if holo::on() {
+        let edge = if on { accent } else { mix(k.line, accent, 0.38 + 0.62 * hot) };
+        container(contents).padding(5).panel(Skin { accent: edge, bg, ..k }, 12.0)
+    } else {
+        container(contents).padding(2).style(move |_| container::Style {
+            background: Some(bg.into()),
+            border: Border { color: line, width: if on { 2.0 } else { 1.0 }, radius: 20.0.into() },
+            shadow: Shadow { color: fade(accent, if on { 0.28 } else { 0.38 * hot }), offset: Vector::new(0.0, 4.0 * hot), blur_radius: 14.0 + 22.0 * hot },
+            ..Default::default()
+        }).into()
+    };
     // It rises a little when pointed at.
     let lift = Padding { top: 5.0 - 5.0 * hot, bottom: 5.0 * hot, ..Padding::ZERO };
     mouse_area(container(body).padding(lift))
@@ -98,7 +109,7 @@ pub fn view(den: &Den) -> El<'_, Message> {
     let active = pack.map_or("Themes", |p| p.title.as_str());
     let send = |m| Message::Studio(m);
     let title = mouse_area(container(row![
-        emblem(pack.map_or("", |p| &p.logo), 52.0, a),
+        emblem(pack.map_or("", |p| &p.logo), 52.0, a, k),
         column![caps("Global theme", k.second), gap(4), thin(active, 28.0, k.fg)],
     ].spacing(16).align_y(Center)).width(Fill)).on_press(Message::Drag);
     let edit = pack.map(|p| press(k, Tone::Quiet, icon::PENCIL, if p.mine { "Edit" } else { "Edit a copy" }, Some(send(studio::Message::Open(p.name.clone(), !p.mine)))));

@@ -34,6 +34,10 @@ switch sections, **Enter** to apply and **Esc** to close.
 
 ![Mirai's theme picker with all eight built-in palettes and the three Mirai wallpapers](docs/theme-picker.png)
 
+Every pack uses Mirai's holographic frames, icon lighting and reveal style.
+Changing themes preserves the settings in **Den → Hologram**. Select a
+wallpaper effect independently, or turn it off for a still background.
+
 | Theme | Included wallpapers |
 | --- | --- |
 | **Mirai** | First Light, Signal, Tide |
@@ -73,6 +77,11 @@ The original Furarchy desktop used KDE Plasma. Its cyan Vortex theme is now
 pack ID and `den theme vortex` remain supported. User overrides still live in
 `~/.config/furarchy/themes/<pack-id>/`. A local picture with the same filename
 overrides the shipped copy. The [theme guide](themes/README.md) describes the format.
+
+## Contributing
+
+Read [AGENTS.md](AGENTS.md) for project conventions and the
+[theme rendering guide](docs/THEMING.md) for the visual rules and tests.
 
 ## Pieces
 - `plugins/vortex/` draws configurable window opening and closing effects.
@@ -256,6 +265,8 @@ The CLI accepts curves as pairs of input and percentage of the capped rate.
 or Fade. The frame and content move together. Opening defaults to 520 ms and can be
 set from 120 to 1200 ms. Closing takes half as long. Turning motion off skips the transition.
 This page also controls widget motion, startup and the greeting voice.
+The [rendering guide](docs/THEMING.md) covers icon preferences, the shared
+shaders and visual checks for built-in and custom themes.
 
 **Den → Sounds** offers Drone and Servo for soft machinery, Pulse for gated digital cues
 and Sweep for longer gliding sounds. Advanced controls set the volume of each of seven

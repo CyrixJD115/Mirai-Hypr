@@ -55,7 +55,7 @@ Base {
         Label { anchors.horizontalCenter: parent.horizontalCenter; text: parent.time ? Clock.hour + ":" + Clock.minute : Readings.show(root.opt("middle")); font.pixelSize: Math.round(root.size * 0.078); font.weight: Font.Medium; track: 0; color: "white" }
         Label { anchors.horizontalCenter: parent.horizontalCenter; text: parent.time ? Qt.formatDate(Clock.now, "ddd d").toUpperCase() : (Readings.names[root.opt("middle")] ?? "").toUpperCase(); font.pixelSize: Math.round(Math.max(8, root.size * 0.026)); track: 2; color: Theme.fg }
     }
-    Image { visible: root.opt("middle") === "fox"; source: Theme.logo; width: root.size * 0.2; height: width; x: (root.size - width) / 2; y: x; fillMode: Image.PreserveAspectFit; mipmap: true; opacity: root.open }
+    HoloIcon { visible: root.opt("middle") === "fox"; source: Theme.logo; sourceSize: Qt.size(192, 192); width: root.size * 0.2; height: width; x: (root.size - width) / 2; y: x; mipmap: true; opacity: root.open }
     Column {
         visible: root.opt("names")
         x: root.size + 14; anchors.verticalCenter: parent.verticalCenter; spacing: 7

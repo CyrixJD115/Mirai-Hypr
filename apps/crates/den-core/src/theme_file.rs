@@ -309,6 +309,10 @@ mod tests {
             ("name", json!("mirai")),
             ("run", json!("bad")),
             ("effect", json!("bad")),
+            ("hologram", json!(false)),
+            ("holoGlow", json!(0)),
+            ("iconTheme", json!("force")),
+            ("motion", json!(true)),
             ("mark", json!([0.5])),
         ] {
             let mut v: serde_json::Value = serde_json::from_str(template()).unwrap();

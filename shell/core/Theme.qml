@@ -18,7 +18,8 @@ Singleton {
     property int tries: 0
     onPacksChanged: choose()
     Connections { target: Settings.o; function onThemeChanged() { root.tries = 0; root.choose() } }
-    readonly property url logo: pack?.logo ? fileUrl(pack.logo) : Qt.resolvedUrl("../assets/mirai-mark.svg")
+    function logoFor(p) { return p?.logo ? fileUrl(p.logo) : Qt.resolvedUrl("../assets/mirai-mark.svg") }
+    readonly property url logo: logoFor(pack)
     // A studio save may change the logo or cover without changing the ID.
     FileView {
         path: root.pack?.colorsFile?.replace(/colors\.toml$/, "theme.json") ?? ""

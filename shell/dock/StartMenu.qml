@@ -180,13 +180,13 @@ Item {
             readonly property bool chosen: root.choice === index
             readonly property bool pinned: II.TaskbarApps.isPinned(modelData.id)
             width: view.cellWidth; height: view.cellHeight
-            Rectangle {
+            ThemeTile {
                 anchors.fill: parent; anchors.margins: 2; radius: 10
-                color: Qt.alpha(Theme.neon, cell.chosen ? 0.11 : 0)
-                border.color: Qt.alpha(Theme.neon, cell.chosen ? 0.32 : 0)
+                selected: true; visible: cell.chosen
             }
-            IconImage {
+            HoloIcon {
                 id: icon
+                lit: cell.chosen ? 1 : 0
                 implicitSize: root.list ? 30 : Math.min(38, cell.height - 34)
                 x: root.list ? 13 : (parent.width - width) / 2
                 y: (parent.height - height - (root.list ? 0 : 20)) / 2
@@ -263,7 +263,7 @@ Item {
         anchors { left: field.left; right: field.right; bottom: parent.bottom }
         height: root.compact ? 46 : 66
         Trace { width: parent.width; strength: 0.6 }
-        Image {
+        HoloIcon {
             id: mark
             anchors.verticalCenter: parent.verticalCenter
             width: 30; height: 30; mipmap: true

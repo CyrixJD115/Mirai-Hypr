@@ -1,7 +1,6 @@
 import QtQuick
-import QtQuick.Effects
+import qs.parts
 import Quickshell
-import Quickshell.Widgets
 import qs.core
 import qs.services as II
 
@@ -54,17 +53,19 @@ Item {
         }
 
         Rectangle { anchors.fill: parent; radius: width * 0.28; color: Qt.alpha(Theme.neon, root.active ? 0.13 : area.containsMouse ? 0.07 : 0); Behavior on color { ColorAnimation { duration: Theme.fast } } }
-        IconImage {
+        HoloIcon {
             id: icon
+            sourceSize: Qt.size(128, 128)
+            lit: root.active || area.containsMouse ? 1 : 0
             visible: !root.launcher
             anchors.fill: parent; anchors.margins: parent.width * 0.09
             mipmap: true
             source: root.app ? Quickshell.iconPath(II.AppSearch.guessIcon(root.app.appId), "application-x-executable") : ""
-            layer.enabled: root.dock.cfg.monochromeIcons
-            layer.effect: MultiEffect { saturation: -1; colorization: 0.55; colorizationColor: Theme.peri }
+            monochrome: root.dock.cfg.monochromeIcons
         }
-        Image {
+        HoloIcon {
             visible: root.launcher
+            lit: root.active || area.containsMouse ? 1 : 0
             anchors.fill: parent; anchors.margins: parent.width * 0.06
             source: root.launcher ? Theme.logo : ""
             sourceSize: Qt.size(96, 96); mipmap: true

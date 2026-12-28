@@ -1,0 +1,124 @@
+# How Mirai themes render
+
+A person switching from Mirai to Ember should see warmer light, a flame
+emblem and Ember's gallery. The same controls still occupy the same places.
+The frame cuts, reveal, icon edges and selected state still work the same
+way. This also holds for a palette pasted into Theme Studio.
+
+![Global Themes with the shared holographic frame and individual emblems](theme-picker.png)
+
+For instructions on making or sharing a theme, see the
+[creator guide](../themes/README.md). This page covers the renderer.
+
+## What a theme can change
+
+| Source | Responsibility |
+| --- | --- |
+| Theme pack | Palette, logo, ordered wallpapers, cover, optional halo and ambient wallpaper effect |
+| Den → Hologram | Hologram on or off, fine or heavy frames, glow, grid, line brightness, reveal direction, duration and motion |
+| Den → Performance | Frame budget and how much detail to draw under load |
+| Icon preferences | Dock, workspace and tray monochrome choices, Fyzen file and folder styles, individual overrides and thumbnail preferences |
+
+Den reads packs in [den-core](../apps/crates/den-core/src/packs.rs). The
+shell consumes `den packs` through [Theme.qml](../shell/core/Theme.qml).
+When a new theme is selected, the desktop updates its palette and artwork.
+The pack's `effect` controls the wallpaper only. A theme with `"effect": "none"` still uses the shared frames and icons.
+
+The active palette maps `accent` to the primary line colour, `blue` to
+secondary light, `darker_background` to the deepest surface, `muted` to
+separators and `foreground` to text. Use semantic warning and success
+colours. Never assume the accent is cyan. Preview each gallery entry with
+its own colours, even when a different theme is active.
+
+## Frames and motion
+
+- Wrap new Quickshell surfaces in [Holo](../shell/parts/Holo.qml). If
+  a panel already uses `Backing`, tie [Reveal](../shell/parts/Reveal.qml)
+  to that frame. Both the contents and the border follow `travel`.
+  [ThemeTile](../shell/parts/ThemeTile.qml) draws the smaller frames on
+  picker cards and selection highlights. A tile inherits its parent's reveal.
+- Use the [Rust panel implementation](../apps/crates/fur-ui/src/holo.rs)
+  for Den controls. [DenFrame](../apps/fyzen-explorer/qml/components/DenFrame.qml)
+  and [DenReveal](../apps/fyzen-explorer/qml/components/DenReveal.qml)
+  handle the equivalent surfaces in Fyzen.
+- **Hologram off** uses the soft surfaces. **Motion off** keeps the selected
+  style and skips the transition. With **Glow** at zero, the outline and
+  text must still be legible. Icons have no independent animation clock.
+  Keep live readings and motion on the existing budget.
+
+## Icons
+
+Use [HoloIcon](../shell/parts/HoloIcon.qml) for image-based marks. The icon
+shader uses the texture's alpha for edge light and a soft halo, preserves
+colour cues, and reduces fine detail at small sizes. Keep the source art
+clean, with a transparent background and space around the silhouette.
+Check at bar size as well as in a large widget. A square PNG with a clear
+outline gives the most predictable result.
+
+```qml
+HoloIcon {
+    implicitSize: 32
+    source: Theme.logo
+    lit: hover.hovered ? 1 : 0
+    HoverHandler { id: hover }
+}
+```
+
+For a picker preview, set `source: Theme.logoFor(pack)`, `accent: pack.colors.accent` and `second: pack.colors.blue`. Without a custom logo,
+Mirai's emblem is the fallback. App icons keep their identity. Feed
+`Quickshell.iconPath(...)` to the same component and preserve the user's
+monochrome choice. Keep symbolic button glyphs on `Glyph` or the existing
+themed text renderer. Leave photos and notification attachments unfiltered.
+
+In Den, small emblems use the shared panel frame. Den and Lupus Guard
+light the larger orbit emblem in [scene.wgsl](../apps/crates/fur-ui/src/scene.wgsl).
+Fyzen's [Icone](../apps/fyzen-explorer/qml/views/Icone.qml) applies the
+shared Qt shader to themed icons. Original-colour mode, explicit file icon
+assignments and the icon chooser retain the source image.
+
+## Rebuild Qt effects
+
+The shell loads Qt shader bundles directly. Fyzen packages a matching copy
+so it can run independently. From the root, after editing a shader, run
+
+```sh
+for effect in holo icon; do
+    src="shell/shaders/$effect.frag"
+    /usr/lib/qt6/bin/qsb --glsl "100 es,120,150,300 es" -o "$src.qsb" "$src"
+    cp "$src" "$src.qsb" apps/fyzen-explorer/assets/shaders/
+done
+```
+
+Use the `qsb` from your Qt 6 installation. Keep the uniform names and types
+in both QML consumers aligned with the shader. The Rust scene uses WGSL
+and rebuilds with Cargo.
+
+## Verify a change
+
+Use a fresh directory per run. The nested tests use Hyprland, KWin,
+Quickshell, Bubblewrap, jq, grim and wtype. The style check also uses
+ImageMagick. They write screenshots and logs into the specified directory.
+
+```sh
+cargo build --locked --release --manifest-path apps/Cargo.toml
+cargo test --locked --manifest-path apps/Cargo.toml -p den-core -p fur-ui -p den
+tests/themes.sh build/themes-check
+tests/theme-style.sh build/style-check
+```
+
+- `themes.sh` covers keyboard navigation, the compact picker, per-theme
+  wallpaper recall and portable pack imports and exports.
+- `theme-style.sh` checks the shader copies, switches through the built-ins
+  and a personal theme, and compares the same rendered logo with Hologram
+  on and off. Inspect `imported.png`, `soft-picker.png` and `fine.png`.
+- For the dock and launcher run `bash tests/dock.sh build/dock-check`.
+  For Den transitions run `bash apps/den/tests/appearance.sh build/den-check`.
+- For Fyzen run `bash apps/den/tests/fyzen.sh build/fyzen-check` after
+  building the test pointer with `cargo build --locked --release --manifest-path tests/mouse/Cargo.toml --target-dir build/mouse`.
+  Run `bash apps/fyzen-explorer/tests/theme.sh apps/target/release/fyzen-explorer`
+  for palette updates in a running instance.
+
+Before shipping, look for clipped or missing emblems, unreadable icons,
+stale colour after switching themes, shader errors and binding loops.
+Check that the previous personal theme and picture remain selected after
+installing the update.

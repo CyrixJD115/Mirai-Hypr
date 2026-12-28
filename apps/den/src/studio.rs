@@ -191,7 +191,7 @@ fn swatch<'a>(s: &Studio, k: Skin, a: f32, key: &'static str, name: &'static str
 fn preview<'a>(den: &Den, s: &Studio, k: Skin, a: f32) -> El<'a, M> {
     let c = |key: &str| fade(s.color(key), a);
     let words = |parts: Vec<(&'static str, Color)>| row(parts.into_iter().map(|(w, c)| label(w, 11.0, c))).spacing(6);
-    let bar = container(row![emblem(&s.draft.logo, 18.0, a), label("Workspace 1", 10.0, c("accent")), space().width(Fill), label("10", 10.0, c("foreground")), label("42", 10.0, c("accent")), space().width(Fill), label("44°F", 10.0, c("blue"))].spacing(5).align_y(Center))
+    let bar = container(row![emblem(&s.draft.logo, 18.0, a, k), label("Workspace 1", 10.0, c("accent")), space().width(Fill), label("10", 10.0, c("foreground")), label("42", 10.0, c("accent")), space().width(Fill), label("44°F", 10.0, c("blue"))].spacing(5).align_y(Center))
         .padding([5, 14])
         .style({ let b = fade(c("background"), 0.94); move |_| container::Style { background: Some(b.into()), border: Border { radius: iced::border::top(18.0), ..Default::default() }, ..Default::default() } });
     let terminal = container(
@@ -231,7 +231,7 @@ pub fn view<'a>(den: &'a Den, s: &'a Studio) -> El<'a, M> {
     let (a0, k0) = den.arriving(0);
     let send = |m| M::Studio(m);
     let head = row![
-        mouse_area(container(row![emblem(&s.draft.logo, 34.0, a0), caps("Theme studio", k0.second)].spacing(12).align_y(Center)).width(Fill)).on_press(M::Drag),
+        mouse_area(container(row![emblem(&s.draft.logo, 34.0, a0, k0), caps("Theme studio", k0.second)].spacing(12).align_y(Center)).width(Fill)).on_press(M::Drag),
         press(k0, Tone::Quiet, "", "Cancel", Some(send(Message::Cancel))),
         press(k0, Tone::Main, icon::CHECK, "Save and apply", s.ready().then_some(send(Message::Save))),
     ].spacing(8).align_y(Center);

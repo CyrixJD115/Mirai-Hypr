@@ -66,8 +66,8 @@ LazyLoader {
             anchors { top: parent.top; left: parent.left; right: parent.right; margins: 24 }
             height: 92
             Ring { id: ring; width: 92; height: 92; segments: 24; thickness: 3; value: Math.min(24, root.query.length) / 24 }
-            Image { anchors.centerIn: ring; visible: !root.current?.icon; width: 52; height: 52; source: Theme.logo; sourceSize: Qt.size(104, 104); mipmap: true }
-            IconImage { anchors.centerIn: ring; visible: !!root.current?.icon; implicitSize: 48; source: root.current?.icon ? Quickshell.iconPath(root.current.icon, "application-x-executable") : "" }
+            HoloIcon { anchors.centerIn: ring; visible: !root.current?.icon; width: 52; height: 52; source: Theme.logo; sourceSize: Qt.size(104, 104); mipmap: true }
+            HoloIcon { anchors.centerIn: ring; visible: !!root.current?.icon; implicitSize: 48; source: root.current?.icon ? Quickshell.iconPath(root.current.icon, "application-x-executable") : "" }
             TextInput {
                 id: input
                 anchors { left: ring.right; leftMargin: 22; right: modes.left; rightMargin: 12; verticalCenter: ring.verticalCenter }
@@ -116,8 +116,8 @@ LazyLoader {
                     required property int index
                     readonly property bool chosen: index === root.index
                     width: ListView.view.width; height: 46
-                    Rectangle { anchors.fill: parent; radius: 14; color: Qt.alpha(Theme.neon, 0.09); visible: row.chosen }
-                    IconImage { id: small; anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter } implicitSize: 26; source: row.modelData.icon ? Quickshell.iconPath(row.modelData.icon, "application-x-executable") : "" }
+                    ThemeTile { anchors.fill: parent; radius: 14; selected: true; visible: row.chosen }
+                    HoloIcon { id: small; lit: row.chosen ? 1 : 0; anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter } implicitSize: 26; source: row.modelData.icon ? Quickshell.iconPath(row.modelData.icon, "application-x-executable") : "" }
                     Column {
                         anchors { left: small.right; right: parent.right; leftMargin: 14; rightMargin: 12; verticalCenter: parent.verticalCenter }
                         Label { width: parent.width; text: row.modelData.name; font.pixelSize: 13; color: row.chosen ? Theme.neon : Theme.fg }
@@ -139,10 +139,10 @@ LazyLoader {
                     required property int index
                     readonly property bool chosen: index === root.index
                     width: GridView.view.cellWidth; height: GridView.view.cellHeight
-                    Rectangle { anchors.fill: parent; anchors.margins: 4; radius: 18; color: Qt.alpha(Theme.neon, 0.09); border.width: 1; border.color: Qt.alpha(Theme.neon, 0.45); visible: cell.chosen }
+                    ThemeTile { anchors.fill: parent; anchors.margins: 4; radius: 18; selected: true; visible: cell.chosen }
                     Column {
                         anchors.centerIn: parent; spacing: 9; width: parent.width - 20
-                        IconImage { anchors.horizontalCenter: parent.horizontalCenter; implicitSize: 46; source: cell.modelData.icon ? Quickshell.iconPath(cell.modelData.icon, "application-x-executable") : ""; scale: cell.chosen ? 1.1 : 1; Behavior on scale { NumberAnimation { duration: Theme.fast } } }
+                        HoloIcon { anchors.horizontalCenter: parent.horizontalCenter; implicitSize: 46; lit: cell.chosen ? 1 : 0; source: cell.modelData.icon ? Quickshell.iconPath(cell.modelData.icon, "application-x-executable") : ""; scale: cell.chosen ? 1.1 : 1; Behavior on scale { NumberAnimation { duration: Theme.fast } } }
                         Label { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: cell.modelData.name; font.pixelSize: 11; track: 0; color: cell.chosen ? Theme.neon : Theme.fg }
                     }
                     MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onPositionChanged: root.index = cell.index; onClicked: root.pounce(cell.modelData) }

@@ -12,6 +12,8 @@ Item {
     readonly property string assigned: path ? (arquivos.iconOverrides[arquivos.iconKey(path, folder)] || "") : ""
     readonly property bool original: !!assigned || (folder ? arquivos.profile.folderStyle : arquivos.profile.fileStyle) === "native"
     readonly property real tint: original ? 0 : colorir
+    // Manual assignments, original-colour mode and artwork previews bypass the shader.
+    readonly property bool projected: Tema.hologram && Tema.efeitos && tint > 0 && img.status === Image.Ready
     readonly property string resolved: {
         if (assigned.startsWith("/")) return Native.iconFile(assigned) || fonte
         const url = assigned ? "image://icone/" + encodeURIComponent(assigned) + "?g=" + (folder ? "folder" : "text-x-generic") : fonte
@@ -33,10 +35,32 @@ Item {
     MultiEffect {
         anchors.fill: parent
         source: img
-        visible: Tema.efeitos && img.status === Image.Ready && i.tint > 0
+        visible: !i.projected && Tema.efeitos && img.status === Image.Ready && i.tint > 0
         colorization: i.tint
         colorizationColor: i.cor
         brightness: i.brilho
         opacity: i.nitidez
+    }
+    Loader {
+        anchors.fill: parent
+        anchors.margins: -4
+        active: i.visible && i.projected
+        opacity: i.nitidez
+        sourceComponent: ShaderEffect {
+            property var artwork: img
+            property vector2d size: Qt.vector2d(width, height)
+            property vector2d face: Qt.vector2d(Math.max(1, img.paintedWidth), Math.max(1, img.paintedHeight))
+            property color accent: Tema.destaque
+            property color second: Tema.secundaria
+            property color tint: i.cor
+            property real mono: i.tint
+            property real circle: 0
+            property real line: Tema.frame.line
+            property real glow: Tema.frame.glow * (Tema.subtle ? 0.6 : 1)
+            property real grid: Tema.frame.grid && !Tema.subtle ? 1 : 0
+            property real rim: Tema.frame.heavy ? 1.35 : 1
+            property real lit: Math.min(1, i.brilho * 3)
+            fragmentShader: "qrc:/assets/shaders/icon.frag.qsb"
+        }
     }
 }

@@ -16,5 +16,5 @@ Base {
         Label { anchors.horizontalCenter: parent.horizontalCenter; text: Clock.hour + ":" + Clock.minute; font.pixelSize: 58; font.weight: Font.ExtraLight; color: Theme.fg }
         Label { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(Clock.now, "ddd d MMM").toUpperCase(); track: 3; color: root.tone }
     }
-    Image { visible: root.opt("middle") === "fox"; anchors.centerIn: parent; width: 170; height: 170; source: Theme.logo; fillMode: Image.PreserveAspectFit; sourceSize: Qt.size(340, 340); mipmap: true }
+    HoloIcon { visible: root.opt("middle") === "fox"; anchors.centerIn: parent; width: 170; height: 170; source: Theme.logo; sourceSize: Qt.size(340, 340); mipmap: true }
 }

@@ -34,7 +34,9 @@ Item {
     ClippingRectangle {
         id: face
         width: 44; height: 44; radius: 14; color: Qt.alpha(Theme.steel, 0.35)
-        IconImage {
+        HoloIcon {
+            project: !root.note?.image
+            sourceSize: Qt.size(88, 88)
             anchors.fill: parent; anchors.margins: root.note?.image ? 0 : 8
             source: root.note?.image || Quickshell.iconPath(root.note?.appIcon || II.AppSearch.guessIcon(root.note?.appName ?? ""), "dialog-information")
         }

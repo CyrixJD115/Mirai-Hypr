@@ -7,6 +7,7 @@ struct Scene {
     orbit: vec4f,    // centre x, y, radius of the core, strength
     pointer: vec4f,  // x, y, charge of the ring 0..1, energy 0..1
     wipe: vec4f,     // x, y, radius, brightness of its edge
+    icon_light: vec4f, // line, glow, grid, rim width. Zero when Hologram is off.
     was: Look,
     now: Look,
 }
@@ -138,9 +139,21 @@ fn specks(p: vec2f, cell: f32, r: f32, t: f32) -> f32 {
         var f = (q - lean * core * 0.07 - vec2f(0.0, sin(t * 0.8) * core * 0.02)) / size;
         let r = lean.x * 0.07 + sin(t * 0.5) * 0.012;
         f = vec2f(f.x * cos(r) + f.y * sin(r), f.y * cos(r) - f.x * sin(r)) + 0.5;
-        let tex = textureSampleLevel(emblem, smooth_, f, max(0.0, log2(f32(textureDimensions(emblem).x) / (size * s.view.z))));
+        let lod = max(0.0, log2(f32(textureDimensions(emblem).x) / (size * s.view.z)));
+        let tex = textureSampleLevel(emblem, smooth_, f, lod);
         let inside = step(0.0, f.x) * step(f.x, 1.0) * step(0.0, f.y) * step(f.y, 1.0);
-        c = mix(c, tex.rgb / max(tex.a, 0.001), tex.a * inside * k);
+        var pigment = tex.rgb / max(tex.a, 0.001);
+        // Match HoloIcon.qml. Use the existing mip chain for the diffuse light.
+        if s.icon_light.x > 0.0 && inside > 0.0 {
+            let rim = textureSampleLevel(emblem, smooth_, f, lod + s.icon_light.w).a;
+            let halo = textureSampleLevel(emblem, smooth_, f, lod + 3.0).a;
+            let light = mix(second, accent, 1.0 - f.y);
+            let scan = 0.5 + 0.5 * cos(f.y * size * 2.0944);
+            pigment = mix(pigment, light, 0.13) * (1.0 - 0.12 * scan * s.icon_light.z);
+            pigment += mix(light, vec3f(1.0), 0.42) * max(0.0, tex.a - rim) * s.icon_light.x;
+            c += light * halo * (1.0 - tex.a) * k * 0.58 * s.icon_light.y;
+        }
+        c = mix(c, pigment, tex.a * inside * k);
     }
 
     // The edge of a theme change.

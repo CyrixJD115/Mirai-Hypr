@@ -138,7 +138,7 @@ Scope {
                     property real hot: 1
                     fragmentShader: Qt.resolvedUrl("../shaders/core.frag.qsb")
                 }
-                Image { source: Theme.logo; anchors.centerIn: parent; width: core.width * 0.17; height: width; fillMode: Image.PreserveAspectFit; mipmap: true; opacity: win.span(0.5, 1.3); scale: 0.7 + 0.3 * win.span(0.5, 1.3) }
+                HoloIcon { source: Theme.logo; sourceSize: Qt.size(256, 256); anchors.centerIn: parent; width: core.width * 0.17; height: width; mipmap: true; opacity: win.span(0.5, 1.3); scale: 0.7 + 0.3 * win.span(0.5, 1.3) }
                 Column { // the parts, as they come
                     visible: root.full && Settings.o.startupParts
                     x: parent.width / 2 + core.width / 2 + 50; anchors.verticalCenter: parent.verticalCenter; spacing: 9

@@ -1,5 +1,8 @@
 # The hologram desktop
 
+See [How Mirai themes render](THEMING.md) for the current rules for packs,
+icons, shared shaders and screenshots. This page records the design history.
+
 The owner's vision of 2026-12-25, from four videos (three are in `~/Videos/furarchy`: a HUD panel, the Jarvis
 boot animation, UI sounds; the fourth is the Metroid Prime Trilogy opening). **Every visual shows live data
 of this computer; nothing only pretends.** Everything can be customised.

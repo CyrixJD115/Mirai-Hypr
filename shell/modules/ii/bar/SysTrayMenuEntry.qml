@@ -4,6 +4,7 @@ import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.common.functions
 import QtQuick
+import qs.parts as Mirai
 import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
@@ -98,7 +99,7 @@ RippleButton {
             Loader {
                 anchors.centerIn: parent
                 active: root.menuEntry.icon.length > 0
-                sourceComponent: IconImage {
+                sourceComponent: Mirai.HoloIcon {
                     asynchronous: true
                     source: root.menuEntry.icon
                     implicitSize: 20

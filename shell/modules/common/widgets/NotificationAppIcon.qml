@@ -2,6 +2,7 @@ import qs.modules.common
 import qs.modules.common.functions
 import Qt5Compat.GraphicalEffects
 import QtQuick
+import qs.parts as Mirai
 import Quickshell
 import Quickshell.Widgets
 import Quickshell.Services.Notifications
@@ -64,7 +65,7 @@ Item { // App icon
         id: appIconLoader
         active: root.image == "" && root.appIcon != ""
         anchors.centerIn: parent
-        sourceComponent: IconImage {
+        sourceComponent: Mirai.HoloIcon {
             id: appIconImage
             implicitSize: root.appIconSize
             asynchronous: true
@@ -103,7 +104,7 @@ Item { // App icon
                 active: root.appIcon != ""
                 anchors.bottom: parent.bottom
                 anchors.right: parent.right
-                sourceComponent: IconImage {
+                sourceComponent: Mirai.HoloIcon {
                     implicitSize: root.smallAppIconSize
                     asynchronous: true
                     source: Quickshell.iconPath(root.appIcon, "image-missing")

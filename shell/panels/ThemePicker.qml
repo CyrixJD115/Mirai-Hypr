@@ -43,11 +43,11 @@ LazyLoader {
             Item {
                 id: header
                 width: parent.width; height: root.compact ? 32 : 46
-                Image {
+                HoloIcon {
                     id: badge
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.height; height: width; source: Theme.logo
-                    sourceSize: Qt.size(100, 100); fillMode: Image.PreserveAspectFit
+                    sourceSize: Qt.size(100, 100); lit: 1
                 }
                 Label {
                     id: title
@@ -99,11 +99,11 @@ LazyLoader {
                     Accessible.role: Accessible.RadioButton
                     Accessible.checked: active
                     Accessible.onPressAction: Theme.use(modelData.name)
-                    Rectangle {
+                    ThemeTile {
                         anchors { fill: parent; margins: 5 }
-                        radius: 13; color: card.modelData.colors.background
-                        border.width: card.active || card.hot ? 2 : 1
-                        border.color: card.active ? card.modelData.colors.accent : card.hot ? Theme.fg : Qt.alpha(Theme.steel, 0.7)
+                        radius: 13; ink: card.modelData.colors.background
+                        accent: card.modelData.colors.accent
+                        selected: card.active; highlighted: card.hot
                         Image {
                             id: cover
                             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 7 }
@@ -129,12 +129,14 @@ LazyLoader {
                             color: card.modelData.colors.accent
                             Label { anchors.centerIn: parent; text: "✓"; font.pixelSize: 14; font.bold: true; color: card.modelData.colors.darker_background }
                         }
-                        Image {
+                        HoloIcon {
                             id: crest
                             anchors { left: parent.left; leftMargin: 13; bottom: parent.bottom; bottomMargin: root.compact ? 10 : 13 }
                             width: root.compact ? 26 : 34; height: width; sourceSize: Qt.size(80, 80)
-                            fillMode: Image.PreserveAspectFit; asynchronous: true
-                            source: card.modelData.logo ? Theme.fileUrl(card.modelData.logo) : Qt.resolvedUrl("../assets/mirai-mark.svg")
+                            asynchronous: true
+                            source: Theme.logoFor(card.modelData)
+                            accent: card.modelData.colors.accent; second: card.modelData.colors.blue
+                            lit: card.active || card.hot ? 1 : 0
                         }
                         Label {
                             anchors { left: crest.right; right: dots.left; bottom: parent.bottom; leftMargin: 10; rightMargin: 6; bottomMargin: root.compact ? 22 : 31 }
@@ -198,16 +200,14 @@ LazyLoader {
                 Keys.onEnterPressed: select()
                 Keys.onSpacePressed: select()
                 Label { anchors.centerIn: parent; visible: !strip.count; text: "Choose a picture in Den → Wallpapers" }
-                delegate: Rectangle {
+                delegate: ThemeTile {
                     id: shot
                     required property string modelData
                     required property int index
                     readonly property bool active: modelData === Theme.wallpaper
                     readonly property bool hot: over.hovered || (strip.activeFocus && ListView.isCurrentItem)
                     height: strip.height - 8; width: Math.round(height * 16 / 9)
-                    radius: 9; color: Theme.ink
-                    border.width: active || hot ? 2 : 1
-                    border.color: active ? Theme.neon : hot ? Theme.fg : Qt.alpha(Theme.steel, 0.7)
+                    radius: 9; selected: active; highlighted: hot
                     Accessible.name: root.pictureName(modelData)
                     Accessible.role: Accessible.RadioButton
                     Accessible.checked: active

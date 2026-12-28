@@ -8,10 +8,10 @@ Base {
     id: root
     implicitWidth: opt("size"); implicitHeight: opt("size")
     Ring { visible: root.opt("ring"); anchors.fill: parent; segments: 48; thickness: Math.max(2, root.width / 60); value: Sys.cpu; tone: root.tone }
-    Image {
+    HoloIcon {
         id: mark
         anchors.centerIn: parent; width: root.width * 0.8; height: width
-        source: Theme.logo; fillMode: Image.PreserveAspectFit; sourceSize: Qt.size(width * 1.5, width * 1.5); mipmap: true
+        source: Theme.logo; sourceSize: Qt.size(width * 1.5, width * 1.5); mipmap: true
         Pulse { behind: root.still; onBeat: dt => mark.rotation = (mark.rotation + dt * (5 + Sys.cpu * 80)) % 360 }
     }
 }

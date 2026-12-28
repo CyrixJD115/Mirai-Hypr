@@ -98,7 +98,7 @@ pub fn run(base: RgbaImage) -> iced::Result {
 
 impl App {
     fn new(base: Arc<RgbaImage>, font: Option<Arc<FontVec>>) -> Self {
-        fur_ui::holo::choose(den_core::theme::hologram()); { let (h, l) = den_core::theme::frames(); fur_ui::holo::frame(h, l) }
+        fur_ui::holo::follow_desktop();
         let p = den_core::theme::palette();
         let skin = Skin::from(&p);
         let (w, h) = base.dimensions();

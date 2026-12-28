@@ -9,7 +9,7 @@ import qs.services as II
 import qs.modules.common
 
 // The dock, on any side, as a floating strip, a full-width panel, bare icons,
-// or an orbit that opens around the fox.
+// or an orbit that opens around the theme emblem.
 Variants {
     model: Config.options.dock.screens === "main" ? [Quickshell.screens[0]] : Quickshell.screens
 
@@ -149,9 +149,9 @@ Variants {
                     x: -36 + (root.side === "left" ? away : root.side === "right" ? -away : 0)
                     y: -36 - (root.side === "bottom" ? away : 0)
                     Rectangle { anchors.fill: parent; radius: 36; color: Theme.ink; border { width: 1; color: Qt.alpha(Theme.neon, 0.6) } }
-                    Image {
+                    HoloIcon {
                         anchors.fill: parent; anchors.margins: 9
-                        source: Theme.logo; sourceSize: Qt.size(108, 108); smooth: true
+                        source: Theme.logo; sourceSize: Qt.size(108, 108); lit: ring.open ? 1 : 0
                         rotation: 40 * turning.t % 360
                         Pulse { id: turning; wanted: ring.open }
                     }

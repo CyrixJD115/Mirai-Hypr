@@ -50,6 +50,7 @@ struct Uniforms {
     orbit: [f32; 4],
     pointer: [f32; 4],
     wipe: [f32; 4],
+    icon_light: [f32; 4],
     old: Look,
     new: Look,
 }
@@ -90,6 +91,7 @@ impl<M> shader::Program<M> for Scene {
             orbit: [self.orbit.x, self.orbit.y, self.core, self.strength],
             pointer: [at.x, at.y, self.charge, self.energy],
             wipe: [self.wipe.0.x, self.wipe.0.y, self.wipe.1, self.edge],
+            icon_light: crate::holo::icon_light(),
             old: (&self.old).into(),
             new: (&self.new).into(),
         };

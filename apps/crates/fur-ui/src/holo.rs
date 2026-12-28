@@ -61,6 +61,21 @@ pub fn effects(reveal: Reveal, glow: f32, grid: bool) {
     GLOW.set(glow.clamp(0.0, 2.0));
 }
 
+/// Apps without Den's settings editor read the same controls in one pass.
+pub fn follow_desktop() {
+    let h = den_core::theme::hologram_style();
+    choose(h.on);
+    frame(h.heavy, h.line);
+    effects(h.reveal.as_str().into(), h.glow, h.grid);
+}
+
+/// Emblem lighting travels with the scene, independent of the wallpaper.
+pub(crate) fn icon_light() -> [f32; 4] {
+    if !on() { return [0.0; 4] }
+    let line = f32::from_bits(LINE.load(Relaxed)).clamp(0.2, 2.0);
+    [line, GLOW.get(), f32::from(GRID.get()), if HEAVY.load(Relaxed) { 1.35 } else { 1.0 }]
+}
+
 /// Whether the hologram look is chosen; else panels are round and soft.
 pub fn on() -> bool {
     ON.load(Relaxed)
