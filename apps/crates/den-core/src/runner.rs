@@ -122,8 +122,8 @@ pub fn trust_named(word: &str) -> Result<Mode, String> {
     serde_json::from_value(word.into()).map_err(|_| format!("'{word}' is no way to trust; there are: trust, safe, ask"))
 }
 
-/// ZCode ships its command line inside its AppImage. Take out that one file,
-/// again after each update.
+/// ZCode ships its command line inside its AppImage. Take that out, and
+/// the list of providers, which it looks for beside itself. Again after an update.
 fn zcode() -> Result<Vec<String>, String> {
     if let Some(p) = on_path("zcode") {
         return Ok(vec![p.display().to_string()]);
@@ -135,7 +135,8 @@ fn zcode() -> Result<Vec<String>, String> {
     let stamp = format!("{}-{}", meta.len(), meta.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs()));
     let cache = std::env::var_os("XDG_CACHE_HOME").filter(|v| !v.is_empty()).map_or_else(|| home.join(".cache"), PathBuf::from).join("den/zcode");
     let file = cache.join(&stamp).join("resources/glm/zcode.cjs");
-    if !file.is_file() {
+    let providers = file.with_file_name("provider").join("zcode-builtin.json");
+    if !file.is_file() || !providers.is_file() {
         let offset = Command::new(&app).arg("--appimage-offset").output().map_err(|e| format!("zcode.AppImage: {e}"))?;
         let offset = String::from_utf8_lossy(&offset.stdout).trim().to_owned();
         if offset.is_empty() || !offset.bytes().all(|b| b.is_ascii_digit()) {
@@ -143,9 +144,13 @@ fn zcode() -> Result<Vec<String>, String> {
         }
         let _ = std::fs::remove_dir_all(&cache); // of an older version
         std::fs::create_dir_all(&cache).map_err(|e| e.to_string())?;
-        let out = Command::new("unsquashfs").args(["-q", "-n", "-o", &offset, "-d"]).arg(cache.join(&stamp)).arg(&app).arg("resources/glm/zcode.cjs").output().map_err(|e| format!("unsquashfs: {e} (install squashfs-tools)"))?;
+        let out = Command::new("unsquashfs").args(["-q", "-n", "-o", &offset, "-d"]).arg(cache.join(&stamp)).arg(&app).args(["resources/glm/zcode.cjs", "resources/config/provider/zcode-builtin.json"]).output().map_err(|e| format!("unsquashfs: {e} (install squashfs-tools)"))?;
         if !file.is_file() {
             return Err(format!("ZCode's command line is not where it was: {}", String::from_utf8_lossy(&out.stderr).trim()));
+        }
+        // Older ones do without.
+        if let (Some(to), from) = (providers.parent(), cache.join(&stamp).join("resources/config/provider/zcode-builtin.json")) && from.is_file() {
+            std::fs::create_dir_all(to).and_then(|()| std::fs::copy(from, &providers)).map_err(|e| e.to_string())?;
         }
     }
     Ok(vec![node.display().to_string(), file.display().to_string()])
@@ -438,7 +443,16 @@ fn outside(how: &How, by: &str, task: &str, session: Option<&str>, dir: Option<&
     }
     let errors = errors.and_then(|e| e.join().ok()).unwrap_or_default();
     let why = if heard.end == Some(false) && !heard.words.is_empty() { heard.words.clone() } else { errors.lines().last().unwrap_or("it ended early").into() };
-    Err(format!("{name}: {}", clip(&why, 600)))
+    Err(format!("{name}: {}", clip(&plainer(how.engine, &why), 600)))
+}
+
+/// What to do about it, where the agent's own words do not say.
+fn plainer(engine: Engine, why: &str) -> String {
+    if engine == Engine::Zcode && why.contains("Select a model before") {
+        let by = zcode().map_or_else(|_| "zcode".into(), |w| w.join(" "));
+        return format!("no default model is chosen. Sign in once in a terminal: {by} login");
+    }
+    why.to_owned()
 }
 
 // ---- local models ----

@@ -14,6 +14,9 @@ This adds `den mcp` to the agent's own MCP servers. It has the tools from its
 next start. Other MCP clients can run the command `den mcp` themselves. Local
 models need no connection: Den gives them the tools for each task.
 
+ZCode's command line has its own default model, apart from the one in its window.
+Until one is chosen, a task for ZCode ends with the command that signs it in.
+
 [skills/mirai](../skills/mirai/SKILL.md) tells an agent how this desktop works, also
 without the tools. Link it to where the agent looks for skills:
 

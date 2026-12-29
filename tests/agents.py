@@ -21,6 +21,7 @@ with open(os.environ["SEEN"], "a") as f:
 def say(v): print(json.dumps(v), flush=True)
 if "hang" in task:
     say({"type": "system", "session_id": "s1"}); time.sleep(300)
+if name == "zcode" and "no model" in args[-1]: print("Error: Select a model before sending a message (traceId: 1)", file=sys.stderr); sys.exit(1)
 if "fail" in task: print("no account", file=sys.stderr); sys.exit(1)
 if name == "claude":
     say({"type": "system", "subtype": "init", "session_id": "s1"})
@@ -72,6 +73,7 @@ with tempfile.TemporaryDirectory(prefix="den-agents-") as tmp:
     r = den("agent", "run", "--json", "x"); told = [json.loads(l) for l in r.stdout.splitlines()]
     expect("tells each step", [t["is"] for t in told], ["start", "tool", "end"]); expect("names the tool", told[1]["name"], "list_themes")
     r = den("agent", "run", "fail"); expect("says why it failed", (r.returncode, "no account" in r.stderr), (1, True))
+    r = den("agent", "run", "--with", "zcode", "no model"); expect("says how to give ZCode a model", (r.returncode, r.stderr.strip().endswith("zcode login")), (1, True))
     expect("does not take a wrong word for trust", den("agent", "run", "--trust", "everything", "x").returncode, 1)
     expect("does not take an option for a chat", den("agent", "run", "--resume", "--x", "x").returncode, 1)
 
