@@ -243,6 +243,13 @@ Singleton {
                 property bool showMedia: true
                 property bool showBattery: true
                 property bool showTray: true
+                property bool showWorkspaces: true
+                property bool showClock: true
+                property bool showButtons: true
+                property bool showAddons: true
+                property list<string> layout: ["codex", "claude", "zcode", "title", "space", "buttons", "|", "resources", "media", "workspaces", "clock", "battery", "|", "weather", "addons", "space2", "tray"] // BarLayout.qml
+                property bool swapSides: false // the sidebars and their buttons
+                property int thickness: 40
                 property JsonObject autoHide: JsonObject {
                     property bool enable: false
                     property int hoverRegionWidth: 2

@@ -1,12 +1,9 @@
-import qs.modules.ii.bar.weather
 import qs.core
 import qs.parts as Parts
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Services.UPower
 import qs
-import qs.addons
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
@@ -22,14 +19,44 @@ Item { // Bar content region
     readonly property bool hasIsland: Config.options.island.enable && Config.options.island.replaceBarMiddle
         && (Config.options.island.screens === "all" || screen === Quickshell.screens[0])
     property real useShortenedForm: (Appearance.sizes.barHellaShortenScreenWidthThreshold >= screen?.width) ? 2 : (Appearance.sizes.barShortenScreenWidthThreshold >= screen?.width) ? 1 : 0
-    readonly property int centerSideModuleWidth: (useShortenedForm == 2) ? Appearance.sizes.barCenterSideModuleWidthHellaShortened : (useShortenedForm == 1) ? Appearance.sizes.barCenterSideModuleWidthShortened : Appearance.sizes.barCenterSideModuleWidth
 
-    component VerticalBarSeparator: Rectangle {
-        Layout.topMargin: Appearance.sizes.baseBarHeight / 3
-        Layout.bottomMargin: Appearance.sizes.baseBarHeight / 3
-        Layout.fillHeight: true
-        implicitWidth: 1
-        color: Appearance.colors.colOutlineVariant
+    readonly property var middle: BarLayout.zones[1]
+    readonly property int pivot: middle.indexOf("workspaces")
+    // Without workspaces there is nothing to go around, unless the island is there.
+    readonly property int cut: pivot >= 0 ? pivot : hasIsland ? Math.ceil(middle.length / 2) : -1
+
+    Component.onCompleted: BarLayout.content = root
+    // For the parts, while they are dragged.
+    function shown() {
+        const out = [];
+        for (const [row, zone] of [[startParts, 0], [beforeParts, 1], [centreParts, 1], [afterParts, 1], [endParts, 2]])
+            for (let i = 0; i < row.count; i++) {
+                const part = row.itemAt(i);
+                if (!part?.visible) continue;
+                const at = part.mapToItem(root, 0, 0).x;
+                out.push({ name: part.name, zone: zone, start: at, end: at + part.width });
+            }
+        return out;
+    }
+    function dragTo(point) {
+        const half = Math.max(90, middleSection.width / 2);
+        BarLayout.drop = BarLayout.place(shown(), point.x, width / 2 - half, width / 2 + half);
+    }
+    function toggleSide(start) {
+        if (start !== BarLayout.swapped) GlobalStates.sidebarLeftOpen = !GlobalStates.sidebarLeftOpen;
+        else GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen;
+    }
+    function pressed(button, start) {
+        if (button === Qt.RightButton) BarLayout.editing = !BarLayout.editing;
+        else if (!BarLayout.editing) toggleSide(start);
+    }
+
+    component Part: BarPart {
+        required property string modelData
+        name: modelData
+        bar: root
+        shortened: root.useShortenedForm
+        island: root.hasIsland
     }
 
     // Background shadow
@@ -61,337 +88,131 @@ Item { // Bar content region
         Behavior on strength { NumberAnimation { duration: Theme.slow } }
     }
 
+    component SideButton: Loader {
+        id: side
+        property bool start: true
+        property bool lit: false
+        Layout.alignment: Qt.AlignVCenter
+        Layout.leftMargin: start ? Appearance.rounding.screenRounding : 0
+        Layout.rightMargin: start ? 0 : Appearance.rounding.screenRounding
+        sourceComponent: start !== BarLayout.swapped ? leftButton : rightButton
+        Component { id: leftButton; LeftSidebarButton { colBackground: side.lit ? Appearance.colors.colLayer1Hover : ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1) } }
+        Component { id: rightButton; RightSidebarButton { colBackground: side.lit ? Appearance.colors.colLayer1Hover : ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1) } }
+    }
+    component Filler: Item { property int zone; visible: !BarLayout.zones[zone].some(n => BarLayout.kind(n) === "space"); Layout.fillWidth: true }
+
     FocusedScrollMouseArea { // Left side | scroll to change brightness
-        id: barLeftSideMouseArea
-
-        anchors {
-            top: parent.top
-            bottom: parent.bottom
-            left: parent.left
-            right: middleSection.left
-        }
-        implicitWidth: leftSectionRowLayout.implicitWidth
-        implicitHeight: Appearance.sizes.baseBarHeight
-
+        id: startArea
+        anchors { top: parent.top; bottom: parent.bottom; left: parent.left; right: middleSection.left }
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
         onScrollDown: Brightness.decreaseBrightness()
         onScrollUp: Brightness.increaseBrightness()
         onMovedAway: GlobalStates.osdBrightnessOpen = false
-        onPressed: event => {
-            if (event.button === Qt.LeftButton)
-                GlobalStates.sidebarLeftOpen = !GlobalStates.sidebarLeftOpen;
-        }
+        onPressed: event => root.pressed(event.button, true)
 
-        // Visual content
         ScrollHint {
-            reveal: barLeftSideMouseArea.hovered
+            reveal: startArea.hovered
             icon: Hyprsunset.gamma === 100 ? "light_mode" : "wb_twilight"
             tooltipText: Translation.tr("Scroll to change brightness")
             side: "left"
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
         }
-
         RowLayout {
-            id: leftSectionRowLayout
-            anchors.fill: parent
-            spacing: 0
-
-            LeftSidebarButton { // Left sidebar button
-                id: leftSidebarButton
-                Layout.alignment: Qt.AlignVCenter
-                Layout.leftMargin: Appearance.rounding.screenRounding
-                colBackground: barLeftSideMouseArea.hovered ? Appearance.colors.colLayer1Hover : ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1)
-            }
-
-            Loader {
-                active: Config.options.bar.showCodex && Config.options.policies.ai !== 0
-                visible: active
-                Layout.leftMargin: 8
-                Layout.alignment: Qt.AlignVCenter
-                sourceComponent: CodexMeter {}
-            }
-            Loader {
-                active: Config.options.bar.showClaude && Config.options.policies.ai !== 0
-                visible: active
-                Layout.leftMargin: 8
-                Layout.alignment: Qt.AlignVCenter
-                sourceComponent: CodexMeter { provider: ClaudeUsage }
-            }
-            Loader {
-                active: Config.options.bar.showZCode && Config.options.policies.ai !== 0
-                visible: active
-                Layout.leftMargin: 8
-                Layout.alignment: Qt.AlignVCenter
-                sourceComponent: CodexMeter { provider: ZcodeUsage }
-            }
-
-            ActiveWindow {
-                Layout.leftMargin: 10 + (leftSidebarButton.visible ? 0 : Appearance.rounding.screenRounding)
-                Layout.rightMargin: Appearance.rounding.screenRounding
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                visible: Config.options.bar.showTitle && root.useShortenedForm === 0
-            }
-            Item { visible: !Config.options.bar.showTitle || root.useShortenedForm !== 0; Layout.fillWidth: true }
-
-            UtilButtons { // they had no room beside the clock
-                visible: Config.options.bar.verbose && root.useShortenedForm === 0
-                Layout.alignment: Qt.AlignVCenter
-                Layout.rightMargin: 24
-            }
+            anchors { fill: parent; rightMargin: 14 }
+            spacing: 10
+            SideButton { start: true; lit: startArea.hovered }
+            Repeater { id: startParts; model: ScriptModel { values: BarLayout.zones[0] } Part { zone: 0 } }
+            Filler { zone: 0 }
         }
     }
 
-    Item { // Middle section: the workspaces in the very middle, as much room on either side
+    Item { // Middle: the workspaces or the island in the very middle, as much room on either side
         id: middleSection
         readonly property int gap: Config.options.bar.gap
-        readonly property int side: root.hasIsland ? root.besideIsland : Math.max(leftCenterGroup.wants, rightCenterGroup.wants)
-        anchors {
-            top: parent.top
-            bottom: parent.bottom
-            horizontalCenter: parent.horizontalCenter
-        }
-        width: middle.width + ((leftCenterGroup.visible || rightCenterGroup.visible) ? (side + gap) * 2 : 0)
+        readonly property real side: Math.max(root.hasIsland ? root.besideIsland : 0, beforeGroup.wants, afterGroup.wants)
+        anchors { top: parent.top; bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
+        width: centre.width + (side > 0 ? (side + gap) * 2 : 0)
 
-        BarGroup {
-            id: leftCenterGroup
-            readonly property real wants: visible ? parts.implicitWidth + padding * 2 : 0
-            visible: (!root.hasIsland || root.useShortenedForm === 0) && (Config.options.bar.showResources || media.visible)
-            anchors { verticalCenter: parent.verticalCenter; right: middle.left; rightMargin: middleSection.gap }
-            width: Math.min(wants, middleSection.side)
-            padding: 12
-
-            RowLayout {
-                id: parts
-                Layout.alignment: Qt.AlignVCenter
-                spacing: 14
-                Resources {
-                    visible: Config.options.bar.showResources
-                    alwaysShowAllResources: root.useShortenedForm === 2
-                }
-                Media {
-                    id: media
-                    // The island has the song already.
-                    visible: Config.options.bar.showMedia && root.useShortenedForm < 2 && !(Config.options.island.enable && Config.options.island.media)
-                    Layout.preferredWidth: 200
-                }
-            }
-        }
-
-        Item {
-            id: middle
-            anchors.centerIn: parent
-            // Room for the island, which is a window of its own; or the workspaces.
-            width: root.hasIsland ? 560 : middleCenterGroup.implicitWidth || 0
-            height: parent.height
+        component Group: MouseArea {
+            id: group
+            property alias parts: row.children
+            property bool start: true
+            readonly property real wants: row.implicitWidth > 0 ? row.implicitWidth + pill.padding * 2 : 0
+            width: wants
+            height: Appearance.sizes.baseBarHeight
+            anchors.verticalCenter: parent.verticalCenter
+            enabled: wants > 0
+            opacity: wants > 0 ? 1 : 0
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onPressed: event => root.pressed(event.button, start)
             BarGroup {
-                id: middleCenterGroup
-                visible: !root.hasIsland
-                anchors.centerIn: parent
-
-                Workspaces {
-                    id: workspacesWidget
-                    vertical: false
-                    Layout.fillHeight: true
-                    MouseArea {
-                        // Right-click to toggle overview
-                        anchors.fill: parent
-                        acceptedButtons: Qt.RightButton
-                        onPressed: event => {
-                            if (event.button === Qt.RightButton) GlobalStates.overviewOpen = !GlobalStates.overviewOpen;
-                        }
-                    }
-                }
-            }
-        }
-
-        MouseArea {
-            id: rightCenterGroup
-            readonly property real wants: visible ? about.implicitWidth + rightCenterGroupContent.padding * 2 : 0
-            visible: !root.hasIsland
-            anchors { verticalCenter: parent.verticalCenter; left: middle.right; leftMargin: middleSection.gap }
-            width: Math.min(wants, middleSection.side)
-            implicitHeight: rightCenterGroupContent.implicitHeight
-
-            onPressed: {
-                GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen;
-            }
-
-            BarGroup {
-                id: rightCenterGroupContent
+                id: pill
                 anchors.fill: parent
                 padding: 12
+                RowLayout { id: row; Layout.alignment: Qt.AlignVCenter; spacing: 14 }
+            }
+        }
+        Group {
+            id: beforeGroup
+            anchors { right: centre.left; rightMargin: middleSection.gap }
+            parts: Repeater { id: beforeParts; model: ScriptModel { values: root.cut < 0 ? [] : root.middle.slice(0, root.cut) } Part { zone: 1 } }
+        }
+        Item {
+            id: centre
+            anchors.centerIn: parent
+            // Room for the island, which is a window of its own; or the workspaces.
+            width: root.hasIsland ? 560 : centreGroup.implicitWidth
+            height: parent.height
+            BarGroup {
+                id: centreGroup
+                anchors.centerIn: parent
+                padding: root.pivot >= 0 ? 5 : 12
+                opacity: centreRow.implicitWidth > 0 ? 1 : 0
                 RowLayout {
-                    id: about
+                    id: centreRow
                     spacing: 14
-                    ClockWidget {
-                        showDate: (Config.options.bar.verbose && root.useShortenedForm < 2)
-                        Layout.alignment: Qt.AlignVCenter
-                    }
-                    BatteryIndicator {
-                        visible: Config.options.bar.showBattery && root.useShortenedForm < 2 && Battery.available
-                        Layout.alignment: Qt.AlignVCenter
-                    }
+                    Repeater { id: centreParts; model: ScriptModel { values: root.pivot >= 0 ? ["workspaces"] : root.hasIsland ? [] : root.middle } Part { zone: 1 } }
                 }
             }
+        }
+        Group {
+            id: afterGroup
+            start: false
+            anchors { left: centre.right; leftMargin: middleSection.gap }
+            parts: Repeater { id: afterParts; model: ScriptModel { values: root.cut < 0 ? [] : root.middle.slice(root.pivot >= 0 ? root.cut + 1 : root.cut) } Part { zone: 1 } }
         }
     }
 
     FocusedScrollMouseArea { // Right side | scroll to change volume
-        id: barRightSideMouseArea
+        id: endArea
+        anchors { top: parent.top; bottom: parent.bottom; left: middleSection.right; right: parent.right }
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onScrollDown: Audio.decrementVolume()
+        onScrollUp: Audio.incrementVolume()
+        onMovedAway: GlobalStates.osdVolumeOpen = false
+        onPressed: event => root.pressed(event.button, false)
 
-        anchors {
-            top: parent.top
-            bottom: parent.bottom
-            left: middleSection.right
-            right: parent.right
-        }
-        implicitWidth: rightSectionRowLayout.implicitWidth
-        implicitHeight: Appearance.sizes.baseBarHeight
-
-        onScrollDown: Audio.decrementVolume();
-        onScrollUp: Audio.incrementVolume();
-        onMovedAway: GlobalStates.osdVolumeOpen = false;
-        onPressed: event => {
-            if (event.button === Qt.LeftButton) {
-                GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen;
-            }
-        }
-
-        // Visual content
         ScrollHint {
-            reveal: barRightSideMouseArea.hovered
+            reveal: endArea.hovered
             icon: "volume_up"
             tooltipText: Translation.tr("Scroll to change volume")
             side: "right"
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
         }
-
         RowLayout {
-            id: rightSectionRowLayout
-            anchors.fill: parent
-            spacing: 5
-            layoutDirection: Qt.RightToLeft
-
-            RippleButton { // Right sidebar button
-                id: rightSidebarButton
-
-                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                Layout.rightMargin: Appearance.rounding.screenRounding
-                Layout.fillWidth: false
-
-                implicitWidth: indicatorsRowLayout.implicitWidth + 10 * 2
-                implicitHeight: indicatorsRowLayout.implicitHeight + 5 * 2
-
-                buttonRadius: Appearance.rounding.full
-                colBackground: barRightSideMouseArea.hovered ? Appearance.colors.colLayer1Hover : ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1)
-                colBackgroundHover: Appearance.colors.colLayer1Hover
-                colRipple: Appearance.colors.colLayer1Active
-                colBackgroundToggled: Appearance.colors.colSecondaryContainer
-                colBackgroundToggledHover: Appearance.colors.colSecondaryContainerHover
-                colRippleToggled: Appearance.colors.colSecondaryContainerActive
-                toggled: GlobalStates.sidebarRightOpen
-                property color colText: toggled ? Appearance.m3colors.m3onSecondaryContainer : Appearance.colors.colOnLayer0
-
-                Behavior on colText {
-                    animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
-                }
-
-                onPressed: {
-                    GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen;
-                }
-
-                RowLayout {
-                    id: indicatorsRowLayout
-                    anchors.centerIn: parent
-                    property real realSpacing: 15
-                    spacing: 0
-
-                    Revealer {
-                        reveal: Audio.sink?.audio?.muted ?? false
-                        Layout.fillHeight: true
-                        Layout.rightMargin: reveal ? indicatorsRowLayout.realSpacing : 0
-                        Behavior on Layout.rightMargin {
-                            animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
-                        }
-                        MaterialSymbol {
-                            text: "volume_off"
-                            iconSize: Appearance.font.pixelSize.larger
-                            color: rightSidebarButton.colText
-                        }
-                    }
-                    Revealer {
-                        reveal: Audio.source?.audio?.muted ?? false
-                        Layout.fillHeight: true
-                        Layout.rightMargin: reveal ? indicatorsRowLayout.realSpacing : 0
-                        Behavior on Layout.rightMargin {
-                            animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
-                        }
-                        MaterialSymbol {
-                            text: "mic_off"
-                            iconSize: Appearance.font.pixelSize.larger
-                            color: rightSidebarButton.colText
-                        }
-                    }
-                    HyprlandXkbIndicator {
-                        Layout.alignment: Qt.AlignVCenter
-                        Layout.rightMargin: indicatorsRowLayout.realSpacing
-                        color: rightSidebarButton.colText
-                    }
-                    Revealer {
-                        reveal: Notifications.silent || Notifications.unread > 0
-                        Layout.fillHeight: true
-                        Layout.rightMargin: reveal ? indicatorsRowLayout.realSpacing : 0
-                        implicitHeight: reveal ? notificationUnreadCount.implicitHeight : 0
-                        implicitWidth: reveal ? notificationUnreadCount.implicitWidth : 0
-                        Behavior on Layout.rightMargin {
-                            animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
-                        }
-                        NotificationUnreadCount {
-                            id: notificationUnreadCount
-                        }
-                    }
-                    MaterialSymbol {
-                        text: Network.materialSymbol
-                        iconSize: Appearance.font.pixelSize.larger
-                        color: rightSidebarButton.colText
-                    }
-                    MaterialSymbol {
-                        Layout.leftMargin: indicatorsRowLayout.realSpacing
-                        visible: BluetoothStatus.available
-                        text: BluetoothStatus.connected ? "bluetooth_connected" : BluetoothStatus.enabled ? "bluetooth" : "bluetooth_disabled"
-                        iconSize: Appearance.font.pixelSize.larger
-                        color: rightSidebarButton.colText
-                    }
-                }
-            }
-
-            SysTray {
-                visible: Config.options.bar.showTray && root.useShortenedForm === 0
-                Layout.leftMargin: 10
-                Layout.fillWidth: false
-                Layout.fillHeight: true
-                invertSide: Config?.options.bar.bottom
-            }
-
-            Item {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-            }
-
-            InBar { Layout.leftMargin: 14; Layout.rightMargin: 14; screen: root.screen }
-
-            // Weather
-            Loader {
-                Layout.leftMargin: 4
-                active: Config.options.bar.weather.enable
-
-                sourceComponent: BarGroup {
-                    padding: 12
-                    WeatherBar {}
-                }
-            }
+            anchors { fill: parent; leftMargin: 14 }
+            spacing: 10
+            Filler { zone: 2 }
+            Repeater { id: endParts; model: ScriptModel { values: BarLayout.zones[2] } Part { zone: 2 } }
+            SideButton { start: false; lit: endArea.hovered }
         }
+    }
+
+    Rectangle { // here it would go
+        visible: BarLayout.drop !== null
+        x: (BarLayout.drop?.at ?? 0) - 1; width: 2; height: parent.height - 6; y: 3; z: 9
+        color: Theme.amber
     }
 }

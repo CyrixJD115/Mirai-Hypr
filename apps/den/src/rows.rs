@@ -4,7 +4,7 @@
 use fur_ui::holo::Panel;
 use crate::app::{Den, Message, Page};
 use crate::extras;
-use den_core::settings::{Kind, PAGES, Setting, catalog::places};
+use den_core::settings::{Kind, PAGES, Setting, catalog::{parts, places}};
 use fur_ui::motion::{ease_in_out, progress};
 use fur_ui::picker::Picker;
 use fur_ui::widgets::{El, Tone, arrive, caps, gap, icon, input_style, label, press, scroll, slide, thin, toggle};
@@ -81,9 +81,9 @@ fn control<'a>(den: &'a Den, s: &Setting, v: Value, k: Skin) -> (El<'a, Message>
             let code = label(v.as_str().unwrap_or("").chars().take(7).collect::<String>(), 13.0, k.dim);
             (button(row![code, ball].spacing(12).align_y(Center)).padding(0).on_press(Message::OpenColor(id)).style(|_, _| button::Style::default()).into(), false)
         }
-        Kind::Text { .. } | Kind::Places => {
-            let (hint, wide) = if let Kind::Text { hint } = &s.kind { (hint.as_str(), hint.len() > 24 || s.id.ends_with("Prompt")) } else { ("Dallas, Texas (TX); Oslo, Norway", true) };
-            let kept = if s.kind == Kind::Places { places(&v) } else { v.as_str().unwrap_or_default().to_owned() };
+        Kind::Text { .. } | Kind::Places | Kind::Parts { .. } => {
+            let (hint, wide) = if let Kind::Text { hint } = &s.kind { (hint.as_str(), hint.len() > 24 || s.id.ends_with("Prompt")) } else if s.kind == Kind::Places { ("Dallas, Texas (TX); Oslo, Norway", true) } else { ("clock | workspaces | tray", true) };
+            let kept = if s.kind == Kind::Places { places(&v) } else if matches!(s.kind, Kind::Parts { .. }) { parts(&v) } else { v.as_str().unwrap_or_default().to_owned() };
             let draft = den.texts.get(&s.id).cloned();
             let changed = draft.as_ref().is_some_and(|d| *d != kept);
             let (i, j) = (id.clone(), id.clone());

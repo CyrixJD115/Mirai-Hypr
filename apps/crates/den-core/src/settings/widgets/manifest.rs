@@ -48,7 +48,7 @@ impl Type {
                 return Err(format!("duplicate option '{key}'"));
             }
             match &opt.kind {
-                Kind::Places | Kind::Curve => return Err(format!("option '{key}' needs a widget control (switch, number, choice, color or text)")),
+                Kind::Places | Kind::Parts { .. } | Kind::Curve => return Err(format!("option '{key}' needs a widget control (switch, number, choice, color or text)")),
                 Kind::Choice { of } => {
                     if of.is_empty() {
                         return Err(format!("option '{key}' needs at least one choice"));

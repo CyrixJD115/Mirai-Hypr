@@ -48,6 +48,7 @@ ShellRoot {
     component Panel: LazyLoader { active: Config.ready }
     Panel { active: Config.ready && !Config.options.bar.vertical; component: Bar {} }
     Panel { active: Config.ready && Config.options.bar.vertical; component: VerticalBar {} }
+    Panel { active: Config.ready && II.BarLayout.editing; component: BarEditor {} }
     Panel { active: Config.ready && Config.options.sidebar.cornerOpen.enable; component: ScreenCorners {} }
     Panel { active: Config.ready && Config.options.dock.enable; component: Dock {} }
     Panel { active: Config.ready && (Config.options.island.enable || GlobalStates.overviewOpen); component: Island {} }
@@ -68,6 +69,8 @@ ShellRoot {
         function toggle(): void { GlobalStates.barOpen = !GlobalStates.barOpen }
         function close(): void { GlobalStates.barOpen = false }
         function open(): void { GlobalStates.barOpen = true }
+        function edit(): void { GlobalStates.barOpen = true; II.BarLayout.editing = !II.BarLayout.editing }
+        function parts(): string { return JSON.stringify(II.BarLayout.content?.shown() ?? []) }
     }
     GlobalShortcut { name: "barToggle"; description: "Toggle bar"; onPressed: GlobalStates.barOpen = !GlobalStates.barOpen }
     GlobalShortcut { name: "barOpen"; description: "Show bar"; onPressed: GlobalStates.barOpen = true }

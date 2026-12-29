@@ -108,7 +108,7 @@ pub fn need<'a>(a: &'a Value, k: &str) -> Result<&'a str, String> {
 
 /// Setting a widget can mean running a command: that is how one kind works.
 fn runs(set: &Value) -> bool {
-    set.get("command").is_some()
+    set.as_object().is_some_and(|o| o.keys().any(|k| k == "command" || k.starts_with("run")))
 }
 
 /// What it amounts to, and in words for the user.
@@ -792,6 +792,7 @@ mod tests {
         assert_eq!(act("set_shortcut", json!({ "keys": "A", "act": { "do": "run", "command": "x" } })), Act::Run);
         assert_eq!(act("add_reaction", json!({ "on": "time", "steps": [{ "do": "notify" }, { "do": "run" }] })), Act::Run);
         assert_eq!(act("change_widget", json!({ "id": "command", "set": { "command": "rm" } })), Act::Run);
+        assert_eq!(act("add_widget", json!({ "kind": "buttons", "set": { "run3": "rm" } })), Act::Run);
         assert_eq!(act("change_settings", json!({ "changes": [{ "id": "desktop:terminal", "value": "x" }] })), Act::Run);
         // Every tool that is not "look" says so in its hints.
         for (name, .., reads) in tools() {

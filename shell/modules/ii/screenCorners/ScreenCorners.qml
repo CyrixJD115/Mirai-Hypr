@@ -13,11 +13,16 @@ Scope {
     id: screenCorners
     readonly property Toplevel activeWindow: ToplevelManager.activeToplevel
     property var actionForCorner: ({
-        [RoundCorner.CornerEnum.TopLeft]: () => GlobalStates.sidebarLeftOpen = !GlobalStates.sidebarLeftOpen,
-        [RoundCorner.CornerEnum.BottomLeft]: () => GlobalStates.sidebarLeftOpen = !GlobalStates.sidebarLeftOpen,
-        [RoundCorner.CornerEnum.TopRight]: () => GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen,
-        [RoundCorner.CornerEnum.BottomRight]: () => GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen
+        [RoundCorner.CornerEnum.TopLeft]: () => toggleSide(true),
+        [RoundCorner.CornerEnum.BottomLeft]: () => toggleSide(true),
+        [RoundCorner.CornerEnum.TopRight]: () => toggleSide(false),
+        [RoundCorner.CornerEnum.BottomRight]: () => toggleSide(false)
     })
+
+    function toggleSide(left) {
+        if (left !== BarLayout.swapped) GlobalStates.sidebarLeftOpen = !GlobalStates.sidebarLeftOpen;
+        else GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen;
+    }
 
     component CornerPanelWindow: PanelWindow {
         id: cornerPanelWindow

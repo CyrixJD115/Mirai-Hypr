@@ -2,8 +2,6 @@ import qs.core
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Bluetooth
-import Quickshell.Services.UPower
 import qs
 import qs.services
 import qs.modules.common
@@ -17,12 +15,40 @@ Item { // Bar content region
     property var screen: root.QsWindow.window?.screen
     property var brightnessMonitor: Brightness.getMonitorForScreen(screen)
 
-    component HorizontalBarSeparator: Rectangle {
-        Layout.leftMargin: Appearance.sizes.baseBarHeight / 3
-        Layout.rightMargin: Appearance.sizes.baseBarHeight / 3
-        Layout.fillWidth: true
-        implicitHeight: 1
-        color: Appearance.colors.colOutlineVariant
+    readonly property var middle: BarLayout.zones[1]
+    readonly property int pivot: middle.indexOf("workspaces")
+
+    Component.onCompleted: BarLayout.content = root
+    // For the parts, while they are dragged.
+    function shown() {
+        const out = [];
+        for (const [row, zone] of [[startParts, 0], [beforeParts, 1], [centreParts, 1], [afterParts, 1], [endParts, 2]])
+            for (let i = 0; i < row.count; i++) {
+                const part = row.itemAt(i);
+                if (!part?.visible) continue;
+                const at = part.mapToItem(root, 0, 0).y;
+                out.push({ name: part.name, zone: zone, start: at, end: at + part.height });
+            }
+        return out;
+    }
+    function dragTo(point) {
+        const half = Math.max(90, middleSection.height / 2);
+        BarLayout.drop = BarLayout.place(shown(), point.y, height / 2 - half, height / 2 + half);
+    }
+    function toggleSide(start) {
+        if (start !== BarLayout.swapped) GlobalStates.sidebarLeftOpen = !GlobalStates.sidebarLeftOpen;
+        else GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen;
+    }
+    function pressed(button, start) {
+        if (button === Qt.RightButton) BarLayout.editing = !BarLayout.editing;
+        else if (!BarLayout.editing) toggleSide(start);
+    }
+
+    component Part: Bar.BarPart {
+        required property string modelData
+        name: modelData
+        bar: root
+        vertical: true
     }
 
     // Background shadow
@@ -47,270 +73,74 @@ Item { // Bar content region
         border.color: Appearance.colors.colLayer0Border
     }
 
-    FocusedScrollMouseArea { // Top section | scroll to change brightness
-        id: barTopSectionMouseArea
-        anchors.top: parent.top
-        implicitHeight: topSectionColumnLayout.implicitHeight
-        implicitWidth: Appearance.sizes.baseVerticalBarWidth
-        height: (root.height - middleSection.height) / 2
-        width: Appearance.sizes.verticalBarWidth
+    component SideButton: Loader {
+        id: side
+        property bool start: true
+        property bool lit: false
+        readonly property real edge: Appearance.sizes.hyprlandGapsOut + 8
+        Layout.alignment: Qt.AlignHCenter
+        Layout.topMargin: start ? edge : 0
+        Layout.bottomMargin: start ? 0 : edge
+        sourceComponent: start !== BarLayout.swapped ? leftButton : rightButton
+        Component { id: leftButton; Bar.LeftSidebarButton { colBackground: side.lit ? Appearance.colors.colLayer1Hover : ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1) } }
+        Component { id: rightButton; Bar.RightSidebarButton { vertical: true; colBackground: side.lit ? Appearance.colors.colLayer1Hover : ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1) } }
+    }
+    component Filler: Item { property int zone; visible: !BarLayout.zones[zone].some(n => BarLayout.kind(n) === "space"); Layout.fillHeight: true }
+    component Group: Bar.BarGroup {
+        property alias parts: column.children
+        vertical: true
+        padding: 8
+        opacity: column.implicitHeight > 0 ? 1 : 0
+        height: column.implicitHeight > 0 ? implicitHeight : 0
+        ColumnLayout { id: column; spacing: 8 }
+    }
 
+    FocusedScrollMouseArea { // Top | scroll to change brightness
+        id: startArea
+        anchors { top: parent.top; left: parent.left; right: parent.right; bottom: middleSection.top }
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
         onScrollDown: Brightness.decreaseBrightness()
         onScrollUp: Brightness.increaseBrightness()
         onMovedAway: GlobalStates.osdBrightnessOpen = false
-        onPressed: event => {
-            if (event.button === Qt.LeftButton)
-                GlobalStates.sidebarLeftOpen = !GlobalStates.sidebarLeftOpen;
-        }
-
-        ColumnLayout { // Content
-            id: topSectionColumnLayout
-            anchors.fill: parent
+        onPressed: event => root.pressed(event.button, true)
+        ColumnLayout {
+            anchors { fill: parent; bottomMargin: 10 }
             spacing: 10
-
-            Bar.LeftSidebarButton { // Left sidebar button
-                Layout.alignment: Qt.AlignHCenter
-                Layout.topMargin: (Appearance.sizes.baseVerticalBarWidth - implicitWidth) / 2 + Appearance.sizes.hyprlandGapsOut
-                colBackground: barTopSectionMouseArea.hovered ? Appearance.colors.colLayer1Hover : ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1)
-            }
-
-            Loader {
-                active: Config.options.bar.showCodex && Config.options.policies.ai !== 0
-                visible: active
-                Layout.alignment: Qt.AlignHCenter
-                sourceComponent: Bar.CodexMeter {}
-            }
-            Loader {
-                active: Config.options.bar.showClaude && Config.options.policies.ai !== 0
-                visible: active
-                Layout.alignment: Qt.AlignHCenter
-                sourceComponent: Bar.CodexMeter { provider: ClaudeUsage }
-            }
-            Loader {
-                active: Config.options.bar.showZCode && Config.options.policies.ai !== 0
-                visible: active
-                Layout.alignment: Qt.AlignHCenter
-                sourceComponent: Bar.CodexMeter { provider: ZcodeUsage }
-            }
-
-            Item {
-                Layout.fillHeight: true
-            }
-            
+            SideButton { start: true; lit: startArea.hovered }
+            Repeater { id: startParts; model: ScriptModel { values: BarLayout.zones[0] } Part { zone: 0 } }
+            Filler { zone: 0 }
         }
     }
 
-    Column { // Middle section
+    Column { // Middle
         id: middleSection
         anchors.centerIn: parent
         spacing: 4
+        Group { parts: Repeater { id: beforeParts; model: ScriptModel { values: root.pivot < 0 ? root.middle : root.middle.slice(0, root.pivot) } Part { zone: 1 } } }
+        Group { padding: 6; parts: Repeater { id: centreParts; model: ScriptModel { values: root.pivot < 0 ? [] : ["workspaces"] } Part { zone: 1 } } }
+        Group { parts: Repeater { id: afterParts; model: ScriptModel { values: root.pivot < 0 ? [] : root.middle.slice(root.pivot + 1) } Part { zone: 1 } } }
+    }
 
-        Bar.BarGroup {
-            id: statusGroup
-            vertical: true
-            padding: 8
-            visible: Config.options.bar.showResources || Config.options.bar.showMedia
-            Resources {
-                visible: Config.options.bar.showResources
-                Layout.fillWidth: true
-                Layout.fillHeight: false
-            }
-            
-            HorizontalBarSeparator { visible: Config.options.bar.showMedia && Config.options.bar.showResources }
-
-            VerticalMedia {
-                visible: Config.options.bar.showMedia
-                Layout.fillWidth: true
-                Layout.fillHeight: false
-            }
-        }
-
-        HorizontalBarSeparator {
-            visible: Config.options?.bar.borderless && statusGroup.visible
-        }
-
-        Bar.BarGroup {
-            id: middleCenterGroup
-            vertical: true
-            padding: 6
-
-            Bar.Workspaces {
-                id: workspacesWidget
-                vertical: true
-                MouseArea {
-                    // Right-click to toggle overview
-                    anchors.fill: parent
-                    acceptedButtons: Qt.RightButton
-
-                    onPressed: event => {
-                        if (event.button === Qt.RightButton) {
-                            GlobalStates.overviewOpen = !GlobalStates.overviewOpen;
-                        }
-                    }
-                }
-            }
-        }
-
-        HorizontalBarSeparator {
-            visible: Config.options?.bar.borderless
-        }
-
-        Bar.BarGroup {
-            vertical: true
-            padding: 8
-            
-            VerticalClockWidget {
-                Layout.fillWidth: true
-                Layout.fillHeight: false
-            }
-
-            HorizontalBarSeparator {
-                visible: Config.options.bar.showBattery && Battery.available
-            }
-
-            BatteryIndicator {
-                visible: Config.options.bar.showBattery && Battery.available
-                Layout.fillWidth: true
-                Layout.fillHeight: false
-            }
-            
+    FocusedScrollMouseArea { // Bottom | scroll to change volume
+        id: endArea
+        anchors { top: middleSection.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onScrollDown: Audio.decrementVolume()
+        onScrollUp: Audio.incrementVolume()
+        onMovedAway: GlobalStates.osdVolumeOpen = false
+        onPressed: event => root.pressed(event.button, false)
+        ColumnLayout {
+            anchors { fill: parent; topMargin: 10 }
+            spacing: 10
+            Filler { zone: 2 }
+            Repeater { id: endParts; model: ScriptModel { values: BarLayout.zones[2] } Part { zone: 2 } }
+            SideButton { start: false; lit: endArea.hovered }
         }
     }
 
-    FocusedScrollMouseArea { // Bottom section | scroll to change volume
-        id: barBottomSectionMouseArea
-
-        anchors {
-            left: parent.left
-            right: parent.right
-            bottom: parent.bottom
-        }
-        implicitWidth: Appearance.sizes.baseVerticalBarWidth
-        implicitHeight: bottomSectionColumnLayout.implicitHeight
-        
-        onScrollDown: Audio.decrementVolume();
-        onScrollUp: Audio.incrementVolume();
-        onMovedAway: GlobalStates.osdVolumeOpen = false;
-        onPressed: event => {
-            if (event.button === Qt.LeftButton) {
-                GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen;
-            }
-        }
-
-        ColumnLayout {
-            id: bottomSectionColumnLayout
-            anchors.fill: parent
-            spacing: 4
-
-            Item { 
-                Layout.fillWidth: true
-                Layout.fillHeight: true 
-            }
-
-            Bar.SysTray {
-                visible: Config.options.bar.showTray
-                vertical: true
-                Layout.fillWidth: true
-                Layout.fillHeight: false
-                invertSide: Config?.options.bar.bottom
-            }
-
-            RippleButton { // Right sidebar button
-                id: rightSidebarButton
-
-                Layout.alignment: Qt.AlignBottom | Qt.AlignHCenter
-                Layout.bottomMargin: Appearance.rounding.screenRounding
-                Layout.fillHeight: false
-
-                implicitHeight: indicatorsColumnLayout.implicitHeight + 4 * 2
-                implicitWidth: indicatorsColumnLayout.implicitWidth + 6 * 2
-
-                buttonRadius: Appearance.rounding.full
-                colBackground: barBottomSectionMouseArea.hovered ? Appearance.colors.colLayer1Hover : ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1)
-                colBackgroundHover: Appearance.colors.colLayer1Hover
-                colRipple: Appearance.colors.colLayer1Active
-                colBackgroundToggled: Appearance.colors.colSecondaryContainer
-                colBackgroundToggledHover: Appearance.colors.colSecondaryContainerHover
-                colRippleToggled: Appearance.colors.colSecondaryContainerActive
-                toggled: GlobalStates.sidebarRightOpen
-                property color colText: toggled ? Appearance.m3colors.m3onSecondaryContainer : Appearance.colors.colOnLayer0
-
-                Behavior on colText {
-                    animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
-                }
-
-                onPressed: {
-                    GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen;
-                }
-
-                ColumnLayout {
-                    id: indicatorsColumnLayout
-                    anchors.centerIn: parent
-                    property real realSpacing: 6
-                    spacing: 0
-
-                    Revealer {
-                        vertical: true
-                        reveal: Audio.sink?.audio?.muted ?? false
-                        Layout.fillWidth: true
-                        Layout.bottomMargin: reveal ? indicatorsColumnLayout.realSpacing : 0
-                        Behavior on Layout.bottomMargin {
-                            animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
-                        }
-                        MaterialSymbol {
-                            text: "volume_off"
-                            iconSize: Appearance.font.pixelSize.larger
-                            color: rightSidebarButton.colText
-                        }
-                    }
-                    Revealer {
-                        vertical: true
-                        reveal: Audio.source?.audio?.muted ?? false
-                        Layout.fillWidth: true
-                        Layout.bottomMargin: reveal ? indicatorsColumnLayout.realSpacing : 0
-                        Behavior on Layout.topMargin {
-                            animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
-                        }
-                        MaterialSymbol {
-                            text: "mic_off"
-                            iconSize: Appearance.font.pixelSize.larger
-                            color: rightSidebarButton.colText
-                        }
-                    }
-                    Bar.HyprlandXkbIndicator {
-                        vertical: true
-                        Layout.alignment: Qt.AlignHCenter
-                        Layout.bottomMargin: indicatorsColumnLayout.realSpacing
-                        color: rightSidebarButton.colText
-                    }
-                    Revealer {
-                        vertical: true
-                        reveal: Notifications.silent || Notifications.unread > 0
-                        Layout.fillWidth: true
-                        Layout.bottomMargin: reveal ? indicatorsColumnLayout.realSpacing : 0
-                        implicitHeight: reveal ? notificationUnreadCount.implicitHeight : 0
-                        implicitWidth: reveal ? notificationUnreadCount.implicitWidth : 0
-                        Behavior on Layout.bottomMargin {
-                            animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
-                        }
-                        Bar.NotificationUnreadCount {
-                            id: notificationUnreadCount
-                        }
-                    }
-                    MaterialSymbol {
-                        text: Network.materialSymbol
-                        iconSize: Appearance.font.pixelSize.larger
-                        color: rightSidebarButton.colText
-                    }
-                    MaterialSymbol {
-                        Layout.topMargin: indicatorsColumnLayout.realSpacing
-                        visible: BluetoothStatus.available
-                        text: BluetoothStatus.connected ? "bluetooth_connected" : BluetoothStatus.enabled ? "bluetooth" : "bluetooth_disabled"
-                        iconSize: Appearance.font.pixelSize.larger
-                        color: rightSidebarButton.colText
-                    }
-                }
-            }
-        }
+    Rectangle { // here it would go
+        visible: BarLayout.drop !== null
+        y: (BarLayout.drop?.at ?? 0) - 1; height: 2; width: parent.width - 6; x: 3; z: 9
+        color: Theme.amber
     }
 }

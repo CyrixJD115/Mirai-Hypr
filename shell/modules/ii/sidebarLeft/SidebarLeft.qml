@@ -110,7 +110,8 @@ Scope { // Scope
 
             anchors {
                 top: true
-                left: true
+                left: !BarLayout.swapped
+                right: BarLayout.swapped
                 bottom: true
             }
 
@@ -141,9 +142,8 @@ Scope { // Scope
             Rectangle {
                 id: sidebarLeftBackground
                 anchors.top: parent.top
-                anchors.left: parent.left
+                x: BarLayout.swapped ? parent.width - width - Appearance.sizes.hyprlandGapsOut : Appearance.sizes.hyprlandGapsOut
                 anchors.topMargin: Appearance.sizes.hyprlandGapsOut
-                anchors.leftMargin: Appearance.sizes.hyprlandGapsOut
                 width: panelWindow.sidebarWidth - Appearance.sizes.hyprlandGapsOut - Appearance.sizes.elevationMargin
                 height: parent.height - Appearance.sizes.hyprlandGapsOut * 2
                 color: Settings.o.hologram ? "transparent" : Appearance.colors.colLayer0

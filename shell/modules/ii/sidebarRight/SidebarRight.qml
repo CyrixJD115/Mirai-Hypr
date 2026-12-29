@@ -29,7 +29,8 @@ Scope {
 
         anchors {
             top: true
-            right: true
+            left: BarLayout.swapped
+            right: !BarLayout.swapped
             bottom: true
         }
 
@@ -53,7 +54,8 @@ Scope {
             anchors {
                 fill: parent
                 margins: Appearance.sizes.hyprlandGapsOut
-                leftMargin: Appearance.sizes.elevationMargin
+                leftMargin: BarLayout.swapped ? Appearance.sizes.hyprlandGapsOut : Appearance.sizes.elevationMargin
+                rightMargin: BarLayout.swapped ? Appearance.sizes.elevationMargin : Appearance.sizes.hyprlandGapsOut
             }
             width: sidebarWidth - Appearance.sizes.hyprlandGapsOut - Appearance.sizes.elevationMargin
             height: parent.height - Appearance.sizes.hyprlandGapsOut * 2
