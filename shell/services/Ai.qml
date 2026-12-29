@@ -13,7 +13,8 @@ import qs.services.ai
  * Basic service to handle LLM chats. Supports Google's and OpenAI's API formats.
  * Supports Gemini and OpenAI models.
  * Limitations:
- * - For now functions only work with Gemini API format
+ * - Models get one tool call at a time
+ * Agents (Claude Code, Codex, ZCode) run in their own program, see AgentRun.
  */
 Singleton {
     id: root
@@ -78,169 +79,41 @@ Singleton {
         "{DE}": `${SystemInfo.desktopEnvironment} (${SystemInfo.windowingSystem})` 
     }
 
-    // Gemini: https://ai.google.dev/gemini-api/docs/function-calling
-    // OpenAI: https://platform.openai.com/docs/guides/function-calling
-    property string currentTool: Config?.options.ai.tool ?? "search"
-    property var tools: {
-        "gemini": {
-            "functions": [{"functionDeclarations": [
-                {
-                    "name": "switch_to_search_mode",
-                    "description": "Search the web",
-                },
-                {
-                    "name": "get_shell_config",
-                    "description": "Get the desktop shell config file contents",
-                },
-                {
-                    "name": "set_shell_config",
-                    "description": "Set a field in the desktop graphical shell config file. Must only be used after `get_shell_config`.",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "key": {
-                                "type": "string",
-                                "description": "The key to set, e.g. `bar.borderless`. MUST NOT BE GUESSED, use `get_shell_config` to see what keys are available before setting.",
-                            },
-                            "value": {
-                                "type": "string",
-                                "description": "The value to set, e.g. `true`"
-                            }
-                        },
-                        "required": ["key", "value"]
-                    }
-                },
-                {
-                    "name": "run_shell_command",
-                    "description": "Run a shell command in bash and get its output. Use this only for quick commands that don't require user interaction. For commands that require interaction, ask the user to run manually instead.",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "command": {
-                                "type": "string",
-                                "description": "The bash command to run",
-                            },
-                        },
-                        "required": ["command"]
-                    }
-                },
-            ]}],
-            "search": [{
-                "google_search": {}
-            }],
-            "none": []
-        },
-        "openai": {
-            "functions": [
-                {
-                    "type": "function",
-                    "function": {
-                        "name": "get_shell_config",
-                        "description": "Get the desktop shell config file contents",
-                        "parameters": {}
-                    },
-                },
-                {
-                    "type": "function",
-                    "function": {
-                        "name": "set_shell_config",
-                        "description": "Set a field in the desktop graphical shell config file. Must only be used after `get_shell_config`.",
-                        "parameters": {
-                            "type": "object",
-                            "properties": {
-                                "key": {
-                                    "type": "string",
-                                    "description": "The key to set, e.g. `bar.borderless`. MUST NOT BE GUESSED, use `get_shell_config` to see what keys are available before setting.",
-                                },
-                                "value": {
-                                    "type": "string",
-                                    "description": "The value to set, e.g. `true`"
-                                }
-                            },
-                            "required": ["key", "value"]
-                        }
-                    }
-                },
-                {
-                    "type": "function",
-                    "function": {
-                        "name": "run_shell_command",
-                        "description": "Run a shell command in bash and get its output. Use this only for quick commands that don't require user interaction. For commands that require interaction, ask the user to run manually instead.",
-                        "parameters": {
-                            "type": "object",
-                            "properties": {
-                                "command": {
-                                    "type": "string",
-                                    "description": "The bash command to run",
-                                },
-                            },
-                            "required": ["command"]
-                        }
-                    },
-                },
-            ],
-            "search": [],
-            "none": [],
-        },
-        "mistral": {
-            "functions": [
-                {
-                    "type": "function",
-                    "function": {
-                        "name": "get_shell_config",
-                        "description": "Get the desktop shell config file contents",
-                        "parameters": {}
-                    },
-                },
-                {
-                    "type": "function",
-                    "function": {
-                        "name": "set_shell_config",
-                        "description": "Set a field in the desktop graphical shell config file. Must only be used after `get_shell_config`.",
-                        "parameters": {
-                            "type": "object",
-                            "properties": {
-                                "key": {
-                                    "type": "string",
-                                    "description": "The key to set, e.g. `bar.borderless`. MUST NOT BE GUESSED, use `get_shell_config` to see what keys are available before setting.",
-                                },
-                                "value": {
-                                    "type": "string",
-                                    "description": "The value to set, e.g. `true`"
-                                }
-                            },
-                            "required": ["key", "value"]
-                        }
-                    }
-                },
-                {
-                    "type": "function",
-                    "function": {
-                        "name": "run_shell_command",
-                        "description": "Run a shell command in bash and get its output. Use this only for quick commands that don't require user interaction. For commands that require interaction, ask the user to run manually instead.",
-                        "parameters": {
-                            "type": "object",
-                            "properties": {
-                                "command": {
-                                    "type": "string",
-                                    "description": "The bash command to run",
-                                },
-                            },
-                            "required": ["command"]
-                        }
-                    },
-                },
-            ],
-            "search": [],
-            "none": [],
+    // What the desktop can do comes from Den; only commands are asked for here,
+    // because their output goes back into the chat.
+    readonly property var ownTools: [{
+        "name": "run_shell_command",
+        "description": "Run a shell command in bash and get its output. The user sees and approves it first. Use this only for quick commands that don't require user interaction. For commands that require interaction, ask the user to run manually instead. To change the desktop use the other tools.",
+        "inputSchema": {
+            "type": "object",
+            "properties": { "command": { "type": "string", "description": "The bash command to run" } },
+            "required": ["command"]
         }
-    }
-    property list<var> availableTools: Object.keys(root.tools[models[currentModelId]?.api_format])
+    }]
+    readonly property var searchSwitch: ({ "name": "switch_to_search_mode", "description": "Search the web", "inputSchema": { "type": "object", "properties": {} } })
+    readonly property string currentFormat: models[currentModelId]?.api_format ?? "openai"
+    readonly property bool currentIsAgent: currentFormat === "agent"
+    // For an agent this is how far it is trusted. Keep it out of Den's settings:
+    // an agent may change those, and must not raise its own trust.
+    property string currentTool: (currentIsAgent ? Config?.options.ai.agentTrust : Config?.options.ai.tool) ?? "none"
+    property list<var> availableTools: currentIsAgent ? ["safe", "ask", "trust"] : currentFormat === "gemini" ? ["functions", "search", "none"] : ["functions", "none"]
     property var toolDescriptions: {
-        "functions": Translation.tr("Commands, edit configs, search.\nTakes an extra turn to switch to search mode if that's needed"),
+        "functions": Translation.tr("Use the desktop through Den, and run commands you approve"),
         "search": Translation.tr("Gives the model search capabilities (immediately)"),
-        "none": Translation.tr("Disable tools")
+        "none": Translation.tr("Disable tools"),
+        "safe": Translation.tr("Looks, changes settings that can be undone and moves windows. Den asks you for the rest"),
+        "ask": Translation.tr("Only looks. Den asks you before every change"),
+        "trust": Translation.tr("Does everything without asking, including commands and files")
     }
+
+    /** The same tools in the words of the model's API. */
+    function toolsFor(model) {
+        if (Config.options.ai.tool === "search" && model.api_format === "gemini") return [{ "google_search": {} }];
+        if (Config.options.ai.tool !== "functions") return [];
+        return root.currentApiStrategy.buildTools([...den.tools, ...root.ownTools, ...(model.api_format === "gemini" ? [root.searchSwitch] : [])]);
+    }
+
+    DenTools { id: den }
 
     // Model properties:
     // - name: Name of the model
@@ -252,9 +125,36 @@ Singleton {
     // - key_id: The identifier of the API key. Use the same identifier for models that can be accessed with the same key.
     // - key_get_link: Link to get an API key
     // - key_get_description: Description of pricing and how to get an API key
-    // - api_format: The API format of the model. Can be "openai" or "gemini". Default is "openai".
+    // - api_format: The API format of the model. Can be "openai", "mistral", "gemini" or "agent". Default is "openai".
     // - extraParams: Extra parameters to be passed to the model. This is a JSON object.
     property var models: Config.options.policies.ai === 2 ? {} : {
+        "claude": aiModelComponent.createObject(this, {
+            "name": "Claude Code",
+            "icon": "claude",
+            "description": Translation.tr("Agent | Works on your desktop through Den, with your Claude Code sign-in"),
+            "endpoint": "agent:claude",
+            "model": "",
+            "requires_key": false,
+            "api_format": "agent",
+        }),
+        "codex": aiModelComponent.createObject(this, {
+            "name": "Codex",
+            "icon": "codex",
+            "description": Translation.tr("Agent | Works on your desktop through Den, with your Codex sign-in"),
+            "endpoint": "agent:codex",
+            "model": "",
+            "requires_key": false,
+            "api_format": "agent",
+        }),
+        "zcode": aiModelComponent.createObject(this, {
+            "name": "ZCode",
+            "icon": "zcode.png",
+            "description": Translation.tr("Agent | Works on your desktop through Den, with your ZCode sign-in"),
+            "endpoint": "agent:zcode",
+            "model": "",
+            "requires_key": false,
+            "api_format": "agent",
+        }),
         "gemini-2.5-flash": aiModelComponent.createObject(this, {
             "name": "Gemini 2.5 Flash",
             "icon": "google-gemini-symbolic",
@@ -303,7 +203,7 @@ Singleton {
         "gemini": geminiApiStrategy.createObject(this),
         "mistral": mistralApiStrategy.createObject(this),
     }
-    property ApiStrategy currentApiStrategy: apiStrategies[models[currentModelId]?.api_format || "openai"]
+    property ApiStrategy currentApiStrategy: apiStrategies[models[currentModelId]?.api_format || "openai"] ?? null // agents have none
 
     function addUserModels() {
         (Config?.options.ai?.extraModels ?? []).forEach(model => {
@@ -320,7 +220,8 @@ Singleton {
         }
     }
 
-    property string requestScriptFilePath: "/tmp/quickshell/ai/request.sh"
+    // Holds the whole chat, so it belongs where only the user can look.
+    property string requestScriptFilePath: `${Quickshell.env("XDG_RUNTIME_DIR")}/mirai-ai/request.sh`
     property string pendingFilePath: ""
 
     Component.onCompleted: {
@@ -459,8 +360,8 @@ Singleton {
             "done": true,
         });
         const id = idForMessage(aiMessage);
-        root.messageIDs = [...root.messageIDs, id];
         root.messageByID[id] = aiMessage;
+        root.messageIDs = [...root.messageIDs, id];
     }
 
     function removeMessage(index) {
@@ -510,11 +411,12 @@ Singleton {
     }
 
     function setTool(tool) {
-        if (!root.tools[models[currentModelId]?.api_format] || !(tool in root.tools[models[currentModelId]?.api_format])) {
+        if (root.availableTools.indexOf(tool) === -1) {
             root.addMessage(Translation.tr("Invalid tool. Supported tools:\n- %1").arg(root.availableTools.join("\n- ")), root.interfaceRole);
             return false;
         }
-        Config.options.ai.tool = tool;
+        if (root.currentIsAgent) Config.options.ai.agentTrust = tool;
+        else Config.options.ai.tool = tool;
         return true;
     }
     
@@ -566,6 +468,8 @@ Singleton {
     }
 
     function clearMessages() {
+        root.stop();
+        root.agentSessions = ({});
         root.messageIDs = [];
         root.messageByID = ({});
         root.tokenCount.input = -1;
@@ -573,8 +477,77 @@ Singleton {
         root.tokenCount.total = -1;
     }
 
+    // ---- agents ----
+
+    property var agentSessions: ({}) // by agent, for this chat
+    property bool stopping: false
+    property int rounds: 0 // of tools since the user last spoke
+    property int calls: 0 // Den is busy with
+    readonly property bool busy: requester.running || agent.running || commandExecutionProc.running || calls > 0
+
+    function stop() {
+        if (!root.busy) return false;
+        root.stopping = true;
+        den.cancel();
+        root.calls = 0;
+        requester.running = false;
+        agent.running = false;
+        commandExecutionProc.running = false;
+        return true;
+    }
+
+    /** What was said before an agent joined the chat. */
+    function earlier() {
+        const said = root.messageIDs.slice(0, -1).map(id => root.messageByID[id]).filter(m => m.role !== root.interfaceRole && m.functionName.length === 0);
+        if (said.length === 0) return "";
+        const text = said.map(m => `${m.role}: ${m.rawContent}`).join("\n\n");
+        return `Earlier in this chat, with another model:\n\n${text.slice(-12000)}\n\nNow the user says:\n\n`;
+    }
+
+    AgentRun {
+        id: agent
+        property AiMessageData message
+        property string name: ""
+
+        function add(text) {
+            agent.message.thinking = false;
+            agent.message.rawContent += text;
+            agent.message.content += text;
+        }
+
+        onBegun: session => root.agentSessions[agent.name] = session
+        onSaid: words => agent.add(`${agent.message.content.length > 0 ? "\n\n" : ""}${words}`)
+        onUsed: tool => agent.add(root.toolLine(tool))
+        onDone: (ok, words) => {
+            if (!ok) agent.add(root.stopping ? `\n\n${Translation.tr("Stopped")}` : `\n\n**Error**: ${words}`);
+            agent.message.thinking = false;
+            agent.message.done = true;
+            root.saveChat("lastSession");
+            root.responseFinished();
+        }
+    }
+
+    function askAgent(model) {
+        const name = root.currentModelId;
+        const id = root.messageIDs[root.messageIDs.length - 1];
+        const session = root.agentSessions[name] ?? "";
+        let words = root.messageByID[id].rawContent;
+        if (session.length === 0) words = root.earlier() + words;
+        if (root.pendingFilePath.length > 0) {
+            words += `\n\n(Attached file: ${root.pendingFilePath})`;
+            root.pendingFilePath = "";
+        }
+        agent.name = name;
+        agent.message = root.aiMessageComponent.createObject(root, { "role": "assistant", "model": name, "content": "", "rawContent": "", "thinking": true, "done": false });
+        const answer = idForMessage(agent.message);
+        root.messageByID[answer] = agent.message;
+        root.messageIDs = [...root.messageIDs, answer];
+        agent.go(name, Config.options.ai.agentTrust, model.model, session, words);
+    }
+
     FileView {
         id: requesterScriptFile
+        blockWrites: true // it is run right after
     }
 
     Process {
@@ -582,6 +555,7 @@ Singleton {
         property list<string> baseCommand: ["bash"]
         property AiMessageData message
         property ApiStrategy currentStrategy
+        property var functionCall: null
 
         function markDone() {
             requester.message.done = true;
@@ -595,10 +569,16 @@ Singleton {
 
         function makeRequest() {
             const model = models[currentModelId];
+            if (!model) return root.addMessage(Translation.tr("Choose a model first"), root.interfaceRole);
+            if (root.currentIsAgent) return root.askAgent(model);
+            if (Config.options.ai.tool === "functions" && !den.ready) return den.open(() => {
+                if (!root.stopping) requester.send(model);
+            });
+            requester.send(model);
+        }
 
-            // Fetch API keys if needed
-            
-            
+        function send(model) {
+            requester.functionCall = null;
             requester.currentStrategy = root.currentApiStrategy;
             requester.currentStrategy.reset(); // Reset strategy state
 
@@ -609,7 +589,7 @@ Singleton {
             const endpoint = root.currentApiStrategy.buildEndpoint(model);
             const messageArray = root.messageIDs.map(id => root.messageByID[id]);
             const filteredMessageArray = messageArray.filter(message => message.role !== Ai.interfaceRole);
-            const data = root.currentApiStrategy.buildRequestData(model, filteredMessageArray, root.systemPrompt, root.temperature, root.tools[model.api_format][root.currentTool], root.pendingFilePath);
+            const data = root.currentApiStrategy.buildRequestData(model, filteredMessageArray, root.systemPrompt, root.temperature, root.toolsFor(model), root.pendingFilePath);
             // console.log("[Ai] Request data: ", JSON.stringify(data, null, 2));
 
             let requestHeaders = {
@@ -626,8 +606,8 @@ Singleton {
                 "done": false,
             });
             const id = idForMessage(requester.message);
-            root.messageIDs = [...root.messageIDs, id];
             root.messageByID[id] = requester.message;
+            root.messageIDs = [...root.messageIDs, id];
 
             /* Build header string for curl */ 
             let headerString = Object.entries(requestHeaders)
@@ -654,10 +634,11 @@ Singleton {
 
             /* Create command string */
             let scriptRequestContent = ""
-            scriptRequestContent += `curl --no-buffer "${endpoint}"`
+            // A pipe, because a long chat is too long for an argument.
+            scriptRequestContent += `printf '%s' '${CF.StringUtils.shellSingleQuoteEscape(JSON.stringify(data))}' | curl --no-buffer "${endpoint}"`
                 + ` ${headerString}`
                 + (authHeader ? ` ${authHeader}` : "")
-                + ` --data '${CF.StringUtils.shellSingleQuoteEscape(JSON.stringify(data))}'`
+                + ` --data @-`
                 + "\n"
             
             /* Send the request */
@@ -680,19 +661,12 @@ Singleton {
                     const result = requester.currentStrategy.parseResponseLine(data, requester.message);
                     // console.log("[Ai] Parsed response result: ", JSON.stringify(result, null, 2));
 
-                    if (result.functionCall) {
-                        requester.message.functionCall = result.functionCall;
-                        root.handleFunctionCall(result.functionCall.name, result.functionCall.args, requester.message);
-                    }
+                    if (result.functionCall) requester.functionCall = result.functionCall;
                     if (result.tokenUsage) {
                         root.tokenCount.input = result.tokenUsage.input;
                         root.tokenCount.output = result.tokenUsage.output;
                         root.tokenCount.total = result.tokenUsage.total;
                     }
-                    if (result.finished) {
-                        requester.markDone();
-                    }
-                    
                 } catch (e) {
                     console.log("[AI] Could not parse response: ", e);
                     requester.message.rawContent += data;
@@ -704,11 +678,19 @@ Singleton {
         onExited: (exitCode, exitStatus) => {
             const result = requester.currentStrategy.onRequestFinished(requester.message);
             
-            if (result.finished) {
-                requester.markDone();
-            } else if (!requester.message.done) {
-                requester.markDone();
+            // Only now is this process free for the next question.
+            const call = result.functionCall ?? requester.functionCall;
+            requester.functionCall = null;
+            requester.message.thinking = false;
+            if (call) {
+                const words = root.toolLine(call.name) + `\n\n<think>\n\n\`\`\`json\n${JSON.stringify(call.args, null, 2)}\n\`\`\`\n\n</think>\n`;
+                requester.message.functionName = call.name;
+                requester.message.functionCall = call;
+                requester.message.rawContent += words;
+                requester.message.content += words;
             }
+            requester.markDone();
+            if (call && !root.stopping) root.handleFunctionCall(call, requester.message);
 
             // Handle error responses
             if (requester.message.content.includes("API key not valid")) {
@@ -719,6 +701,9 @@ Singleton {
 
     function sendUserMessage(message) {
         if (message.length === 0) return;
+        if (root.busy) return root.addMessage(Translation.tr("Still answering. Stop it with /stop"), root.interfaceRole);
+        root.stopping = false;
+        root.rounds = 0;
         root.addMessage(message, "user");
         requester.makeRequest();
     }
@@ -731,7 +716,10 @@ Singleton {
         if (messageIndex < 0 || messageIndex >= messageIDs.length) return;
         const id = root.messageIDs[messageIndex];
         const message = root.messageByID[id];
-        if (message.role !== "assistant") return;
+        if (message.role !== "assistant" || root.busy) return;
+        root.stopping = false;
+        root.rounds = 0;
+        root.agentSessions = ({}); // theirs still has the old answer
         // Remove all messages after this one
         for (let i = root.messageIDs.length - 1; i >= messageIndex; i--) {
             root.removeMessage(i);
@@ -739,12 +727,13 @@ Singleton {
         requester.makeRequest();
     }
 
-    function createFunctionOutputMessage(name, output, includeOutputInChat = true) {
+    function createFunctionOutputMessage(name, output, includeOutputInChat = true, call = undefined) {
         return aiMessageComponent.createObject(root, {
             "role": "user",
             "content": `[[ Output of ${name} ]]${includeOutputInChat ? ("\n\n<think>\n" + output + "\n</think>") : ""}`,
             "rawContent": `[[ Output of ${name} ]]${includeOutputInChat ? ("\n\n<think>\n" + output + "\n</think>") : ""}`,
             "functionName": name,
+            "functionCall": call,
             "functionResponse": output,
             "thinking": false,
             "done": true,
@@ -752,27 +741,29 @@ Singleton {
         });
     }
 
-    function addFunctionOutputMessage(name, output) {
-        const aiMessage = createFunctionOutputMessage(name, output);
+    // What Den's tools say is for the model. The user sees which one was used.
+    function addFunctionOutputMessage(name, output, call, visible = true) {
+        const aiMessage = createFunctionOutputMessage(name, output, true, call);
+        aiMessage.visibleToUser = visible;
         const id = idForMessage(aiMessage);
-        root.messageIDs = [...root.messageIDs, id];
         root.messageByID[id] = aiMessage;
+        root.messageIDs = [...root.messageIDs, id];
     }
 
     function rejectCommand(message: AiMessageData) {
         if (!message.functionPending) return;
         message.functionPending = false; // User decided, no more "thinking"
-        addFunctionOutputMessage(message.functionName, Translation.tr("Command rejected by user"))
+        addFunctionOutputMessage(message.functionName, Translation.tr("Command rejected by user"), message.functionCall)
     }
 
     function approveCommand(message: AiMessageData) {
         if (!message.functionPending) return;
         message.functionPending = false; // User decided, no more "thinking"
 
-        const responseMessage = createFunctionOutputMessage(message.functionName, "", false);
+        const responseMessage = createFunctionOutputMessage(message.functionName, "", false, message.functionCall);
         const id = idForMessage(responseMessage);
-        root.messageIDs = [...root.messageIDs, id];
         root.messageByID[id] = responseMessage;
+        root.messageIDs = [...root.messageIDs, id];
 
         commandExecutionProc.message = responseMessage;
         commandExecutionProc.baseMessageContent = responseMessage.content;
@@ -796,40 +787,48 @@ Singleton {
         }
         onExited: (exitCode, exitStatus) => {
             commandExecutionProc.message.functionResponse += `[[ Command exited with code ${exitCode} (${exitStatus}) ]]\n`;
-            requester.makeRequest(); // Continue
+            if (!root.stopping) root.goOn();
         }
     }
 
-    function handleFunctionCall(name, args: var, message: AiMessageData) {
+    /** The next question after a tool, unless it goes round in circles. */
+    function goOn() {
+        if (++root.rounds > 25) return root.addMessage(Translation.tr("Stopped after 25 tool calls. Say something to go on"), root.interfaceRole);
+        requester.makeRequest();
+    }
+
+    /** `find_settings` for people. */
+    function toolLine(tool) {
+        return `\n\n*${tool.replace(/[_*`]/g, " ")}*`;
+    }
+
+    function handleFunctionCall(call: var, message: AiMessageData) {
+        const name = call.name;
+        const args = call.args ?? {};
         if (name === "switch_to_search_mode") {
-            const modelId = root.currentModelId;
-            root.currentTool = "search"
-            root.postResponseHook = () => { root.currentTool = "functions" }
-            addFunctionOutputMessage(name, Translation.tr("Switched to search mode. Continue with the user's request."))
-            requester.makeRequest();
-        } else if (name === "get_shell_config") {
-            const configJson = CF.ObjectUtils.toPlainObject(Config.options)
-            addFunctionOutputMessage(name, JSON.stringify(configJson));
-            requester.makeRequest();
-        } else if (name === "set_shell_config") {
-            if (!args.key || !args.value) {
-                addFunctionOutputMessage(name, Translation.tr("Invalid arguments. Must provide `key` and `value`."));
-                return;
-            }
-            const key = args.key;
-            const value = args.value;
-            Config.setNestedValue(key, value);
+            Config.options.ai.tool = "search";
+            root.postResponseHook = () => { Config.options.ai.tool = "functions" };
+            addFunctionOutputMessage(name, Translation.tr("Switched to search mode. Continue with the user's request."), call);
+            root.goOn();
         } else if (name === "run_shell_command") {
             if (!args.command || args.command.length === 0) {
-                addFunctionOutputMessage(name, Translation.tr("Invalid arguments. Must provide `command`."));
-                return;
+                addFunctionOutputMessage(name, Translation.tr("Invalid arguments. Must provide `command`."), call);
+                return root.goOn();
             }
             const contentToAppend = `\n\n**Command execution request**\n\n\`\`\`command\n${args.command}\n\`\`\``;
             message.rawContent += contentToAppend;
             message.content += contentToAppend;
             message.functionPending = true; // Use thinking to indicate the command is waiting for approval
+        } else {
+            // Den knows its tools, and says so when there is no such one.
+            root.calls++;
+            den.call(name, args, text => {
+                if (root.stopping) return;
+                root.calls--;
+                addFunctionOutputMessage(name, text.slice(0, 40000), call, false);
+                root.goOn();
+            });
         }
-        else root.addMessage(Translation.tr("Unknown function call: %1").arg(name), "assistant");
     }
 
     function chatToJson() {

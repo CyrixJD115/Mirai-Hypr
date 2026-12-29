@@ -8,6 +8,10 @@ ApiStrategy {
     readonly property string fileUriSubstitutionString: "{{ fileUriVarName }}"
     readonly property string fileMimeTypeSubstitutionString: "{{ fileMimeTypeVarName }}"
     property string buffer: ""
+
+    function buildTools(tools: list<var>): list<var> {
+        return [{ "functionDeclarations": tools.map(tool => ({ "name": tool.name, "description": tool.description, "parametersJsonSchema": tool.inputSchema })) }];
+    }
     
     function buildEndpoint(model: AiModel): string {
         const result = model.endpoint + `?key=\$\{${root.apiKeyEnvVarName}\}`
@@ -16,21 +20,20 @@ ApiStrategy {
     }
 
     function buildRequestData(model: AiModel, messages, systemPrompt: string, temperature: real, tools: list<var>, filePath: string) {
-        let contents = messages.map(message => {
+        let contents = messages.map((message, i) => {
             // console.log("[AI] Building request data for message:", JSON.stringify(message, null, 2));
             const geminiApiRoleName = (message.role === "assistant") ? "model" : message.role;
             const usingSearch = tools[0]?.google_search !== undefined
-            if (!usingSearch && message.functionCall != undefined && message.functionName.length > 0) {
+            if (!usingSearch && message.role === "assistant" && isAnswered(messages, i)) {
+                const call = message.functionCall;
                 return {
                     "role": geminiApiRoleName,
-                    "parts": [{
-                        functionCall: {
-                            "name": message.functionName,
-                        }
-                    }]
+                    "parts": [Object.assign({
+                        functionCall: { "name": call.name, "args": call.args ?? {} }
+                    }, call.signature ? { "thoughtSignature": call.signature } : {})]
                 }
             }
-            if (!usingSearch && message.functionResponse != undefined && message.functionName.length > 0) {
+            if (!usingSearch && i > 0 && message.role !== "assistant" && isAnswered(messages, i - 1)) {
                 return {
                     "role": geminiApiRoleName,
                     "parts": [{ 
@@ -128,18 +131,15 @@ ApiStrategy {
             }
             
             // Function call handling
-            if (dataJson.candidates[0]?.content?.parts[0]?.functionCall) {
-                const functionCall = dataJson.candidates[0]?.content?.parts[0]?.functionCall;
-                message.functionName = functionCall.name;
-                message.functionCall = functionCall.name;
-                const newContent = `\n\n[[ Function: ${functionCall.name}(${JSON.stringify(functionCall.args, null, 2)}) ]]\n`
-                message.rawContent += newContent;
-                message.content += newContent;
-                return { functionCall: { name: functionCall.name, args: functionCall.args }, finished: finished };
+            const parts = dataJson.candidates[0]?.content?.parts ?? [];
+            const calling = parts.find(part => part.functionCall);
+            if (calling) {
+                // Newer models want their signature back with the answer.
+                return { functionCall: { "id": `call-${Date.now()}`, "name": calling.functionCall.name, "args": calling.functionCall.args ?? {}, "signature": calling.thoughtSignature }, finished: finished };
             }
 
             // Normal text response
-            const responseContent = dataJson.candidates[0]?.content?.parts[0]?.text
+            const responseContent = parts.filter(part => !part.thought).map(part => part.text ?? "").join("");
             message.rawContent += responseContent;
             message.content += responseContent;
             
@@ -207,8 +207,8 @@ ApiStrategy {
         content += `IMAGE_PATH='${CF.StringUtils.shellSingleQuoteEscape(trimmedFilePath)}'\n`;
         content += `${fileMimeTypeVarName}=$(file -b --mime-type "$IMAGE_PATH")\n`;
         content += 'NUM_BYTES=$(wc -c < "${IMAGE_PATH}")\n';
-        content += 'tmp_header_file="/tmp/quickshell/ai/upload-header.tmp"\n';
-        content += 'tmp_file_info_file="/tmp/quickshell/ai/file-info.json.tmp"\n';
+        content += 'tmp_header_file="$(dirname "$0")/upload-header.tmp"\n';
+        content += 'tmp_file_info_file="$(dirname "$0")/file-info.json.tmp"\n';
 
         // Initial resumable request defining metadata.
         // The upload url is in the response headers dump them to a file.

@@ -1,0 +1,114 @@
+"""The agent runner against stand-ins: no desktop, no accounts and no network.
+usage: python3 -I tests/agents.py DEN"""
+import http.server, json, os, pathlib, signal, stat, subprocess, sys, tempfile, threading, time
+
+DEN = os.path.abspath(sys.argv[1])
+bad = 0
+def expect(what, got, want=True):
+    global bad
+    ok = got == want
+    bad += not ok
+    print("ok  " if ok else "BAD ", what, "" if ok else f": {got!r} is not {want!r}", flush=True)
+
+# A program that says what it was started with and plays a script.
+STUB = r'''#!/usr/bin/python3 -I
+import json, os, sys, time
+name, args = os.path.basename(sys.argv[0]), sys.argv[1:]
+if args[:2] == ["mcp", "get"]: sys.exit(1)
+task = "" if name == "zcode" else sys.stdin.read()
+with open(os.environ["SEEN"], "a") as f:
+    f.write(json.dumps({"name": name, "args": args, "task": task, "agent": os.environ.get("DEN_AGENT"), "trust": os.environ.get("DEN_TRUST"), "cwd": os.getcwd()}) + "\n")
+def say(v): print(json.dumps(v), flush=True)
+if "hang" in task:
+    say({"type": "system", "session_id": "s1"}); time.sleep(300)
+if "fail" in task: print("no account", file=sys.stderr); sys.exit(1)
+if name == "claude":
+    say({"type": "system", "subtype": "init", "session_id": "s1"})
+    say({"type": "assistant", "session_id": "s1", "message": {"content": [{"type": "tool_use", "name": "mcp__den__list_themes"}]}})
+    say({"type": "result", "subtype": "success", "is_error": False, "result": "claude did it", "session_id": "s1"})
+elif name == "codex":
+    say({"type": "thread.started", "thread_id": "t1"})
+    say({"type": "item.completed", "item": {"type": "agent_message", "text": "codex did it"}}); say({"type": "turn.completed"})
+else: print(json.dumps({"sessionId": "sess_1", "response": "zcode did it"}, indent=1))
+'''
+
+class Ollama(http.server.BaseHTTPRequestHandler):
+    asked = []
+    def log_message(self, *_): pass
+    def out(self, *lines):
+        self.send_response(200); self.end_headers()
+        for l in lines: self.wfile.write(json.dumps(l).encode() + b"\n")
+    def do_GET(self): self.out({"models": [{"name": "plain", "capabilities": ["completion"]}, {"name": "tiny", "capabilities": ["tools"]}]})
+    def do_POST(self):
+        q = json.loads(self.rfile.read(int(self.headers["Content-Length"]))); self.asked.append(q)
+        last = q["messages"][-1]
+        if last["role"] == "user" and "delete" in last["content"]:
+            self.out({"message": {"content": "", "tool_calls": [{"function": {"name": "delete_theme", "arguments": {"name": "nothing"}}}]}, "done": True})
+        elif last["role"] == "user" and "again" not in last["content"]:
+            self.out({"message": {"content": "", "tool_calls": [{"function": {"name": "list_themes", "arguments": {}}}]}, "done": True})
+        else: self.out({"message": {"content": "local "}, "done": False}, {"message": {"content": "did it"}, "done": True})
+
+with tempfile.TemporaryDirectory(prefix="den-agents-") as tmp:
+    tmp = pathlib.Path(tmp); bin = tmp / "bin"; bin.mkdir(); (tmp / "home").mkdir()
+    def program(name, text):
+        (bin / name).write_text(text); (bin / name).chmod(0o755)
+    for n in ("claude", "codex", "zcode"): program(n, STUB)
+    program("notify-send", f'#!/bin/sh\necho asked >> "{tmp}/notified"\necho "$ANSWER"\n')
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Ollama)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    env = {"HOME": str(tmp / "home"), "PATH": f"{bin}:/usr/bin", "SEEN": str(tmp / "seen"), "DEN_OLLAMA": f"http://127.0.0.1:{server.server_port}", "XDG_RUNTIME_DIR": str(tmp), "ANSWER": "no", "LANG": "C.UTF-8"}
+    def den(*a, more={}, **k): return subprocess.run([DEN, *a], env=env | more, capture_output=True, text=True, timeout=60, **k)
+    def seen(): return [json.loads(l) for l in (tmp / "seen").read_text().splitlines()]
+
+    for name in ("claude", "codex", "zcode"):
+        r = den("agent", "run", "--with", name, "--as", "Tidy", "make it blue")
+        expect(f"{name} answers", (r.returncode, r.stdout.strip()), (0, f"{name} did it"))
+        s = seen()[-1]
+        expect(f"{name} has a name and is careful", (s["agent"], s["trust"]), ("Tidy", "safe"))
+        expect(f"{name} works in a place of its own", s["cwd"].endswith("furarchy/agent-work"))
+        if name != "zcode": expect(f"{name} gets the task unseen", ("make it blue" in " ".join(s["args"]), s["task"]), (False, "make it blue"))
+        r = den("agent", "run", "--with", name, "--trust", "trust", "--resume", "s1", "go on"); a = " ".join(seen()[-1]["args"])
+        expect(f"{name} goes on", "s1" in a); expect(f"{name} is trusted when told", any(w in a for w in ("bypassPermissions", "danger-full-access", "yolo")))
+    r = den("agent", "run", "--json", "x"); told = [json.loads(l) for l in r.stdout.splitlines()]
+    expect("tells each step", [t["is"] for t in told], ["start", "tool", "end"]); expect("names the tool", told[1]["name"], "list_themes")
+    r = den("agent", "run", "fail"); expect("says why it failed", (r.returncode, "no account" in r.stderr), (1, True))
+    expect("does not take a wrong word for trust", den("agent", "run", "--trust", "everything", "x").returncode, 1)
+    expect("does not take an option for a chat", den("agent", "run", "--resume", "--x", "x").returncode, 1)
+
+    # Whoever calls it off ends the agent, too.
+    p = subprocess.Popen([DEN, "agent", "run", "hang"], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    def hanging():
+        out = []
+        for d in pathlib.Path("/proc").glob("[0-9]*"):
+            try:
+                if str(bin / "claude").encode() in (d / "cmdline").read_bytes(): out.append(d.name)
+            except OSError: pass
+        return out
+    end = time.time() + 10
+    while not hanging() and time.time() < end: time.sleep(.05)
+    expect("it hangs", len(hanging()), 1); p.send_signal(signal.SIGTERM); p.wait(5); time.sleep(.5); expect("and is gone", hanging(), [])
+
+    r = den("agent", "run", "--with", "ollama", "which themes?"); expect("a local model answers", (r.returncode, r.stdout.strip()), (0, "local did it"))
+    q = Ollama.asked[-1]; expect("it takes one with tools", q["model"], "tiny"); expect("it gets Den's tools", any(t["function"]["name"] == "look_at_desktop" for t in q["tools"]))
+    expect("and what they say", "mirai" in q["messages"][-1]["content"])
+    chat = json.loads(den("agent", "runs", "--json").stdout)[-1]["session"]
+    den("agent", "run", "--with", "ollama", "--resume", chat, "again"); expect("it remembers", len(Ollama.asked[-1]["messages"]) > 4)
+    den("agent", "run", "--with", "ollama", "delete it"); expect("the user is asked", (tmp / "notified").read_text(), "asked\n"); expect("and refuses", "said no" in Ollama.asked[-1]["messages"][-1]["content"])
+    den("agent", "run", "--with", "ollama", "--trust", "trust", "delete it"); expect("full trust does not ask", (tmp / "notified").read_text(), "asked\n"); expect("Den still checks", "said no" in Ollama.asked[-1]["messages"][-1]["content"], False)
+
+    # The variables may only be in the program that started the server.
+    ask = '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"clientInfo":{"name":"zcode"}}}\n{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"delete_theme","arguments":{"name":"nothing"}}}\n'
+    subprocess.run(["/usr/bin/python3", "-I", "-c", f"import subprocess,os,sys; subprocess.run([{DEN!r},'mcp'],env={{k:v for k,v in os.environ.items() if not k.startswith('DEN_')}})"], input=ask, env=env | {"DEN_AGENT": "Night watch", "DEN_TRUST": "nonsense"}, text=True, capture_output=True, timeout=30)
+    log = [json.loads(l) for l in (tmp / "home/.local/state/furarchy/agents.jsonl").read_text().splitlines()]
+    expect("finds its name in its parent, and unknown trust asks", (log[-1]["agent"], log[-1]["end"]), ("Night watch", "refused"))
+
+    # A question that was called off does nothing when the answer is yes.
+    program("notify-send", "#!/bin/sh\nsleep 1.5; echo yes\n")
+    p = subprocess.Popen([DEN, "mcp"], env=env | {"DEN_AGENT": "Late"}, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    p.stdin.write(ask); p.stdin.flush(); time.sleep(.6)
+    p.stdin.write('{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":2}}\n'); p.stdin.close()
+    out = p.stdout.read(); p.wait(10)
+    log = [json.loads(l) for l in (tmp / "home/.local/state/furarchy/agents.jsonl").read_text().splitlines()]
+    expect("called off", (log[-1]["end"], '"id":2' in out), ("failed: called off", False))
+    server.shutdown()
+print("BAD:", bad); sys.exit(bad > 0)

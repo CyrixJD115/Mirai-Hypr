@@ -220,6 +220,9 @@ Scope { // Scope
         function zcode(): void {
             ZcodeUsage.showDashboard()
         }
+        function chat(): void {
+            GlobalStates.showAiChat()
+        }
 
         function toggle(): void {
             GlobalStates.sidebarLeftOpen = !GlobalStates.sidebarLeftOpen

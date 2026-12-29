@@ -89,7 +89,7 @@ Singleton {
             lastIndex = regex.lastIndex;
         }
         // Handle any remaining text after the last match
-        if (lastIndex < markdown.length) {
+        if (lastIndex < (markdown?.length ?? 0)) {
             const text = markdown.slice(lastIndex);
             // Check for unfinished <think> block
             const thinkStart = text.indexOf('<think>');

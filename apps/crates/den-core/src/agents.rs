@@ -25,7 +25,7 @@ pub enum Act {
 
 pub const ACTS: [(Act, &str, &str); 8] = [
     (Act::Look, "Look", "Windows, settings, widgets and events, as text"),
-    (Act::See, "See the screen", "Take pictures of what is on it"),
+    (Act::See, "See private things", "Pictures, notifications, the clipboard, file names and connections"),
     (Act::Change, "Change settings", "Anything Den can set; all of it can be undone"),
     (Act::Windows, "Move windows", "Focus, move, resize, switch workspaces"),
     (Act::Close, "Close windows", "Something unsaved could be lost"),
@@ -87,6 +87,12 @@ impl Policy {
     /// The most particular wish counts, but "never" for all holds for an
     /// agent with a mode of its own, too.
     pub fn say(&self, agent: &str, act: Act) -> Say {
+        self.say_in(agent, act, None)
+    }
+
+    /// The same for a run that was started with a trust of its own. It stands
+    /// in for the modes, but "never" is still never.
+    pub fn say_in(&self, agent: &str, act: Act, run: Option<Mode>) -> Say {
         let one = self.each.get(agent);
         let all = self.acts.get(&act).copied();
         if let Some(s) = one.and_then(|o| o.acts.get(&act)) {
@@ -95,7 +101,7 @@ impl Policy {
         if all == Some(Say::Deny) {
             return Say::Deny;
         }
-        one.and_then(|o| o.mode).map(|m| m.say(act)).or(all).unwrap_or_else(|| self.mode.say(act))
+        run.or(one.and_then(|o| o.mode)).map(|m| m.say(act)).or(all).unwrap_or_else(|| self.mode.say(act))
     }
 }
 
@@ -211,6 +217,18 @@ mod tests {
         assert_eq!(p.say("a", Act::Delete), Say::Ask, "unless said for this one");
         p.mode = Mode::Ask;
         assert_eq!((p.say("b", Act::Look), p.say("b", Act::Windows)), (Say::Allow, Say::Ask));
+    }
+
+    #[test]
+    fn a_run_has_its_own_trust() {
+        let mut p = Policy::default();
+        assert_eq!(p.say_in("t", Act::Run, Some(Mode::Trust)), Say::Allow);
+        assert_eq!(p.say_in("t", Act::Change, Some(Mode::Ask)), Say::Ask);
+        // What all may do does not loosen a careful run.
+        p.acts.insert(Act::Run, Say::Allow);
+        assert_eq!(p.say_in("t", Act::Run, Some(Mode::Safe)), Say::Ask);
+        p.acts.insert(Act::Delete, Say::Deny);
+        assert_eq!(p.say_in("t", Act::Delete, Some(Mode::Trust)), Say::Deny);
     }
 
     #[test]

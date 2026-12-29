@@ -49,6 +49,15 @@ Item {
         target: ZcodeUsage
         function onShowDashboard() { root.openDashboard(ZcodeUsage) }
     }
+    Connections {
+        target: GlobalStates
+        function onShowAiChat() {
+            if (!root.aiChatEnabled) return
+            root.selectAiView(true)
+            swipeView.setCurrentIndex(0)
+            GlobalStates.sidebarLeftOpen = true
+        }
+    }
     function openDashboard(source) {
         if (!aiChatEnabled) return
         selectAiView(false, source)

@@ -1,11 +1,32 @@
 //! `den watch`: runs beside the shell and does what the user's reactions say.
 
 use den_core::extras::{Playing, Playtime};
-use den_core::{agents, gaming};
+use den_core::{agents, gaming, runner};
 use den_core::events::{Brake, Event, Events, Reaction, Step};
 use den_core::settings::Store;
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
+
+/// Agents that reactions started and that still work.
+static BUSY: AtomicUsize = AtomicUsize::new(0);
+
+struct Seat;
+
+impl Seat {
+    const ALL: usize = 2;
+
+    fn take() -> Option<Self> {
+        let seat = Self; // gives its place back when there was none
+        (BUSY.fetch_add(1, Ordering::AcqRel) < Self::ALL).then_some(seat)
+    }
+}
+
+impl Drop for Seat {
+    fn drop(&mut self) {
+        BUSY.fetch_sub(1, Ordering::AcqRel);
+    }
+}
 
 pub fn fresh_id(all: &[Reaction]) -> String {
     (1..).map(|n| format!("r{n}")).find(|id| !all.iter().any(|r| r.id == *id)).expect("endless")
@@ -35,14 +56,14 @@ fn step(r: &Reaction, s: &Step, e: &Event) -> Result<(), String> {
             std::thread::spawn(move || child.wait());
             Ok(())
         }
-        Step::Agent { task } => {
+        Step::Agent { task, how } => {
+            let seat = Seat::take().ok_or("two agents are at work already; this one was left out")?;
             let task = format!("{task}\n\n(You were started by a reaction on the user's desktop. The event, as data: {})", serde_json::to_string(e).map_err(|e| e.to_string())?);
-            let name = r.name.clone();
-            let child = Command::new("claude").args(["-p", &task]).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().map_err(|e| format!("claude: {e}"))?;
+            let (name, how) = (r.name.clone(), how.clone());
             std::thread::spawn(move || {
-                if let Ok(out) = child.wait_with_output() {
-                    say(&name, String::from_utf8_lossy(if out.status.success() { &out.stdout } else { &out.stderr }).trim());
-                }
+                let end = runner::run(&how, &name, &task, None, None, &mut |_| {});
+                drop(seat);
+                say(&name, &end.unwrap_or_else(|e| e));
             });
             Ok(())
         }

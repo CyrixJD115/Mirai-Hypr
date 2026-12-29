@@ -2,6 +2,7 @@ import QtQuick
 
 ApiStrategy {
     property bool isReasoning: false
+    property var toolCall: null // comes in pieces
     
     function buildEndpoint(model: AiModel): string {
         // console.log("[AI] Endpoint: " + model.endpoint);
@@ -13,7 +14,18 @@ ApiStrategy {
             "model": model.model,
             "messages": [
                 {role: "system", content: systemPrompt},
-                ...messages.map(message => {
+                ...messages.map((message, i) => {
+                    if (message.role === "assistant" && isAnswered(messages, i)) {
+                        const call = message.functionCall;
+                        return {
+                            "role": "assistant",
+                            "content": "",
+                            "tool_calls": [{ "id": call.id, "type": "function", "function": { "name": call.name, "arguments": JSON.stringify(call.args ?? {}) } }],
+                        }
+                    }
+                    if (i > 0 && message.role !== "assistant" && isAnswered(messages, i - 1)) {
+                        return { "role": "tool", "tool_call_id": message.functionCall.id, "content": message.functionResponse }
+                    }
                     return {
                         "role": message.role,
                         "content": message.rawContent,
@@ -21,9 +33,9 @@ ApiStrategy {
                 }),
             ],
             "stream": true,
-            "tools": tools,
             "temperature": temperature,
         };
+        if (tools.length > 0) baseData.tools = tools; // an empty list is an error
         return model.extraParams ? Object.assign({}, baseData, model.extraParams) : baseData;
     }
 
@@ -58,10 +70,20 @@ ApiStrategy {
                 return { finished: true };
             }
 
+            // One at a time. A model that wanted several asks again.
+            const piece = dataJson.choices?.[0]?.delta?.tool_calls?.find(call => (call.index ?? 0) === 0);
+            if (piece) {
+                if (!toolCall) toolCall = { "id": "", "name": "", "args": "" };
+                if (piece.id) toolCall.id = piece.id;
+                if (piece.function?.name) toolCall.name = piece.function.name;
+                const args = piece.function?.arguments ?? "";
+                toolCall.args += typeof args === "string" ? args : JSON.stringify(args);
+            }
+
             let newContent = "";
 
-            const responseContent = dataJson.choices[0]?.delta?.content || dataJson.message?.content;
-            const responseReasoning = dataJson.choices[0]?.delta?.reasoning || dataJson.choices[0]?.delta?.reasoning_content;
+            const responseContent = dataJson.choices?.[0]?.delta?.content || dataJson.message?.content;
+            const responseReasoning = dataJson.choices?.[0]?.delta?.reasoning || dataJson.choices?.[0]?.delta?.reasoning_content;
 
             if (responseContent && responseContent.length > 0) {
                 if (isReasoning) {
@@ -109,12 +131,22 @@ ApiStrategy {
     }
     
     function onRequestFinished(message) {
-        // OpenAI format doesn't need special finish handling
-        return {};
+        const call = toolCall;
+        toolCall = null;
+        if (!call || call.name.length === 0) return {};
+        try {
+            return { functionCall: { "id": call.id || `call-${Date.now()}`, "name": call.name, "args": JSON.parse(call.args || "{}") } };
+        } catch (e) {
+            const words = `**Error**: the call of ${call.name} was cut off`;
+            message.rawContent += words;
+            message.content += words;
+            return {};
+        }
     }
     
     function reset() {
         isReasoning = false;
+        toolCall = null;
     }
 
 }

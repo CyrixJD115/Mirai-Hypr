@@ -59,7 +59,7 @@ Item {
         },
         {
             name: "tool",
-            description: Translation.tr("Set the tool to use for the model."),
+            description: Translation.tr("Choose tools for a model, or how far to trust an agent"),
             execute: args => {
                 // console.log(args)
                 if (args.length == 0 || args[0] == "get") {
@@ -117,6 +117,13 @@ Item {
                     return;
                 }
                 Ai.loadChat(joinedArgs);
+            }
+        },
+        {
+            name: "stop",
+            description: Translation.tr("Stop the answer"),
+            execute: () => {
+                if (!Ai.stop()) Ai.addMessage(Translation.tr("Nothing is running"), Ai.interfaceRole);
             }
         },
         {
@@ -385,7 +392,7 @@ Inline w/ backslash and round brackets \\(e^{i\\pi} + 1 = 0\\)
                 delegate: AiMessage {
                     required property var modelData
                     required property int index
-                    messageIndex: index
+                    messageIndex: Ai.messageIDs.indexOf(modelData) // some are not shown
                     messageData: {
                         Ai.messageByID[modelData];
                     }

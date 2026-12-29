@@ -175,7 +175,7 @@ pub fn build(s: &State, id: String) -> Result<Reaction, String> {
         0 => Step::Run { command: w },
         1 => Step::Theme { name: w },
         2 => Step::Notify { words: w },
-        _ => Step::Agent { task: w },
+        _ => Step::Agent { task: w, how: Default::default() },
     };
     let event = KINDS.iter().find(|k| k.0 == s.on).ok_or("choose when")?;
     let r = Reaction { id, name: format!("{} {}", event.1, s.about.trim()).trim().to_owned(), on: s.on.into(), about: s.about.trim().into(), steps: vec![step], off: false };
@@ -188,7 +188,7 @@ fn words(s: &Step) -> String {
         Step::Theme { name } => format!("put on {name}"),
         Step::Run { command } => format!("run {command}"),
         Step::Notify { words } => format!("say “{words}”"),
-        Step::Agent { task } => format!("ask Claude: {task}"),
+        Step::Agent { task, how } => format!("ask {}: {task}", how.engine.title()),
     }
 }
 

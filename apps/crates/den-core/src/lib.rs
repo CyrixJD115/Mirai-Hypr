@@ -17,6 +17,7 @@ pub mod voice;
 pub mod machine;
 pub mod packs;
 pub mod plugins;
+pub mod runner;
 pub mod settings;
 pub mod theme;
 pub mod theme_file;

@@ -95,6 +95,17 @@ ShellRoot {
         onExited: again.start()
     }
     Timer { id: again; interval: 10000; onTriggered: watcher.running = true }
+    IpcHandler { // the chat in the left sidebar
+        target: "ai"
+        function ask(words: string): void { if (Config.options.policies.ai !== 0) II.Ai.sendUserMessage(words) }
+        function model(name: string): void { if (Config.options.policies.ai !== 0) II.Ai.setModel(name, false) }
+        function stop(): void { if (Config.options.policies.ai !== 0) II.Ai.stop() }
+        function last(): string {
+            if (Config.options.policies.ai === 0) return "{}";
+            const m = II.Ai.messageByID[II.Ai.messageIDs[II.Ai.messageIDs.length - 1]];
+            return JSON.stringify({ "busy": II.Ai.busy, "count": II.Ai.messageIDs.length, "role": m?.role ?? "", "words": m?.rawContent ?? "" });
+        }
+    }
     IpcHandler {
         target: "ui"
         function launcher(): void { Ui.toggleLauncher("") }

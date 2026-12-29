@@ -4,7 +4,7 @@ use den_core::{
     gaming::{self, launch, packages},
     settings::Store,
 };
-use serde_json::json;
+use serde_json::{Value, json};
 use std::os::unix::process::CommandExt;
 
 pub fn run(args: &[std::ffi::OsString]) -> Result<(), String> {
@@ -13,6 +13,17 @@ pub fn run(args: &[std::ffi::OsString]) -> Result<(), String> {
     let mut cmd = launch::command(&s, gaming::reference(&s, &displays), args)?;
     let error = cmd.exec();
     Err(format!("{}: {error}", cmd.get_program().to_string_lossy()))
+}
+
+/// What `den game --json` says, also for agents.
+pub fn state() -> Result<Value, String> {
+    let (s, now) = (Store::open(), gaming::status());
+    let screen = gaming::reference(&s, &now.monitors);
+    let problem = now.tools.check(&s, screen).err();
+    Ok(json!({
+        "enabled": s.get("desktop:gameMode") == true, "game": gaming::playing(&s).ok().flatten(), "profile": gaming::profile(&s), "reference": screen.map(|m| &m.name),
+        "hud": s.get("desktop:gameHud"), "limit_fps": launch::cap(&s, screen).ok().flatten(), "hud_file_limit_fps": launch::configured_limit(), "launch_error": problem, "system": now,
+    }))
 }
 
 pub fn report(doctor: bool, json: bool) -> Result<(), String> {
@@ -27,10 +38,7 @@ pub fn report(doctor: bool, json: bool) -> Result<(), String> {
     let hud = s.get("desktop:gameHud");
     let packages = doctor.then(packages::check).transpose();
     if json {
-        let mut report = json!({
-            "enabled": enabled, "game": game, "profile": profile, "reference": screen.map(|m| &m.name),
-            "hud": hud, "limit_fps": cap, "hud_file_limit_fps": configured, "launch_error": problem, "system": now,
-        });
+        let mut report = state()?;
         if doctor {
             match packages {
                 Ok(list) => report["packages"] = json!(list),

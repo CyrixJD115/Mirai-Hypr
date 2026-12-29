@@ -1,6 +1,6 @@
 //! What happens on the desktop, and things to do when it does.
 
-use crate::hypr;
+use crate::{hypr, runner};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::HashMap;
@@ -186,8 +186,12 @@ pub enum Step {
     Theme { name: String },
     Run { command: String },
     Notify { words: String },
-    /// Give an agent a task. It starts with `runner`.
-    Agent { task: String },
+    /// Give an agent a task. `runner` starts it.
+    Agent {
+        task: String,
+        #[serde(flatten)]
+        how: runner::How,
+    },
 }
 
 #[derive(Clone, PartialEq, Debug, Default, Serialize, Deserialize)]

@@ -1,0 +1,86 @@
+# Agents on the Mirai desktop
+
+Agents see and change the desktop through Den. Every change they make shows at
+once, has their name in the history and can be undone. Mirai is an alpha:
+commands and tool names may still change.
+
+## Connect an agent
+
+    den agent list                 # what is installed, and what knows the desktop
+    den agent connect claude       # or: codex, zcode
+    den agent disconnect claude
+
+This adds `den mcp` to the agent's own MCP servers. It has the tools from its
+next start. Other MCP clients can run the command `den mcp` themselves. Local
+models need no connection: Den gives them the tools for each task.
+
+## Give an agent a task
+
+    den agent run "Make the corners a little rounder"
+    den agent run --with codex --trust ask "Why is the fan loud?"
+    den agent run --with ollama --model NAME --minutes 20 "Sort my shortcuts"
+    den agent runs                 # tasks and their answers
+
+`--json` tells each step as a line: `start` with the chat's id, `say`, `tool`
+and `end`. `--resume ID` goes on with a chat and `--in FOLDER` works there.
+Without a folder it works in an empty one of its own. A task ends after 10
+minutes unless told otherwise, together with everything it started.
+
+A reaction can give a task, too. Its step is
+
+    {"do": "agent", "task": "…", "with": "codex", "trust": "safe", "minutes": 5}
+
+No more than two such tasks run at once.
+
+**The sidebar chat** (AI → Chat) has the agents beside the API and local
+models. `/model claude` chooses one, `/tool safe|ask|trust` says how far to
+trust it, `/stop` ends an answer. API models get the same tools and also
+`run_shell_command`, which waits for you to approve each command.
+
+    qs -p shell ipc call sidebarLeft chat
+    qs -p shell ipc call ai ask "What is playing?"
+
+## How far to trust it
+
+| | Looks, changes settings, moves windows | Reads private things, runs, builds, closes, deletes |
+| --- | --- | --- |
+| `safe` (usual) | freely | Den asks you in a notification |
+| `ask` | looks freely, asks for the rest | Den asks you |
+| `trust` | freely | freely |
+
+Private things are pictures, screen text, notifications, the clipboard, file
+names and network connections. Text marked as a password is never read. When
+nobody answers within 90 seconds the answer is no. What you set to **never** in
+**Den → Agents** stays never, also with full trust.
+
+What an agent can do *without* Den depends on its own program:
+
+| | `safe` and `ask` | `trust` |
+| --- | --- | --- |
+| Claude Code | no shell, no other MCP servers, files only in its folder | everything |
+| Codex | read-only sandbox: it can still read your files | everything |
+| ZCode | guarded mode, without its shell and file writing | everything |
+| Local model | only Den's tools | only Den's tools, without asking |
+
+This is guidance and a log, not a cage. An agent you started yourself in a
+terminal has whatever its own settings allow. `den agents` shows what agents
+did, `den history` what changed, and `den undo` takes the last change back.
+
+## For developers
+
+- `den-core/src/runner.rs` starts agents and understands what they say. It has
+  no window code, so any interface can use it.
+- `den/src/mcp.rs` has the tools for the desktop, `den/src/reach.rs` those for
+  the computer, the apps and work on Mirai. A new tool needs its line in
+  `tools()`, its weight in `weigh()` and a call in `tests/mcp.py`.
+- Weigh by what it amounts to. A setting that runs a command is `Run`, not
+  `Change`. Keep trust itself out of the settings catalog: agents change those.
+- Work on the shell can be tried with the tool `test_shell`, or `tests/shell.sh`.
+
+Tests, none of which needs an account or the network:
+
+    python3 -I tests/agents.py apps/target/release/den   # runner, trust, calling off
+    python3 -I tests/chat.py build/t-chat                # the sidebar chat, jq and wtype
+    PART=run RUN="python3 -I tests/mcp.py DEN OUT" tests/shell.sh OUT   # every tool
+
+`tests/mcp.py` cannot move a theme to the trash in there; that one line fails.

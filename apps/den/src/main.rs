@@ -1,5 +1,6 @@
 //! Den: control the Mirai desktop. With no command it opens the window.
 
+mod agent;
 mod app;
 mod game;
 mod appearance;
@@ -15,6 +16,7 @@ mod looks;
 mod plugs;
 mod mcp;
 mod performance;
+mod reach;
 mod rules;
 mod rows;
 mod studio;
@@ -65,7 +67,12 @@ den: control the Mirai desktop
   den live ID TITLE [PERCENT] | live ID done    show in the island what goes on
   den do COMMAND…         run it, and show it in the island until it ends
   den mcp                 for agents: the desktop as tools (Model Context Protocol)
-  den agents              what agents did
+  den agent list          agents on this computer, and whether they know the desktop
+  den agent connect NAME | disconnect NAME    give claude, codex or zcode Den's tools
+  den agent run [--with NAME] [--model M] [--trust safe|ask|trust] [--minutes N]
+                [--resume CHAT] [--in FOLDER] TASK    (--json tells each step)
+  den agent runs          tasks that were given, and their answers
+  den agents              what agents did on the desktop
   den lock                lock the screen
   den startup             play the power-up again
   den preview             open and close a sample window
@@ -284,6 +291,7 @@ fn act(words: &[&str], json: bool) -> Result<(), String> {
             }
             Ok(())
         }
+        ["agent", ref rest @ ..] => agent::act(rest, json),
         ["agents"] => {
             den_core::agents::seen(40).iter().for_each(|e| println!("{:<16} {:<10} {}", e.agent, e.end.split(':').next().unwrap_or_default(), e.what));
             Ok(())
@@ -312,7 +320,7 @@ fn hypr_screens() -> Vec<String> {
     all.unwrap_or_default()
 }
 
-fn show(v: &impl serde::Serialize) -> Result<(), String> {
+pub fn show(v: &impl serde::Serialize) -> Result<(), String> {
     println!("{}", serde_json::to_string(v).map_err(|e| e.to_string())?);
     Ok(())
 }
@@ -350,6 +358,27 @@ fn theme(name: &str, by: &str) -> Result<(), String> {
     s.choose_theme(&pack, None)
 }
 
+/// Marks those with mistakes as broken. False without a linter.
+pub fn lint_widgets(types: &mut [widgets::Type]) -> Result<bool, String> {
+    // Quickshell provides qs.* imports at runtime. Only ask Qt 6 for syntax,
+    // without instantiating a widget or reading settings from its folder.
+    let lint = std::path::Path::new("/usr/lib/qt6/bin/qmllint");
+    if !lint.is_file() {
+        return Ok(false);
+    }
+    for t in types.iter_mut().filter(|t| t.broken.is_none()) {
+        let out = std::process::Command::new(lint)
+            .args(["--bare", "--ignore-settings", "--only-explicit-categories"])
+            .arg(t.folder.join("Widget.qml"))
+            .output().map_err(|e| format!("qmllint: {e}"))?;
+        if !out.status.success() {
+            let msg = String::from_utf8_lossy(&out.stderr);
+            t.broken = Some(msg.trim().lines().next().unwrap_or("Widget.qml failed qmllint").into());
+        }
+    }
+    Ok(true)
+}
+
 fn widget_check(mut types: Vec<widgets::Type>, target: Option<&str>, json: bool) -> Result<(), String> {
     if let Some(name) = target {
         types.retain(|t| t.name == name);
@@ -361,21 +390,7 @@ fn widget_check(mut types: Vec<widgets::Type>, target: Option<&str>, json: bool)
             types.push(widgets::check_folder(path)?);
         }
     }
-    // Quickshell provides qs.* imports at runtime. Only ask Qt 6 for syntax,
-    // without instantiating a widget or reading settings from its folder.
-    let lint = std::path::Path::new("/usr/lib/qt6/bin/qmllint");
-    if lint.is_file() {
-        for t in types.iter_mut().filter(|t| t.broken.is_none()) {
-            let out = std::process::Command::new(lint)
-                .args(["--bare", "--ignore-settings", "--only-explicit-categories"])
-                .arg(t.folder.join("Widget.qml"))
-                .output().map_err(|e| format!("qmllint: {e}"))?;
-            if !out.status.success() {
-                let msg = String::from_utf8_lossy(&out.stderr);
-                t.broken = Some(msg.trim().lines().next().unwrap_or("Widget.qml failed qmllint").into());
-            }
-        }
-    } else {
+    if !lint_widgets(&mut types)? {
         eprintln!("Qt 6 qmllint unavailable, skipping QML syntax checks");
     }
     if json {

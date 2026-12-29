@@ -7,6 +7,10 @@ All Rust, with Iced (final choice, 2026-12-25: a Tauri and Svelte version worked
 several times the memory). It must look good and move. The app is called **Den**. Picked by the owner on 2026-12-25 from a tour of Ryoku; everything
 offered was chosen. Ryoku (GPL-3) is a reference for ideas only.
 
+**2026-12-28**: the owner plans **Rt**, a Rust crate of their own that makes QML the main
+interface of the apps, in place of Iced. Until then keep logic in crates without a window and
+add no new Iced screens.
+
 ## Shape
 
 - `core`: a library with no UI. Reads and writes every setting, applies it,
@@ -57,7 +61,7 @@ In 9: Pawprint (screenshots) is an app of its own; games, dictation (voxtype), l
 phone (KDE Connect) and key sounds (a Hyprland plugin) are pages in Den. The game bar is end-4's
 overlay (Super+G). Not tried yet: a real phone, real lights, a dictation model, a real game.
 Open in 7: getting plugins from the net (`den plugin get`, `den get`) has only unit tests, no real
-download yet; agents have no tools for add-ons or the store. Left out on purpose: Unsplash (needs a
+download yet; agents have tools for add-ons but not for the store. Left out on purpose: Unsplash (needs a
 key), MoeWalls (its robots.txt forbids downloads).
 
 1. **Den's settings pages**: settings core with undo, redo and search; windows, animations with

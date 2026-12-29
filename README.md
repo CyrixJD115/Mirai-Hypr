@@ -452,7 +452,9 @@ the independent layout in `sidebar.zcodeCards`.
   your catalog. The [widget guide](docs/WIDGETS.md) covers controls, actions and hot reload.
 - Create shell add-ons under `shell/addons/NAME/` or with `den addon new`.
   Hyprland plugins live under `plugins/NAME/`. Use `den plugin new`, then `den plugin dev`.
-- `den mcp` offers the desktop to agents. Permissions steer them; they are not a sandbox.
+- Claude Code, Codex, ZCode and local models can work on the desktop through Den.
+  Start with `den agent list`. The [agent guide](docs/AGENTS.md) covers tasks,
+  the sidebar chat and permissions, which steer agents but are not a sandbox.
 
 ### Tests
 
@@ -465,6 +467,8 @@ whole folders (restoring a backup, the trash) fail there, because those are moun
 Use a fresh output directory for each test. Build Den with
 `cargo build --locked --release --manifest-path apps/Cargo.toml -p den` first.
 
+    python3 -I tests/agents.py DEN               # agent runner with stand-ins, no accounts
+    python3 -I tests/chat.py build/t-chat        # sidebar chat, tools and agents (jq, wtype)
     python3 -I tests/reveal.py build/t-reveal    # pixel bounds, Pillow and NumPy
     tests/island.sh build/t-island              # search, media and sidebar, wtype and qalc
     tests/image-search.sh                       # stub browser, no uploads
