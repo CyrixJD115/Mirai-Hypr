@@ -99,6 +99,25 @@ Item { // Bar content region
         Component { id: leftButton; LeftSidebarButton { colBackground: side.lit ? Appearance.colors.colLayer1Hover : ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1) } }
         Component { id: rightButton; RightSidebarButton { colBackground: side.lit ? Appearance.colors.colLayer1Hover : ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1) } }
     }
+    component Group: MouseArea {
+        id: group
+        property alias parts: row.children
+        property bool start: true
+        readonly property real wants: row.implicitWidth > 0 ? row.implicitWidth + pill.padding * 2 : 0
+        width: wants
+        height: Appearance.sizes.baseBarHeight
+        anchors.verticalCenter: parent.verticalCenter
+        enabled: wants > 0
+        opacity: wants > 0 ? 1 : 0
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onPressed: event => root.pressed(event.button, start)
+        BarGroup {
+            id: pill
+            anchors.fill: parent
+            padding: 12
+            RowLayout { id: row; Layout.alignment: Qt.AlignVCenter; spacing: 14 }
+        }
+    }
     component Filler: Item { property int zone; visible: !BarLayout.zones[zone].some(n => BarLayout.kind(n) === "space"); Layout.fillWidth: true }
 
     FocusedScrollMouseArea { // Left side | scroll to change brightness
@@ -134,25 +153,6 @@ Item { // Bar content region
         anchors { top: parent.top; bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
         width: centre.width + (side > 0 ? (side + gap) * 2 : 0)
 
-        component Group: MouseArea {
-            id: group
-            property alias parts: row.children
-            property bool start: true
-            readonly property real wants: row.implicitWidth > 0 ? row.implicitWidth + pill.padding * 2 : 0
-            width: wants
-            height: Appearance.sizes.baseBarHeight
-            anchors.verticalCenter: parent.verticalCenter
-            enabled: wants > 0
-            opacity: wants > 0 ? 1 : 0
-            acceptedButtons: Qt.LeftButton | Qt.RightButton
-            onPressed: event => root.pressed(event.button, start)
-            BarGroup {
-                id: pill
-                anchors.fill: parent
-                padding: 12
-                RowLayout { id: row; Layout.alignment: Qt.AlignVCenter; spacing: 14 }
-            }
-        }
         Group {
             id: beforeGroup
             anchors { right: centre.left; rightMargin: middleSection.gap }

@@ -124,3 +124,8 @@ Before shipping, look for clipped or missing emblems, unreadable icons,
 stale colour after switching themes, shader errors and binding loops.
 Check that the previous personal theme and picture remain selected after
 installing the update.
+
+**Editing a running shell.** Qt remembers the inline components (`component Name:`)
+of a file by its path. Adding one to a file that is already loaded gives "Name is not
+a type" on reload, although a fresh start works. Restart the shell, or put the change
+in a file with a new name.

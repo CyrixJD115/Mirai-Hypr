@@ -96,7 +96,7 @@ Scope {
                         }
                     }
 
-                    VerticalBarContent {
+                    VerticalBarStrip {
                         id: barContent
                         
                         implicitWidth: Appearance.sizes.verticalBarWidth

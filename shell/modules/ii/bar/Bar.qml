@@ -101,7 +101,7 @@ Scope {
                         }
                     }
 
-                    BarContent {
+                    BarStrip {
                         id: barContent
                         
                         implicitHeight: Appearance.sizes.barHeight
