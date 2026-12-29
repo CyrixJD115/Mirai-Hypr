@@ -295,11 +295,13 @@ def run():
         if args.autostart and not existing_hook and files["hyprland.lua"].content.startswith(payload.STARTER):
             rows += [("Super+Space", "Apps, and everything else you can type"), ("Super+W", "Themes and wallpapers"),
                      ("Super+Return", "A terminal"), ("Super+,", "Den, for all settings")]
-        rows.append(("Right-click bar", "Arrange it"))
+        rows.append(("The bar", "Right-click it to arrange it"))
     rows.append(("Settings", '"$HOME/.local/bin/den"'))
     rows.append(("Update", "Run the installer again"))
     if backup:
-        rows.append(("Undo", f"./install.sh --restore {backup}"))
+        home = str(Path.home())
+        script = str(payload.ROOT / "install.sh")
+        rows.append(("Undo", f"{shlex.quote(script).replace(home, '~', 1)} --restore {backup}"))
     ui.panel("Installed" if backup else "Already up to date", rows)
 
 

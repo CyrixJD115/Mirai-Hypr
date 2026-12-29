@@ -14,6 +14,11 @@ This adds `den mcp` to the agent's own MCP servers. It has the tools from its
 next start. Other MCP clients can run the command `den mcp` themselves. Local
 models need no connection: Den gives them the tools for each task.
 
+[skills/mirai](../skills/mirai/SKILL.md) tells an agent how this desktop works, also
+without the tools. Link it to where the agent looks for skills:
+
+    ln -s "$PWD/skills/mirai" ~/.claude/skills/mirai
+
 ## Give an agent a task
 
     den agent run "Make the corners a little rounder"

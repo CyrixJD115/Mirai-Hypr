@@ -33,9 +33,9 @@ only** leaves the shell in place. **Check** inspects prerequisites and **Restore
 goes back to your last backup.
 
 Installing packages runs a **full Arch system upgrade** with `pacman -Syu
---needed`, and pacman asks once more. If you leave the startup out, then in Hyprland run `"$HOME/.local/bin/mirai-hypr"`
-once or log back in if you enabled startup. If you already launch Quickshell
-from a checkout, follow the [migration steps](docs/INSTALL.md#start-and-personalize)
+--needed`, and pacman asks once more. With the startup included, log in to Hyprland
+again. Without it, run `"$HOME/.local/bin/mirai-hypr"` once in Hyprland. If you
+already launch Quickshell from a checkout, follow the [migration steps](docs/INSTALL.md#start-and-personalize)
 before starting another instance.
 
 For future updates, run the line above again. From a clone of your own:
@@ -305,6 +305,20 @@ with the computer", one layer comes with work and one with what you do. It goes 
 It gets softer or silent beside other sound, as you like. The Ambience widget controls it. A set is a folder in `~/.local/share/furarchy/sounds` with layer1.wav to
 layer3.wav; `shell/assets/sounds/import-gx.py` makes one out of an Opera GX mod you downloaded, for your own use only.
 
+### Bar
+
+Right-click an empty place in the bar to arrange it, or run
+`qs -p shell ipc call bar edit`. Drag the parts to where you want them, put one away
+with its ×, and add others or a space or line from the panel beside it. The same
+panel moves the bar to any edge and sets its shape and thickness. The two sidebar
+buttons always stay; **Swap sides** exchanges them together with their sidebars.
+**Esc** or a second right-click ends it, and **Undo all** goes back to how it began.
+A vertical bar leaves out what has no room there.
+
+In Den it is **Bar → Order**, one line with the start, middle and end:
+
+    den set shell:bar.layout "codex, title | workspaces, clock | space, weather, tray"
+
 ### Island and right sidebar
 
 Press **Super+.** or click the media pill to open the compact island.
@@ -475,6 +489,7 @@ Use a fresh output directory for each test. Build Den with
     python3 -I tests/music-recognition.py       # stub recognizers, no audio capture
     tests/widgets.sh build/t-widgets             # all stock widgets, panels and bar, jq
     apps/den/tests/widgets.sh                    # CLI, plugin checks, concurrency and undo
+    tests/bar.sh build/t-bar                     # drags the bar's parts, swaps the sidebars
     tests/widget-engine.sh build/t-widget-engine # desktop and Game Bar interactions, jq and wtype
     tests/sounds.sh build/t-sounds               # private PipeWire monitor and WAV checks
     python3 -I tests/codex.py build/t-codex      # mock helper, navigation and drafts (wl-paste)
