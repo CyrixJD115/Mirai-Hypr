@@ -1,6 +1,7 @@
 //! Every setting of the desktop behind one door: read, change, reset, search,
 //! undo and redo. Den's window, the `den` command and agents all use this.
 
+mod merge;
 pub mod catalog;
 pub mod desk;
 mod layout;
@@ -32,7 +33,26 @@ pub struct Change {
     pub at: u64,
 }
 
-#[derive(Default, Serialize, Deserialize)]
+impl Change {
+    /// Whether taking one back would touch what the other set.
+    pub fn touches(&self, other: &Self) -> bool {
+        self.id == other.id || self.id == "several" || other.id == "several"
+    }
+}
+
+/// How things were when they were last the same as on the disk; each part
+/// only from its first change on.
+#[derive(Default)]
+struct Base {
+    shell: Option<Value>,
+    desktop: Option<Map<String, Value>>,
+    desk: Option<Value>,
+    policy: Option<Value>,
+    reactions: Option<Vec<Reaction>>,
+    history: Option<History>,
+}
+
+#[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 struct History {
     done: Vec<Change>,
@@ -67,6 +87,7 @@ pub struct Store {
     /// When our files last changed by our own hand.
     seen: Vec<Option<SystemTime>>,
     unsaved: [bool; 7],
+    base: Base,
     reload: bool,
     /// Colour the programs again once this is saved.
     redress: bool,
@@ -207,7 +228,7 @@ impl Store {
     fn at(config: PathBuf, state: PathBuf, live: bool) -> Self {
         let mut s = Self {
             config, state, live, aside: false, all: catalog(), hypr: HashMap::new(), desk: Desk::default(), shell: json!({}), desktop: Map::new(),
-            history: History::default(), last: None, seen: vec![], widgets: vec![], widget_lock: None, policy: Policy::default(), reactions: vec![], by: String::new(), unsaved: [false; 7], reload: false, redress: false,
+            history: History::default(), last: None, seen: vec![], widgets: vec![], widget_lock: None, policy: Policy::default(), reactions: vec![], by: String::new(), unsaved: [false; 7], base: Base::default(), reload: false, redress: false,
         };
         s.read_again();
         s.add_the_rest();
@@ -277,6 +298,8 @@ impl Store {
     /// Take in what other programs changed. Saves our own changes first.
     pub fn read_again(&mut self) {
         self.flush();
+        // Before reading: what changes meanwhile is then seen as new.
+        let seen = self.stamps();
         let read = |p: PathBuf| std::fs::read(p).ok();
         if let Some(d) = read(self.desk_file()).and_then(|t| serde_json::from_slice(&t).ok()) {
             self.desk = d;
@@ -301,8 +324,57 @@ impl Store {
         if let Some(h) = read(self.history_file()).and_then(|t| serde_json::from_slice(&t).ok()) {
             self.history = h;
         }
-        self.seen = self.stamps();
+        (self.seen, self.base) = (seen, Base::default());
         self.ask_hyprland();
+    }
+
+    /// Before a change: how it was.
+    fn remember(&mut self) {
+        let b = &mut self.base;
+        b.shell.get_or_insert_with(|| self.shell.clone());
+        b.desktop.get_or_insert_with(|| self.desktop.clone());
+        b.desk.get_or_insert_with(|| serde_json::to_value(&self.desk).unwrap_or_default());
+        b.policy.get_or_insert_with(|| serde_json::to_value(&self.policy).unwrap_or_default());
+        b.reactions.get_or_insert_with(|| self.reactions.clone());
+        b.history.get_or_insert_with(|| self.history.clone());
+    }
+
+    /// Take in what another program saved since, below our own changes.
+    fn join(&mut self, was: &[bool; 7]) {
+        fn read<T: serde::de::DeserializeOwned>(p: PathBuf) -> Option<T> {
+            serde_json::from_slice(&std::fs::read(p).ok()?).ok()
+        }
+        fn mix<T: Serialize + serde::de::DeserializeOwned>(base: &Value, mine: &mut T, theirs: Value) {
+            if let Some(both) = serde_json::to_value(&*mine).ok().and_then(|m| serde_json::from_value(merge::values(base, &m, theirs)).ok()) {
+                *mine = both;
+            }
+        }
+        let now = self.stamps();
+        // In the order of `stamps`.
+        let other = |i: usize| self.seen.get(i).is_some_and(|s| *s != now[i]);
+        let changed = [other(0), other(1), other(2), other(3), other(5), other(6)];
+        let base = std::mem::take(&mut self.base);
+        if was[DESK] && changed[0] && let (Some(b), Some(t)) = (&base.desk, read(self.desk_file())) {
+            mix(b, &mut self.desk, t);
+        }
+        if was[SHELL] && changed[1] && let (Some(b), Some(t)) = (&base.shell, read(self.shell_file())) {
+            self.shell = merge::values(b, &self.shell, t);
+        }
+        if was[DESKTOP] && changed[2] && let (Some(b), Ok(mut t)) = (&base.desktop, desktop::read(&self.desktop_file())) {
+            merge::objects(b, &self.desktop, &mut t);
+            self.desktop = t;
+        }
+        if was[HISTORY] && changed[3] && let (Some(b), Some(t)) = (&base.history, read(self.history_file())) {
+            self.history = merge::history(b, &self.history, t);
+        }
+        if was[AGENTS] && changed[4] && let (Some(b), Some(t)) = (&base.policy, read(self.agents_file())) {
+            mix(b, &mut self.policy, t);
+        }
+        if was[REACTIONS] && changed[5] && let (Some(b), Some(t)) = (&base.reactions, read(self.reactions_file())) {
+            self.reactions = merge::reactions(b, &self.reactions, t);
+        }
+        // What is not saved now still needs it.
+        self.base.history = base.history.filter(|_| !was[HISTORY]);
     }
 
     fn ask_hyprland(&mut self) {
@@ -583,6 +655,7 @@ impl Store {
             return Ok(());
         }
         self.apply(id, &after)?;
+        self.remember();
         let at = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
         let again = self.last.as_ref().is_some_and(|(i, t)| i == id && t.elapsed() < TOGETHER) && !matches!(id, "binds" | "look" | "plugins" | "screens" | "several");
         match self.history.done.last_mut().filter(|c| again && c.id == id && c.name == *name) {
@@ -614,11 +687,24 @@ impl Store {
     }
 
     pub fn undo(&mut self) -> Result<String, String> {
+        self.remember();
         let c = self.history.done.pop().ok_or("nothing to undo")?;
         self.step(c, true)
     }
 
+    /// Take back one change from further ago, as a new step.
+    pub fn take_back(&mut self, id: &str, at: u64) -> Result<String, String> {
+        let i = self.history.done.iter().rposition(|c| c.id == id && c.at == at && !c.name.starts_with("Back: ")).ok_or("there is no such change")?;
+        if self.history.done[i + 1..].iter().any(|c| c.touches(&self.history.done[i])) {
+            return Err("something was changed there since; use Den's history".into());
+        }
+        let c = self.history.done[i].clone();
+        self.record(id, &format!("Back: {}", c.name), c.after, c.before)?;
+        Ok(c.name)
+    }
+
     pub fn redo(&mut self) -> Result<String, String> {
+        self.remember();
         let c = self.history.undone.pop().ok_or("nothing to redo")?;
         self.step(c, false)
     }
@@ -638,6 +724,7 @@ impl Store {
     /// Make it so, here and on the desktop.
     fn apply(&mut self, id: &str, v: &Value) -> Result<(), String> {
         let read = |e: serde_json::Error| format!("{id}: {e}");
+        self.remember();
         match id {
             "look" => {
                 let look: Look = serde_json::from_value(v.clone()).map_err(read)?;
@@ -824,6 +911,15 @@ impl Store {
             }
         };
         let was = std::mem::take(&mut self.unsaved);
+        // One at a time, from looking to the last file.
+        let lock = (was != [false; 7]).then(|| {
+            let _ = std::fs::create_dir_all(&self.state);
+            let f = std::fs::File::create(self.state.join("settings.lock")).ok()?;
+            f.lock().ok().map(|()| f)
+        });
+        if lock.is_some() {
+            self.join(&was);
+        }
         if was[SHELL] {
             keep(self.shell_file(), text(&self.shell));
         }
@@ -855,6 +951,7 @@ impl Store {
         if was != [false; 7] {
             self.seen = self.stamps();
         }
+        drop(lock);
         if std::mem::take(&mut self.redress) && self.live {
             let folders = [self.config.join("furarchy/themes"), theme::folders()[1].clone()];
             if let Some(pack) = packs::resolve(&folders, &self.theme()) {
@@ -951,6 +1048,34 @@ mod tests {
         assert_eq!((again.get("hypr:general:gaps_in"), again.get("desktop:parallax")), (json!(12), json!(false)));
         assert_eq!(again.undo().unwrap(), "Let it slide");
         assert!(std::fs::read_to_string(again.lua_file()).unwrap().contains(r#"["gaps_in"] = 12"#));
+    }
+
+    #[test]
+    fn two_at_once_lose_nothing() {
+        let (mut a, d) = store("two");
+        let mut b = Store::at(d.join("config"), d.join("state"), false);
+        a.set("shell:bar.bottom", json!(true)).unwrap();
+        a.set("desktop:motionFps", json!(50)).unwrap();
+        a.set("hypr:general:gaps_in", json!(9)).unwrap();
+        b.set("shell:bar.thickness", json!(50)).unwrap();
+        b.set("desktop:parallax", json!(false)).unwrap();
+        b.set("hypr:general:gaps_out", json!(30)).unwrap();
+        a.flush();
+        b.flush();
+        let mut c = Store::at(d.join("config"), d.join("state"), false);
+        let want = [("shell:bar.bottom", json!(true)), ("desktop:motionFps", json!(50)), ("hypr:general:gaps_in", json!(9)), ("shell:bar.thickness", json!(50)), ("desktop:parallax", json!(false)), ("hypr:general:gaps_out", json!(30))];
+        for (id, v) in want {
+            assert_eq!(c.get(id), v, "{id}");
+        }
+        assert_eq!(c.past().len(), 6);
+        // Taking one back while another goes on.
+        a.read_again();
+        a.set("desktop:dailyBackup", json!(true)).unwrap();
+        c.undo().unwrap();
+        c.flush();
+        a.flush();
+        let d = Store::at(d.join("config"), d.join("state"), false);
+        assert_eq!((d.past().len(), d.is_set("hypr:general:gaps_out")), (6, false));
     }
 
     #[test]
