@@ -1,4 +1,4 @@
-"""Guided install, in-place upgrade and recovery for an existing Arch user."""
+"""All of Mirai in one go, in-place upgrade and recovery for an existing Arch user."""
 
 import argparse
 import os
@@ -24,6 +24,11 @@ APPS = (
 )
 DESKTOP = ("hyprland>=0.57", "quickshell>=0.3", "qt6-5compat", "kirigami",
            "syntax-highlighting", "jq", "cliphist")
+# Mirai runs without these. Each brings something to life that is there already.
+EXTRAS = ("libnotify", "playerctl", "pipewire", "wireplumber", "pipewire-pulse", "brightnessctl", "ddcutil",
+          "bluez-utils", "hyprpicker", "hyprsunset", "imagemagick", "cava", "wtype", "fd", "tesseract",
+          "tesseract-data-eng", "xdg-desktop-portal-hyprland", "cmake", "squashfs-tools", "bubblewrap")
+AGENTS = {"claude": "Claude Code", "codex": "Codex"}
 
 
 def arguments():
@@ -41,12 +46,20 @@ def arguments():
     actions.add_argument("--check", action="store_true", help="inspect prerequisites and exit, failing if missing")
     actions.add_argument("--dry-run", action="store_true", help="print a plan without changing anything")
     parser.add_argument("--packages", action="store_true", help="offer sudo pacman -Syu --needed for missing packages")
+    parser.add_argument("--extras", action="store_true", help="also offer the optional programs, for sound, media, OCR and more")
+    parser.add_argument("--all", action="store_true", help="the same as --packages --extras --autostart")
+    parser.add_argument("--agents", action="store_true", help="let the AI agents that are installed use the desktop through Den")
     parser.add_argument("--autostart", action="store_true", help="add a Hyprland Lua startup hook for the next login")
     parser.add_argument("--yes", "-y", action="store_true", help="accept the selected plan, keeping pacman's prompts")
     parser.add_argument("--no-motion", action="store_true", help="skip the animated reveal")
     parser.add_argument("--plain", action="store_true", help="use plain text")
     args = parser.parse_args()
-    if args.restore is not None and (not args.restore or args.autostart or args.packages or args.check):
+    if args.all:
+        if args.mode == "apps-only":
+            parser.error("--all is for the whole desktop")
+        args.packages = args.extras = args.autostart = True
+    args.packages = args.packages or args.extras
+    if args.restore is not None and (not args.restore or args.autostart or args.packages or args.agents or args.check):
         parser.error("--restore needs a backup ID or latest and cannot install or check packages or change startup")
     if args.mode == "apps-only" and args.autostart:
         parser.error("--autostart requires a desktop install or upgrade")
@@ -71,6 +84,11 @@ def missing_packages(requirements):
     if proc.returncode != 127 or not lines or not set(lines).issubset(requirements):
         raise ValueError("Could not query the local package database with pacman -T.")
     return sorted({name.split(">=")[0] for name in lines})
+
+
+def agents_here():
+    """ZCode is an app without a command: den agent connect zcode."""
+    return [key for key in AGENTS if shutil.which(key)]
 
 
 def toolchain(desktop):
@@ -112,7 +130,7 @@ def run():
     if not ui.color:
         os.environ["CARGO_TERM_COLOR"] = "never"
     ui.banner()
-    guided = ui.interactive and not (args.mode or args.restore or args.dry_run or args.check or args.packages or args.autostart)
+    guided = ui.interactive and not (args.mode or args.restore or args.dry_run or args.check or args.packages or args.extras or args.agents or args.autostart)
     if guided:
         choice = ui.choose()
         if choice == "q":
@@ -160,9 +178,30 @@ def run():
                 raise
             startup_warning = str(error)
             ui.row("Manual", startup_warning, CORAL)
-        if guided and not args.check and mode == "desktop" and not existing_hook and not startup_warning:
-            action = "Append startup to" if config.exists() else "Create a starter profile at"
-            args.autostart = ui.confirm(f"{action} {config}?")
+    requirements = APPS + (DESKTOP if desktop else ())
+    offered = EXTRAS if desktop else ()
+    lacking = missing_packages(requirements + offered + ("kitty",) * (desktop and not config.exists()))
+    if guided and not args.check:
+        items = []
+        needed = [name for name in lacking if name not in EXTRAS]
+        spare = [name for name in lacking if name in EXTRAS]
+        if needed:
+            items.append(["packages", "Arch packages", f"{len(needed)} missing. Upgrades the whole system, pacman asks", True])
+        if spare:
+            items.append(["extras", "Handy extras", f"{len(spare)} missing: " + " ".join(spare), mode == "desktop"])
+        if mode == "desktop" and not existing_hook and not startup_warning:
+            items.append(["autostart", "Start with Hyprland", "Adds a line to hyprland.lua" if config.exists() else "Creates a starter hyprland.lua", True])
+        if desktop and agents_here():
+            items.append(["agents", "Let agents use it", "Tells " + " and ".join(AGENTS[key] for key in agents_here()) + " about Den", False])
+        chosen = ui.checklist(items)
+        if chosen is None:
+            print("  Cancelled. No changes made.")
+            return
+        for key in ("packages", "extras", "autostart", "agents"):
+            setattr(args, key, key in chosen)
+        args.packages = args.packages or args.extras # one pacman run for both
+        ui.heading("The plan")
+    if desktop:
         if args.autostart and not existing_hook:
             ui.row("Startup", ("Append hook in " if config.exists() else "Create starter at ") + str(config))
         else:
@@ -177,24 +216,30 @@ def run():
         keys.remove("hyprland.lua")
     expected = deploy.snapshot(paths, keys)
     files = payload.launchers(paths)
-    requirements = APPS + (DESKTOP if desktop else ())
     if expected["skulkd.service"] not in (None, files["skulkd.service"].signature):
         ui.row("Preserve", "Existing custom skulkd.service", MINT)
         del files["skulkd.service"]
     if args.autostart:
         # Take a fresh copy after snapshotting so edits while answering are preserved.
         startup = payload.startup(config)
-        if not config.exists():
-            requirements += ("kitty",)
 
-    ui.heading("Preflight")
-    missing = missing_packages(requirements)
+    # Only what this plan needs may stop it. The rest is mentioned.
+    if desktop and not args.autostart:
+        lacking = [name for name in lacking if name != "kitty"]
+    missing = [name for name in lacking if name not in EXTRAS]
+    spare = [name for name in lacking if name in EXTRAS]
+    if not guided:
+        ui.heading("Preflight")
+    if args.agents:
+        ui.row("Agents", ", ".join(AGENTS[key] for key in agents_here()) or "None found")
+    if spare and (args.check or not args.extras):
+        ui.row("Optional", " ".join(spare) + " (--extras)")
+    if args.extras and not args.check:
+        missing = lacking
     if missing:
         ui.row("Missing", " ".join(missing), CORAL)
         command = ["sudo", "pacman", "-Syu", "--needed", *missing]
         ui.row("Full upgrade", shlex.join(command))
-        if guided and not args.check:
-            args.packages = ui.confirm("Include this full Arch system upgrade in the plan?")
         if not args.packages or args.check:
             ui.row("Packages", "Manual. Recheck after installing the missing dependencies.")
             if args.dry_run:
@@ -222,7 +267,7 @@ def run():
                 raise ValueError("Dependencies still missing after pacman. Run --check.")
             toolchain(desktop)
         ui.heading("Build  /  locked release workspace")
-        files.update(payload.build())
+        files.update(payload.build(ui, state))
         if desktop:
             ui.heading("Verify desktop files")
             files["mirai-hypr"] = payload.launcher(paths["current"])
@@ -231,18 +276,31 @@ def run():
             files["hyprland.lua"] = startup
         ui.heading("Back up and switch user files")
         backup = deploy.install(paths, files, expected, backups)
-    ui.heading("Installed" if backup else "Already up to date")
-    if backup:
-        ui.row("Undo", "./install.sh --restore " + backup)
+    if args.agents:
+        ui.heading("Agents")
+        for key in agents_here():
+            # Everything is in place by now. This must not make it look otherwise.
+            try:
+                done = subprocess.run([str(paths["den"]), "agent", "connect", key], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                good, words = done.returncode == 0, done.stdout.strip()
+            except OSError as error:
+                good, words = False, str(error)
+            ui.row(AGENTS[key], "Knows the desktop from its next start" if good else f"{words}. Try: den agent connect {key}", MINT if good else CORAL)
+    rows = []
     if desktop:
-        if args.autostart or existing_hook:
-            ui.row("Start", "Log in to Hyprland again.")
-        elif startup_warning:
-            ui.row("Start", "Review existing startup before launching Mirai. See docs/INSTALL.md.", CORAL)
-        else:
-            ui.row("Start", 'In Hyprland, run "$HOME/.local/bin/mirai-hypr" once.')
-        ui.row("Session", "No running shell or service was restarted.")
-    ui.row("Settings", '"$HOME/.local/bin/den"')
+        rows.append(("Start", "Log in to Hyprland again." if args.autostart or existing_hook else
+                     "Review the startup you have first. See docs/INSTALL.md." if startup_warning else
+                     'In Hyprland, run "$HOME/.local/bin/mirai-hypr" once.'))
+        rows.append(("Session", "No running shell or service was restarted."))
+        if args.autostart and not existing_hook and files["hyprland.lua"].content.startswith(payload.STARTER):
+            rows += [("Super+Space", "Apps, and everything else you can type"), ("Super+W", "Themes and wallpapers"),
+                     ("Super+Return", "A terminal"), ("Super+,", "Den, for all settings")]
+        rows.append(("Right-click bar", "Arrange it"))
+    rows.append(("Settings", '"$HOME/.local/bin/den"'))
+    rows.append(("Update", "Run the installer again"))
+    if backup:
+        rows.append(("Undo", f"./install.sh --restore {backup}"))
+    ui.panel("Installed" if backup else "Already up to date", rows)
 
 
 if __name__ == "__main__":

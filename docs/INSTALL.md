@@ -8,9 +8,20 @@ unsupported. There is no disk, partition, bootloader or OS setup.
 
 ## First run
 
-You need Git and Python 3. If either is missing, install them with your usual
-Arch administrator workflow. With sudo, `sudo pacman -Syu --needed git python`
-performs a full system upgrade. Then run these commands as your desktop user.
+As your desktop user:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/CyrixJD115/Mirai-Hypr/main/get.sh | bash
+```
+
+[get.sh](../get.sh) checks for Arch, offers to install Git and Python when they are
+missing, and keeps a clone in `~/.local/share/mirai-hypr/source` (or
+`$MIRAI_SOURCE`). It then starts the installer below. Run the line again to update.
+It never overwrites changes you made in that folder. Options go at the end:
+`| bash -s -- --check`.
+
+To look at everything first, clone it yourself. This needs Git and Python 3:
+`sudo pacman -Syu --needed git python` performs a full system upgrade.
 
 ```sh
 git clone https://github.com/CyrixJD115/Mirai-Hypr.git
@@ -21,15 +32,18 @@ cd Mirai-Hypr
 
 ![Mirai terminal menu with the sunrise mark and five workflows](installer.png)
 
-Type a number and press Enter. **Desktop** offers Hyprland startup, checks
-dependencies, and shows the plan before building. Enter declines a yes/no
-question. Choose **Q** to quit. A failed dependency check on the first run
-means you can review the missing packages in the menu or install them yourself.
+Move with the arrow keys and press Enter, or press the key of a line.
+**Everything** goes on to a checklist: missing Arch packages, optional extras,
+starting with Hyprland, and telling installed AI agents about the desktop. Space
+switches a line, Enter goes on. Then you see the plan, and nothing is changed until
+you answer it with `y`. In a small or plain terminal the same comes as questions.
+Choose **Q** to quit.
 
 | Task | Command |
 | --- | --- |
 | Inspect desktop prerequisites without writing files | `./install.sh --check` |
-| Preview desktop, startup and any package changes | `./install.sh --dry-run --autostart --packages` |
+| Everything, without the menu | `./install.sh --all` |
+| Preview all of that | `./install.sh --all --dry-run` |
 | Install or repair the desktop, keeping startup manual | `./install.sh --desktop` |
 | Refresh an existing Den and Hyprland desktop | `./install.sh --upgrade` |
 | Install the five apps and their helpers | `./install.sh --apps-only` |
@@ -39,8 +53,8 @@ means you can review the missing packages in the menu or install them yourself.
 
 Flags let you make each choice directly. `--yes` accepts the selected plan,
 which is required when input or output is redirected. On its own it authorizes
-only the default user install. `--autostart` and `--packages` are independent
-opt-ins. `--dry-run` never applies a plan, even with `--yes`. `--check` exits
+only the default user install. `--packages`, `--extras`, `--autostart` and
+`--agents` are independent opt-ins. `--all` stands for the first three. `--dry-run` never applies a plan, even with `--yes`. `--check` exits
 unsuccessfully when required packages, tools or source files are missing.
 
 The installer follows Den's Hologram and motion preferences. Use `--no-motion`
@@ -63,9 +77,14 @@ install the missing requirements and run `--check` again. No AUR helper is used.
 - Desktop mode adds Hyprland 0.57+, Quickshell 0.3+, the required QML modules,
   fonts and desktop utilities. A new starter config also needs Kitty. The
   [package lists](../installer/mirai.py) are shared by check and install.
+- The extras are programs Mirai uses when they are there: sound and media
+  control, brightness, Bluetooth, the colour picker, screen text and file search.
+  `--check` lists the missing ones and does not fail because of them.
 - The first locked Cargo build downloads crates and can take a while. Keep
   `apps/target` for incremental rebuilds or set `CARGO_TARGET_DIR`. The installer
-  reads Cargo's reported executables, so custom build paths work.
+  reads Cargo's reported executables, so custom build paths work. In colour, one
+  line shows how far it is, and the whole log is in
+  `~/.local/state/mirai-hypr/build.log`.
 - The shell includes sources for Vortex and Keysounds. Building these optional
   plugins also needs CMake, Hyprland headers and the libraries in each
   `plugins/*/CMakeLists.txt`. Rebuild plugins after changing Hyprland versions.

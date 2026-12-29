@@ -8,14 +8,16 @@ IDs and pack IDs for compatibility.
 ## Installer and upgrade rules
 
 Read [the installation guide](docs/INSTALL.md) before changing setup.
-`./install.sh` is the shared entry point. `apps/install.sh` forwards to the
+`./install.sh` is the shared entry point. `get.sh` is what people pipe from
+`curl`: it only fetches a clone and starts `install.sh`. `apps/install.sh` forwards to the
 apps-only path for compatibility.
 
 - Keep setup in place and per user. Check for Linux, exact `ID=arch`,
   `/etc/arch-release` and pacman. Reject derivatives, live media and root.
   Do not add disk preparation, ISO, bootloader or distribution fallback paths.
 - Keep `--check` and `--dry-run` read-only. Package installation and Hyprland
-  startup need separate opt-ins. Keep pacman's confirmation and a full
+  startup keep a flag and a line in the checklist of their own, and nothing
+  happens before the plan is accepted. Keep pacman's confirmation and a full
   `-Syu` for missing packages. Never refresh the database for a partial upgrade.
 - Use the locked workspace build and Cargo's actual executable paths.
   Stage and verify replacements, preserve unchanged files and back up before
@@ -51,6 +53,18 @@ and reveal timing across built-in, personal and AI-assisted themes. Read
   specific to Furarchy. Use [the creator guide](themes/README.md) for pack
   layout, palette choices and the portable JSON format. Preserve the data-only
   import path and preview before applying clipboard content.
+
+## The bar, agents and Rt
+
+- The bar's order is one setting, `shell:bar.layout`. A new part needs an entry in
+  `shell/services/BarLayout.qml`, a component in `BarPart.qml`, a switch in
+  `Config.qml` and its name in Den's catalog. Run `tests/bar.sh`.
+- Agents reach the desktop through `den mcp`. Read [the agent guide](docs/AGENTS.md)
+  before adding a tool: each one is weighed, and what can run a command is `Run`.
+- `apps/rt` is a submodule with [its own repository](https://github.com/CyrixJD115/Rt)
+  and lock file, outside the workspace. Change it there. Nothing of Mirai belongs in
+  it. Fyzen Explorer is an app of its own and does not depend on it. New windows are
+  written with Rt or Qt Quick, not Iced.
 
 ## Working and checking
 

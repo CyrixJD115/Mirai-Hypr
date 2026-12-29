@@ -13,32 +13,32 @@ Guard, Pawprint and Skulk.
 
 ## Install in place on Arch Linux
 
-Boot into your installed Arch system and run the installer as your regular
-user. You need Git and Python 3. Arch derivatives and live media are
-unsupported. The installer leaves disks, boot settings and personal themes alone.
+Boot into your installed Arch system and run this line as your regular user:
 
 ```sh
-git clone https://github.com/CyrixJD115/Mirai-Hypr.git
-cd Mirai-Hypr
-./install.sh --dry-run
-./install.sh
+curl -fsSL https://raw.githubusercontent.com/CyrixJD115/Mirai-Hypr/main/get.sh | bash
 ```
+
+It fetches Mirai into `~/.local/share/mirai-hypr/source` and opens the installer.
+The same line updates Mirai later. You can read [the script](get.sh) first, or
+clone this repository and run `./install.sh` yourself. Arch derivatives and live
+media are unsupported. Disks, boot settings and personal themes are left alone.
 
 ![Mirai's terminal installer on Arch Linux](docs/installer.png)
 
-Choose **Desktop** for the shell, themes, plugin sources and all five apps.
-**Upgrade** refreshes an existing Mirai desktop. **Apps only** leaves the
-shell in place. **Check** inspects prerequisites and **Restore** previews
-your last backup.
+**Everything** installs the packages, the shell, themes, plugin sources, all five
+apps and the startup. A checklist lets you leave parts out, and a plan is shown
+before anything changes. **Upgrade** refreshes an existing Mirai desktop. **Apps
+only** leaves the shell in place. **Check** inspects prerequisites and **Restore**
+goes back to your last backup.
 
-Missing packages and Hyprland startup are separate choices. Accepting the
-package step runs a **full Arch system upgrade** with `pacman -Syu --needed`.
-Startup stays manual by default. In Hyprland, run `"$HOME/.local/bin/mirai-hypr"`
+Installing packages runs a **full Arch system upgrade** with `pacman -Syu
+--needed`, and pacman asks once more. If you leave the startup out, then in Hyprland run `"$HOME/.local/bin/mirai-hypr"`
 once or log back in if you enabled startup. If you already launch Quickshell
 from a checkout, follow the [migration steps](docs/INSTALL.md#start-and-personalize)
 before starting another instance.
 
-For future updates, run these commands from the clone.
+For future updates, run the line above again. From a clone of your own:
 
 ```sh
 git pull --ff-only

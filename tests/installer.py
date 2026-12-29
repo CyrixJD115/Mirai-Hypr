@@ -110,14 +110,14 @@ class Installer(unittest.TestCase):
         prefs = self.config / "furarchy/hypr-shell.json"
         prefs.parent.mkdir(parents=True)
 
-        def menu(settings, rows=26, **extra):
+        def menu(settings, rows=26, typed=b"1\nn\n\n", **extra):
             prefs.write_text(json.dumps(settings))
             master, slave = pty.openpty()
             try:
                 termios.tcsetwinsize(slave, (rows, 80))
                 with subprocess.Popen([ROOT / "install.sh"], stdin=slave, stdout=slave, stderr=slave,
                                       env=self.env | dict(TERM="xterm-256color") | extra) as process:
-                    os.write(master, b"1\nn\nn\n")
+                    os.write(master, typed)
                     data = b""
                     while b"Cancelled." not in data:
                         if not select.select([master], [], [], 5)[0]:
@@ -130,13 +130,19 @@ class Installer(unittest.TestCase):
                 os.close(slave)
                 os.close(master)
 
-        self.assertIn(b"\033[5A", menu({}))
-        still = menu({"motion": False})
+        # Keys act at once: choose, leave the startup out, go on, and say no.
+        keys = b"11\nn\n"
+        moved = menu({}, typed=keys)
+        self.assertIn(b"\033[7A", moved)
+        self.assertIn(b"Keep Hyprland settings", moved)
+        still = menu({"motion": False}, typed=keys)
         self.assertIn(b"\033[38;2;", still)
-        self.assertNotIn(b"\033[5A", still)
+        self.assertNotIn(b"\033[7A\033", still)
+        self.assertIn(b"Cancelled", menu({"motion": False}, typed=b"\033[A\033[B\nq"))
+        self.assertIn(b"Create starter at", menu({"motion": False}, typed=b"\n\033[B\nn\n"))
         self.assertNotIn(b"\033", menu({"hologram": False}))
         self.assertNotIn(b"\033", menu({}, NO_COLOR="1"))
-        self.assertIn(b"1 Desktop", menu({}, rows=9))
+        self.assertIn(b"1 Everything", menu({}, rows=9))
         self.assertFalse(self.state.exists())
         self.assertFalse(self.lua.exists())
 
@@ -148,6 +154,61 @@ class Installer(unittest.TestCase):
         self.cli("--apps-only", "--packages", "--yes", **missing)
         self.assertEqual(self.log().count("sudo pacman -Syu --needed libvterm\n"), 1)
         self.assertEqual(self.log().count("cargo build --release --locked --workspace"), 1)
+
+    def test_everything_at_once(self):
+        self.stub("claude", "exit 0")
+        plan = self.cli("--all", "--dry-run", MISSING="playerctl")
+        self.assertIn("--needed playerctl", plan)
+        self.assertNotIn("sudo ", self.log())
+        # What is optional is mentioned, and stops nothing.
+        self.assertIn("Ready. No changes made.", self.cli("--check", MISSING="playerctl"))
+        self.cli("--desktop", "--yes", MISSING="playerctl", ok=True)
+        self.assertNotIn("sudo ", self.log())
+        self.cli("--apps-only", "--all", ok=False)
+        told = self.cli("--all", "--agents", "--yes", MISSING="libvterm>=0.3")
+        self.assertEqual(self.log().count("sudo pacman -Syu --needed libvterm\n"), 1)
+        self.assertIn("Claude Code", told)
+        self.assertEqual(self.lua.read_bytes().count(payload.START), 1)
+
+    def test_one_line_from_the_net(self):
+        origin, home = self.base / "origin", self.data / "mirai-hypr/source"
+        git = lambda *a, at=origin: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", str(at), *a], check=True, stdout=subprocess.PIPE, text=True).stdout
+        origin.mkdir()
+        git("init", "-qb", "main")
+        def release(words):
+            (origin / "install.sh").write_text(f'#!/bin/sh\necho "{words} $*"\n')
+            (origin / "install.sh").chmod(0o755)
+            git("add", "-A")
+            git("commit", "-qm", words)
+        release("first")
+        for tool in ("mkdir", "id"):
+            (self.tools / tool).symlink_to("/usr/bin/" + tool)
+
+        def get(ok=True, **extra):
+            with open(ROOT / "get.sh") as script: # as from curl, with arguments
+                done = subprocess.run(["bash", "-s", "--", "--check"], stdin=script, env=self.env | dict(MIRAI_REPO=str(origin)) | extra, text=True,
+                                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=40, start_new_session=True)
+            self.assertEqual(done.returncode == 0, ok, done.stdout)
+            return done.stdout
+        self.assertIn("first --check", get())
+        release("second")
+        self.assertIn("second --check", get())
+        (home / "install.sh").write_text("# mine")
+        self.assertIn("changes of your own", get(ok=False))
+        self.assertEqual((home / "install.sh").read_text(), "# mine")
+        git("checkout", "-q", ".", at=home)
+        git("remote", "set-url", "origin", "https://example.org/other", at=home)
+        self.assertIn("another", get(ok=False))
+        self.assertIn("pacman -Syu --needed", get(ok=False, PATH=str(self.no_git())))
+        self.assertNotIn("sudo ", self.log() if (self.base / "commands").exists() else "")
+
+    def no_git(self):
+        bare = self.base / "bare"
+        bare.mkdir()
+        for tool in self.tools.iterdir():
+            if tool.name != "git":
+                (bare / tool.name).symlink_to(tool)
+        return bare
 
     def test_apps_only_and_failed_build(self):
         self.cli("--apps-only", "--yes", ok=False, FAIL="yes")

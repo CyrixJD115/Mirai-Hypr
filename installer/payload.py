@@ -7,6 +7,8 @@ from pathlib import Path
 import re
 import shlex
 import subprocess
+import time
+from contextlib import nullcontext
 from tempfile import TemporaryDirectory
 
 from deploy import File, read
@@ -20,6 +22,7 @@ ENTRIES = {
     "pawprint": ("Pawprint", "Take a picture of the screen and mark it up", "Graphics;", "screenshot;capture;annotate;ocr;snip;"),
 }
 NATIVE = {"fyzen-explorer": "org.furarchy.FyzenExplorer", "skulk": "org.furarchy.Skulk"}
+STARTER = b"-- Mirai starter for a new Hyprland profile."
 START = b"""-- BEGIN Mirai-Hypr
 hl.on("hyprland.start", function()
     hl.exec_cmd('"$HOME/.local/bin/mirai-hypr"')
@@ -71,17 +74,37 @@ def startup(path):
     return File(old.content + b"\n\n" + START, old.mode)
 
 
-def build():
+def build(ui, state):
+    """Cargo's own words when it is redirected or plain. Otherwise one line, and a log."""
     binaries = {}
+    pretty = ui.color
+    log = state / "build.log"
+    count, seen, since = state / "build-steps", 0, time.monotonic()
+    try:
+        total = int(count.read_text())
+    except (OSError, ValueError):
+        total = (APPS / "Cargo.lock").read_text().count("[[package]]") * 5 // 4
     command = ["cargo", "build", "--release", "--locked", "--workspace",
                "--message-format=json-render-diagnostics"]
-    with subprocess.Popen(command, cwd=APPS, stdout=subprocess.PIPE) as process:
+    with log.open("wb") if pretty else nullcontext() as errors, subprocess.Popen(command, cwd=APPS, stdout=subprocess.PIPE, stderr=errors) as process:
         for line in process.stdout:
             msg = json.loads(line)
+            if pretty and "target" in msg:
+                seen += 1
+                ui.progress(min(0.99, seen / total), msg["target"]["name"], since)
             if msg["reason"] == "compiler-artifact" and msg["executable"] and "bin" in msg["target"]["kind"]:
                 binaries[msg["target"]["name"]] = Path(msg["executable"])
-        if process.wait():
-            raise ValueError("Cargo failed. Check the build output above.")
+        failed = process.wait()
+    if pretty:
+        ui.settled()
+    if failed:
+        if pretty:
+            print("\n".join(log.read_text(errors="replace").splitlines()[-30:]))
+        raise ValueError("Cargo failed. " + (f"All of it is in {log}" if pretty else "Check the build output above."))
+    if pretty:
+        count.write_text(str(seen))
+        took = int(time.monotonic() - since)
+        ui.row("Built", f"{len(BINS)} programs in {took // 60}:{took % 60:02}")
     for name in BINS:
         if name not in binaries or not binaries[name].is_file() or not os.access(binaries[name], os.X_OK):
             raise ValueError(f"Cargo did not produce an executable for {name}.")

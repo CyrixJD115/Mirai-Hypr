@@ -1,0 +1,3 @@
+[submodule "apps/rt"]
+	path = apps/rt
+	url = https://github.com/CyrixJD115/Rt.git
