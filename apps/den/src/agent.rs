@@ -25,7 +25,15 @@ pub fn act(words: &[&str], json: bool) -> Result<(), String> {
             }
             Ok(())
         }
-        ["connect", name] => runner::connect(Engine::named(name)?, true).map(|()| println!("{name} has the desktop's tools from its next start")),
+        ["connect", name] => {
+            let e = Engine::named(name)?;
+            runner::connect(e, true)?;
+            println!("{name} has the desktop's tools from its next start");
+            if e == Engine::Hermes {
+                println!("So does every Hermes chat, also by messenger. What it may do: Den → Agents, as \"Hermes\"");
+            }
+            Ok(())
+        }
         ["disconnect", name] => runner::connect(Engine::named(name)?, false),
         ["runs"] => {
             let all = runner::runs(30);

@@ -7,7 +7,7 @@ commands and tool names may still change.
 ## Connect an agent
 
     den agent list                 # what is installed, and what knows the desktop
-    den agent connect claude       # or: codex, zcode
+    den agent connect claude       # or: codex, zcode, hermes
     den agent disconnect claude
 
 This adds `den mcp` to the agent's own MCP servers. It has the tools from its
@@ -21,6 +21,11 @@ Until one is chosen, a task for ZCode ends with the command that signs it in.
 without the tools. Link it to where the agent looks for skills:
 
     ln -s "$PWD/skills/mirai" ~/.claude/skills/mirai
+
+**Hermes** runs all its chats in one service. Once connected, every one of them has
+the desktop, also those from a messenger such as Telegram. Den cannot tell them
+apart: all are "Hermes" in **Den → Agents**, and that is where you set what it may
+do. For the same reason a task cannot be given to Hermes with the trust `ask`.
 
 ## Give an agent a task
 
@@ -68,6 +73,7 @@ What an agent can do *without* Den depends on its own program:
 | Claude Code | no shell, no other MCP servers, files only in its folder | everything |
 | Codex | read-only sandbox: it can still read your files | everything |
 | ZCode | guarded mode, without its shell and file writing | everything |
+| Hermes | only Den's tools (no `ask`) | everything; Den still asks as set for "Hermes" |
 | Local model | only Den's tools | only Den's tools, without asking |
 
 This is guidance and a log, not a cage. An agent you started yourself in a

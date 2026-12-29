@@ -23,13 +23,15 @@ pub enum Engine {
     Claude,
     Codex,
     Zcode,
+    Hermes,
     Ollama,
 }
 
-pub const ENGINES: [(Engine, &str, &str); 4] = [
+pub const ENGINES: [(Engine, &str, &str); 5] = [
     (Engine::Claude, "claude", "Claude Code"),
     (Engine::Codex, "codex", "Codex"),
     (Engine::Zcode, "zcode", "ZCode"),
+    (Engine::Hermes, "hermes", "Hermes"),
     (Engine::Ollama, "ollama", "Local model"),
 ];
 
@@ -221,6 +223,27 @@ fn command(how: &How, by: &str, task: &str, session: Option<&str>) -> Result<(Co
             c.args(["--prompt", task]);
             Ok((c, false))
         }
+        Engine::Hermes => {
+            // Its chats run in a service of its own, which many share: there
+            // is no way to tell Den through it how far this one is trusted.
+            if how.trust == Mode::Ask {
+                return Err("Hermes cannot be told to ask before every change. Use safe or trust, or set what it may do in Den → Agents".into());
+            }
+            if !full && !hermes_has_den() {
+                return Err("it does not have the desktop's tools yet. Run: den agent connect hermes".into());
+            }
+            let mut c = Command::new("hermes");
+            c.args(["chat", "--query-file", "-", "--format", "stream-json"]);
+            // Without this it has a shell, files and all other servers.
+            c.args(if full { ["--yolo", "--accept-hooks"] } else { ["--toolsets", "den"] });
+            if !how.model.is_empty() {
+                c.args(["--model", &how.model]);
+            }
+            if let Some(s) = session {
+                c.args(["--resume", s, "--no-restore-cwd"]);
+            }
+            Ok((c, true))
+        }
         Engine::Ollama => Err("a local model has no program of its own".into()),
     }
 }
@@ -235,6 +258,8 @@ struct Heard {
     words: String,
     /// Set once the agent itself says how it ended.
     end: Option<bool>,
+    /// Not yet told, for one that says it word by word.
+    part: String,
 }
 
 fn clip(s: &str, most: usize) -> String {
@@ -293,6 +318,28 @@ impl Heard {
             ("turn.failed", _) => {
                 self.end = Some(false);
                 self.words = v["error"]["message"].as_str().unwrap_or("it failed").into();
+            }
+            _ => {}
+        }
+    }
+
+    fn hermes(&mut self, v: &Value, tell: &mut dyn FnMut(&Told)) {
+        self.begin(&v["session_id"], tell);
+        match v["type"].as_str() {
+            Some("text") => self.part.push_str(v["text"].as_str().unwrap_or_default()),
+            Some("tool_use") => {
+                let words = std::mem::take(&mut self.part);
+                self.say(&words, tell);
+                tell(&Told::Tool { name: plain_tool(v["name"].as_str().unwrap_or("tool")) });
+            }
+            Some("result") => {
+                let words = std::mem::take(&mut self.part);
+                let all = v["text"].as_str().unwrap_or_default();
+                self.say(if words.trim().is_empty() && self.words != all.trim() { all } else { &words }, tell);
+                self.end = Some(v["exit_code"] == 0 && v["error"].is_null());
+                if self.end == Some(false) {
+                    self.words = v["error"].as_str().unwrap_or("it failed").into();
+                }
             }
             _ => {}
         }
@@ -426,7 +473,11 @@ fn outside(how: &How, by: &str, task: &str, session: Option<&str>, dir: Option<&
             all.push_str(&line);
             all.push('\n');
         } else if let Ok(v) = serde_json::from_str::<Value>(&line) {
-            if how.engine == Engine::Claude { heard.claude(&v, tell) } else { heard.codex(&v, tell) }
+            match how.engine {
+                Engine::Claude => heard.claude(&v, tell),
+                Engine::Hermes => heard.hermes(&v, tell),
+                _ => heard.codex(&v, tell),
+            }
         }
     }
     let status = child.wait().map_err(|e| e.to_string())?;
@@ -681,6 +732,21 @@ fn zcode_config() -> PathBuf {
     std::env::var_os("ZCODE_STORAGE_DIR").filter(|v| !v.is_empty()).map_or_else(|| home.join(".zcode"), PathBuf::from).join("cli/config.json")
 }
 
+/// Whether its settings have a server "den". Asking the program takes seconds.
+fn hermes_has_den() -> bool {
+    let home = std::env::var_os("HERMES_HOME").filter(|v| !v.is_empty()).map_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".hermes"), PathBuf::from);
+    std::fs::read_to_string(home.join("config.yaml")).is_ok_and(|t| yaml_has(&t, "mcp_servers", "den"))
+}
+
+/// Whether `key` stands directly in the block `block` of a YAML file.
+fn yaml_has(text: &str, block: &str, key: &str) -> bool {
+    let name = |l: &str| l.split_once(':').map(|(n, _)| n.trim().trim_matches(['"', '\'']).to_owned());
+    let mut inside = text.lines().filter(|l| !l.trim().is_empty() && !l.trim_start().starts_with('#')).skip_while(|l| l.starts_with(' ') || name(l).as_deref() != Some(block)).skip(1).take_while(|l| l.starts_with(' ')).peekable();
+    let depth = |l: &str| l.len() - l.trim_start().len();
+    let Some(first) = inside.peek().map(|l| depth(l)) else { return false };
+    inside.any(|l| depth(l) == first && name(l).as_deref() == Some(key))
+}
+
 fn knows_den(program: &str) -> bool {
     Command::new(program).args(["mcp", "get", "den"]).stdin(Stdio::null()).output().is_ok_and(|o| o.status.success())
 }
@@ -695,6 +761,10 @@ pub fn status(e: Engine) -> Status {
         Engine::Zcode => {
             s.installed = on_path("zcode").or_else(|| on_path("zcode.AppImage")).is_some() || std::env::var_os("HOME").is_some_and(|h| Path::new(&h).join(".local/bin/zcode.AppImage").is_file());
             s.connected = Some(crate::desktop::read(&zcode_config()).is_ok_and(|c| !c.get("mcp").unwrap_or(&Value::Null)["servers"]["den"].is_null()));
+        }
+        Engine::Hermes => {
+            s.installed = on_path("hermes").is_some();
+            s.connected = Some(hermes_has_den());
         }
         Engine::Ollama => {
             s.installed = on_path("ollama").is_some();
@@ -717,8 +787,27 @@ pub fn connect(e: Engine, on: bool) -> Result<(), String> {
         (Engine::Codex, true) => tell(&["mcp", "add", "den", "--", &den, "mcp"]),
         (Engine::Codex, false) => tell(&["mcp", "remove", "den"]),
         (Engine::Zcode, _) => connect_file(&zcode_config(), &den, on),
+        (Engine::Hermes, _) => connect_hermes(&den, on),
         (Engine::Ollama, _) => Err("local models get the tools from Den by themselves".into()),
     }
+}
+
+/// It asks at its terminal, and is content with itself when nobody answers:
+/// so answer, and then look whether it did it.
+fn connect_hermes(den: &str, on: bool) -> Result<(), String> {
+    if hermes_has_den() == on {
+        return Ok(());
+    }
+    let mut c = Command::new("hermes");
+    if on { c.args(["mcp", "add", "den", "--env", "DEN_AGENT=Hermes", "--command", den, "--args", "mcp"]) } else { c.args(["mcp", "remove", "den"]) };
+    let mut child = c.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().map_err(|e| format!("hermes: {e}"))?;
+    child.stdin.take().map(|mut i| i.write_all(b"y\n"));
+    let out = child.wait_with_output().map_err(|e| e.to_string())?;
+    if hermes_has_den() == on {
+        return Ok(());
+    }
+    let said = String::from_utf8_lossy(&out.stdout);
+    Err(format!("Hermes did not take it: {}", clip(said.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("it said nothing").trim(), 300)))
 }
 
 /// Change one server in a settings file and leave the rest as it is.
@@ -749,7 +838,11 @@ mod tests {
         for l in lines {
             let v = serde_json::from_str(l).unwrap();
             let mut tell = |t: &Told| told.push(t.clone());
-            if engine == Engine::Claude { h.claude(&v, &mut tell) } else { h.codex(&v, &mut tell) }
+            match engine {
+                Engine::Claude => h.claude(&v, &mut tell),
+                Engine::Hermes => h.hermes(&v, &mut tell),
+                _ => h.codex(&v, &mut tell),
+            }
         }
         (h, told)
     }
@@ -782,6 +875,31 @@ mod tests {
     }
 
     #[test]
+    fn understands_hermes() {
+        let (h, told) = hear(Engine::Hermes, &[
+            r#"{"type":"system","subtype":"init","session_id":""}"#,
+            r#"{"type":"text","text":"Let me"}"#,
+            r#"{"type":"text","text":" look."}"#,
+            r#"{"type":"tool_use","name":"mcp__den__look_at_desktop"}"#,
+            r#"{"type":"text","text":"Mirai"}"#,
+            r#"{"type":"result","session_id":"local-1","exit_code":0,"text":"Mirai"}"#,
+        ]);
+        assert_eq!((h.session.as_str(), h.words.as_str(), h.end), ("local-1", "Mirai", Some(true)));
+        let say = |w: &str| Told::Say { words: w.into() };
+        assert_eq!(told, [say("Let me look."), Told::Tool { name: "look_at_desktop".into() }, Told::Start { session: "local-1".into() }, say("Mirai")]);
+        let (h, _) = hear(Engine::Hermes, &[r#"{"type":"result","session_id":"","exit_code":1,"text":"","error":"invalid_params"}"#]);
+        assert_eq!((h.words.as_str(), h.end), ("invalid_params", Some(false)));
+    }
+
+    #[test]
+    fn finds_a_server_in_yaml() {
+        let has = |t: &str| yaml_has(t, "mcp_servers", "den");
+        assert!(has("model:\n  default: x\nmcp_servers:\n  # mine\n  rea:\n    command: rea\n  den:\n    command: den\ntools: []\n"));
+        assert!(!has("mcp_servers:\n  rea:\n    den: no\nother:\n  den: 1\n"));
+        assert!(!has("den:\n  mcp_servers: {}\n") && !has(""));
+    }
+
+    #[test]
     fn understands_zcode() {
         let hear = |t: &str| { let mut h = Heard::default(); h.zcode(t, &mut |_| {}); h };
         let h = hear("{\n \"sessionId\": \"sess_1\",\n \"response\": \"Mirai\"\n}");
@@ -804,6 +922,9 @@ mod tests {
             assert!(a.contains("read-only") && !a.contains("danger"), "{a}");
             assert!(!a.contains("do it"), "the task is not for the list of processes");
         }
+        let how = |trust| command(&How { engine: Engine::Hermes, trust, ..Default::default() }, "Tidy", "do it", None);
+        assert!(how(Mode::Ask).is_err(), "it could not keep that promise");
+        assert!(how(Mode::Trust).unwrap().0.get_args().any(|a| a == "--yolo"));
         assert!(args(Engine::Claude, Mode::Trust).contains("bypassPermissions"));
         assert!(args(Engine::Codex, Mode::Trust).contains("danger-full-access"));
     }

@@ -27,6 +27,9 @@ if name == "claude":
     say({"type": "system", "subtype": "init", "session_id": "s1"})
     say({"type": "assistant", "session_id": "s1", "message": {"content": [{"type": "tool_use", "name": "mcp__den__list_themes"}]}})
     say({"type": "result", "subtype": "success", "is_error": False, "result": "claude did it", "session_id": "s1"})
+elif name == "hermes":
+    say({"type": "system", "subtype": "init", "session_id": ""}); say({"type": "text", "text": "hermes "}); say({"type": "text", "text": "did it"})
+    say({"type": "result", "session_id": "local-1", "exit_code": 0, "text": "hermes did it"})
 elif name == "codex":
     say({"type": "thread.started", "thread_id": "t1"})
     say({"type": "item.completed", "item": {"type": "agent_message", "text": "codex did it"}}); say({"type": "turn.completed"})
@@ -53,7 +56,7 @@ with tempfile.TemporaryDirectory(prefix="den-agents-") as tmp:
     tmp = pathlib.Path(tmp); bin = tmp / "bin"; bin.mkdir(); (tmp / "home").mkdir()
     def program(name, text):
         (bin / name).write_text(text); (bin / name).chmod(0o755)
-    for n in ("claude", "codex", "zcode"): program(n, STUB)
+    for n in ("claude", "codex", "zcode", "hermes"): program(n, STUB)
     program("notify-send", f'#!/bin/sh\necho asked >> "{tmp}/notified"\necho "$ANSWER"\n')
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Ollama)
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -61,7 +64,10 @@ with tempfile.TemporaryDirectory(prefix="den-agents-") as tmp:
     def den(*a, more={}, **k): return subprocess.run([DEN, *a], env=env | more, capture_output=True, text=True, timeout=60, **k)
     def seen(): return [json.loads(l) for l in (tmp / "seen").read_text().splitlines()]
 
-    for name in ("claude", "codex", "zcode"):
+    r = den("agent", "run", "--with", "hermes", "x"); expect("Hermes needs to know the desktop first", (r.returncode, "den agent connect hermes" in r.stderr), (1, True))
+    (tmp / "home/.hermes").mkdir(parents=True); (tmp / "home/.hermes/config.yaml").write_text("model:\n  default: x\nmcp_servers:\n  den:\n    command: den\n")
+    r = den("agent", "run", "--with", "hermes", "--trust", "ask", "x"); expect("and does not promise to ask", (r.returncode, "cannot be told" in r.stderr), (1, True))
+    for name in ("claude", "codex", "zcode", "hermes"):
         r = den("agent", "run", "--with", name, "--as", "Tidy", "make it blue")
         expect(f"{name} answers", (r.returncode, r.stdout.strip()), (0, f"{name} did it"))
         s = seen()[-1]

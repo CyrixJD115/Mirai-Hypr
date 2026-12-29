@@ -87,7 +87,7 @@ def missing_packages(requirements):
 
 
 def agents_here():
-    """ZCode is an app without a command: den agent connect zcode."""
+    """Not ZCode, an app without a command, nor Hermes, which people also reach by messenger: den agent connect NAME."""
     return [key for key in AGENTS if shutil.which(key)]
 
 
