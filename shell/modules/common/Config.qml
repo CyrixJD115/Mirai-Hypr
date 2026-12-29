@@ -248,10 +248,16 @@ Singleton {
                 property bool showButtons: true
                 property bool showAddons: true
                 property list<string> layout: ["codex", "claude", "zcode", "title", "space", "buttons", "|", "resources", "media", "workspaces", "clock", "battery", "|", "weather", "addons", "space2", "tray"] // BarLayout.qml
+                property var own: ({}) // by screen: an order of its own, with only what is in it
                 property bool swapSides: false // the sidebars and their buttons
+                property int length: 100 // of the edge, in percent
+                property string align: "center" // start, center, end; when it is shorter
+                property int opacity: 100 // of the background
+                property bool reserve: true // windows keep clear of it
                 property int thickness: 40
                 property JsonObject autoHide: JsonObject {
                     property bool enable: false
+                    property bool onlyWindows: false // only from a window that would be under it
                     property int hoverRegionWidth: 2
                     property bool pushWindows: false
                     property JsonObject showWhenPressingSuper: JsonObject {

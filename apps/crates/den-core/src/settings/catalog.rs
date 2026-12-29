@@ -344,6 +344,11 @@ fn shell(l: &mut List) {
     l.switch("shell:bar.showBackground", "Background", "Off: only the groups float over the wallpaper").words("transparent");
     l.switch("shell:bar.borderless", "Without groups", "One line instead of pills");
     l.switch("shell:bar.autoHide.enable", "Hide until needed", "It comes when the mouse touches the edge").words("autohide auto-hide");
+    l.switch("shell:bar.autoHide.onlyWindows", "Hide only from windows", "With \"Hide until needed\": it stays while no window would be under it").words("dodge windows");
+    l.switch("shell:bar.reserve", "Windows keep clear of it", "Off: it lies over them").words("exclusive zone below cover");
+    l.num("shell:bar.length", "Length", "Of the edge it is at", (40.0, 100.0, 1.0), "%").words("width panel fit");
+    l.choice("shell:bar.align", "Where, when it is shorter", "", &[(json!("start"), "Start"), (json!("center"), "Middle"), (json!("end"), "End")]).words("alignment left right");
+    l.num("shell:bar.opacity", "Background strength", "", (0.0, 100.0, 5.0), "%").words("opacity transparent translucent");
     l.num("shell:bar.thickness", "Thickness", "", (32.0, 72.0, 2.0), "px").words("height size panel");
     l.switch("shell:bar.swapSides", "Swap the sidebars", "Each with its button, to the other end").words("left right switch");
     let of = [("codex", "Codex"), ("claude", "Claude"), ("zcode", "ZCode"), ("title", "Name of the window"), ("buttons", "Buttons"), ("resources", "Processor and memory"), ("media", "The song"), ("workspaces", "Workspaces"), ("clock", "Clock"), ("battery", "Battery"), ("weather", "Weather"), ("addons", "Add-ons"), ("tray", "Tray icons"), ("space", "Takes the room that is left"), ("line", "A line")];

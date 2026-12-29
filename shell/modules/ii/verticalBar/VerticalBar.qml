@@ -56,7 +56,8 @@ Scope {
                 property bool superShow: false
                 property bool mustShow: hoverRegion.containsMouse || superShow || BarLayout.editing
                 exclusionMode: ExclusionMode.Ignore
-                exclusiveZone: (Config?.options.bar.autoHide.enable && (!mustShow || !Config?.options.bar.autoHide.pushWindows)) ? 0 :
+                readonly property bool away: !mustShow && BarLayout.hidesOn(barRoot.screen, Appearance.sizes.verticalBarWidth)
+                exclusiveZone: !BarLayout.editing && (!Config.options.bar.reserve || (Config?.options.bar.autoHide.enable && (!mustShow || !Config?.options.bar.autoHide.pushWindows))) ? 0 :
                     Appearance.sizes.baseVerticalBarWidth + (Config.options.bar.cornerStyle === 1 ? Appearance.sizes.hyprlandGapsOut : 0)
                 WlrLayershell.namespace: "quickshell:verticalBar"
                 // WlrLayershell.layer: WlrLayer.Overlay // TODO enable this when bar can hide when fullscreen
@@ -105,7 +106,9 @@ Scope {
                             bottom: parent.bottom
                             left: parent.left
                             right: undefined
-                            leftMargin: (Config?.options.bar.autoHide.enable && !mustShow) ? -Appearance.sizes.verticalBarWidth : 0
+                            leftMargin: barRoot.away ? -Appearance.sizes.verticalBarWidth : 0
+                            topMargin: BarLayout.lead(barRoot.height)
+                            bottomMargin: BarLayout.tail(barRoot.height)
                             rightMargin: 0
                         }
                         Behavior on anchors.leftMargin {
@@ -129,8 +132,7 @@ Scope {
                             }
                             PropertyChanges {
                                 target: barContent
-                                anchors.topMargin: 0
-                                anchors.rightMargin: (Config?.options.bar.autoHide.enable && !mustShow) ? -Appearance.sizes.barHeight : 0
+                                anchors.rightMargin: barRoot.away ? -Appearance.sizes.verticalBarWidth : 0
                             }
                         }
                     }
@@ -145,7 +147,7 @@ Scope {
                             right: undefined
                         }
                         width: Appearance.rounding.screenRounding
-                        active: showBarBackground && Config.options.bar.cornerStyle === 0 // Hug
+                        active: showBarBackground && Config.options.bar.cornerStyle === 0 && BarLayout.whole // Hug
 
                         states: State {
                             name: "right"
@@ -172,7 +174,7 @@ Scope {
                                 }
 
                                 implicitSize: Appearance.rounding.screenRounding
-                                color: showBarBackground ? Appearance.colors.colLayer0 : "transparent"
+                                color: showBarBackground ? Qt.alpha(Appearance.colors.colLayer0, Appearance.colors.colLayer0.a * Config.options.bar.opacity / 100) : "transparent"
 
                                 corner: RoundCorner.CornerEnum.TopLeft
                                 states: State {
@@ -191,7 +193,7 @@ Scope {
                                     right: Config.options.bar.bottom ? parent.right : undefined
                                 }
                                 implicitSize: Appearance.rounding.screenRounding
-                                color: showBarBackground ? Appearance.colors.colLayer0 : "transparent"
+                                color: showBarBackground ? Qt.alpha(Appearance.colors.colLayer0, Appearance.colors.colLayer0.a * Config.options.bar.opacity / 100) : "transparent"
 
                                 corner: RoundCorner.CornerEnum.BottomLeft
                                 states: State {

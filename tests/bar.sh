@@ -33,7 +33,7 @@ has() { [[ "$1" == *"$2"* ]] || { echo "expected '$2' in: $1"; return 1; }; }
 lacks() { [[ "$1" != *"$2"* ]] || { echo "did not expect '$2' in: $1"; return 1; }; }
 
 echo "usual: $(order)"; has "$(order)" "resources"; has "$(order)" "workspaces clock"
-shot usual .5
+shot usual .5; kitty -e sleep 60 & kitty -e sleep 60 & sleep 2; shot windows .5
 bar edit; shot editing 1.5
 
 echo "drag the clock to the end"
@@ -44,7 +44,45 @@ echo "drag the load before the window's name"
 order; [[ $(at resources) -lt 500 ]]
 echo "nothing changes when it is dropped on itself"
 before=$(order); x=$(at workspaces); "$mouse" drag "$x" 20 $((x + 4)) 20; sleep .8; [[ $(order) == "$before" ]]
-bar edit; sleep .5; shot arranged .5
+
+echo "the windows make room, and get it back"
+top() { hyprctl clients -j | jq '[.[] | select(.class == "kitty") | .at[1]] | min'; }
+[[ $(top) -gt 150 ]]
+echo "one step back at a time"
+before=$(layout); den set shell:bar.thickness 60; sleep .8; den set shell:bar.thickness 64; sleep .8
+bar undo; sleep .6; [[ $(den get shell:bar.thickness) == 60 ]]
+bar undo; sleep .6; [[ $(den get shell:bar.thickness) == 40 ]]; [[ $(layout) == "$before" ]]
+echo "a part goes from the panel into the bar"
+"$mouse" drag 60 125 900 20; sleep 1
+order; has "$(order)" weather; [[ $(den get shell:bar.weather.enable) == true ]]
+bar undo; sleep .8; lacks "$(order)" weather; [[ $(den get shell:bar.weather.enable) == false ]]
+echo "a click opens its options"
+"$mouse" click "$(at codex)" 20; shot options 1
+"$mouse" click "$(at codex)" 20; sleep .5
+bar edit; sleep .8; [[ $(top) -lt 80 ]]; shot arranged .5
+
+echo "the menu of a part"
+"$mouse" rclick "$(at clock)" 20; shot menu 1.2
+wtype -k Escape; sleep .5
+
+echo "shorter, and when it is seen"
+den set shell:bar.length 60; den set shell:bar.opacity 60; sleep 1; shot shorter .5
+# Nothing lies over anything else, and what matters most is still there.
+apart() { bar parts | jq -e 'sort_by(.start) as $p | [range(1; $p | length) | $p[.].start >= $p[. - 1].end - 1] | all' >/dev/null; }
+apart; has "$(order)" workspaces; has "$(order)" clock; lacks "$(order)" buttons
+den set shell:bar.length 100; sleep 1; apart; has "$(order)" buttons; den set shell:bar.length 60; sleep .8
+den set shell:bar.align start; sleep .6; den set shell:bar.length 100; den set shell:bar.opacity 100
+den set shell:bar.reserve false; sleep .8; [[ $(top) -lt 20 ]]; den set shell:bar.reserve true; sleep .6
+"$mouse" hover 900 700 1; den set shell:bar.autoHide.enable true; den set shell:bar.autoHide.onlyWindows true; sleep 1; shot dodging .5
+[[ $(bar hidden) == true ]]
+hyprctl dispatch workspace 5 >/dev/null 2>&1 || hyprctl eval 'hl.dispatch(hl.dsp.focus({ workspace = 5 }))' >/dev/null; sleep 1.2; shot free .5
+[[ $(bar hidden) == false ]]
+hyprctl dispatch workspace 1 >/dev/null 2>&1 || hyprctl eval 'hl.dispatch(hl.dsp.focus({ workspace = 1 }))' >/dev/null
+den set shell:bar.autoHide.enable false; den set shell:bar.autoHide.onlyWindows false; sleep .8
+
+echo "an order of its own for a screen"
+bar own true; sleep .6; same=$(order); den set shell:bar.layout "clock | workspaces | tray"; sleep .8; [[ $(order) == "$same" ]]
+bar own false; sleep .8; [[ $(order) != "$same" ]]
 
 echo "Den and agents"
 den set shell:bar.layout "clock | workspaces | media, space, tray"; sleep 1

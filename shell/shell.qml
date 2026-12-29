@@ -48,7 +48,7 @@ ShellRoot {
     component Panel: LazyLoader { active: Config.ready }
     Panel { active: Config.ready && !Config.options.bar.vertical; component: Bar {} }
     Panel { active: Config.ready && Config.options.bar.vertical; component: VerticalBar {} }
-    Panel { active: Config.ready && II.BarLayout.editing; component: BarEditor {} }
+    Panel { active: Config.ready && II.BarLayout.editing; component: BarEdit {} }
     Panel { active: Config.ready && Config.options.sidebar.cornerOpen.enable; component: ScreenCorners {} }
     Panel { active: Config.ready && Config.options.dock.enable; component: Dock {} }
     Panel { active: Config.ready && (Config.options.island.enable || GlobalStates.overviewOpen); component: Island {} }
@@ -70,6 +70,10 @@ ShellRoot {
         function close(): void { GlobalStates.barOpen = false }
         function open(): void { GlobalStates.barOpen = true }
         function edit(): void { GlobalStates.barOpen = true; II.BarLayout.editing = !II.BarLayout.editing }
+        function menu(part: string): void { II.BarLayout.menu(Ui.focused, 400, 60, part) }
+        function undo(): void { II.BarLayout.undo() }
+        function own(on: bool): void { II.BarLayout.setOwn(Ui.focused, on) }
+        function hidden(): bool { return II.BarLayout.hidesOn(Quickshell.screens.find(s => s.name === Ui.focused) ?? Quickshell.screens[0], Config.options.bar.thickness) }
         function parts(): string { return JSON.stringify(II.BarLayout.content?.shown() ?? []) }
     }
     GlobalShortcut { name: "barToggle"; description: "Toggle bar"; onPressed: GlobalStates.barOpen = !GlobalStates.barOpen }

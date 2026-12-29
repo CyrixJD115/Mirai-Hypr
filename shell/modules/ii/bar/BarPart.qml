@@ -22,6 +22,7 @@ Item {
     property bool island: false // it takes the middle
 
     readonly property string kind: BarLayout.kind(name)
+    readonly property bool on: BarLayout.isOn(name, bar.screenName)
     readonly property bool flexible: kind === "space"
     readonly property bool fits: {
         if (vertical && BarLayout.find(name)?.flat) return false;
@@ -36,9 +37,15 @@ Item {
         return true;
     }
     readonly property real along: !load.item ? 0 : vertical ? load.item.implicitHeight : kind === "media" ? 200 : load.item.implicitWidth
-    readonly property real least: BarLayout.editing ? 40 : 0
+    readonly property real least: BarLayout.editing ? 30 : 0
     readonly property bool tall: !["codex", "claude", "zcode", "buttons", "weather", "addons"].includes(kind)
-    visible: BarLayout.isOn(name) && fits && (flexible || along > 0 || BarLayout.editing)
+    readonly property bool wanted: on && fits && (flexible || along > 0 || BarLayout.editing)
+    readonly property bool crowded: bar.crowded.includes(name) // there is no room for it
+    // What it takes; the name of the window makes do with less.
+    readonly property real size: flexible ? least : kind === "title" ? Math.min(60, along) : Math.max(least, along)
+    visible: wanted && !crowded
+    onWantedChanged: bar.count()
+    onSizeChanged: bar.count()
 
     implicitWidth: vertical ? Appearance.sizes.baseVerticalBarWidth : Math.max(least, along)
     implicitHeight: vertical ? Math.max(least, along) : Appearance.sizes.baseBarHeight
@@ -50,7 +57,7 @@ Item {
     Loader {
         id: load
         anchors.centerIn: parent
-        active: BarLayout.isOn(root.name) && root.fits && !root.flexible
+        active: root.on && root.fits && !root.flexible
         width: root.vertical ? (root.tall ? root.width : implicitWidth) : Math.min(root.width, root.along)
         height: !root.vertical && root.tall ? root.height : implicitHeight
         opacity: root.along < 1 ? 0 : BarLayout.editing ? 0.55 : 1
@@ -96,24 +103,35 @@ Item {
         active: BarLayout.editing
         z: 5
         sourceComponent: Rectangle {
-            readonly property bool held: BarLayout.dragged === root.name
+            readonly property bool held: BarLayout.dragged === root.name && BarLayout.screen === root.bar.screenName
+            readonly property bool picked: BarLayout.picked === root.name && BarLayout.screen === root.bar.screenName
             opacity: held ? 0.35 : 1
-            color: Qt.alpha(Theme.neon, grip.containsMouse || held ? 0.18 : 0.06)
-            border { width: 1; color: Qt.alpha(Theme.neon, grip.containsMouse || held ? 0.9 : 0.35) }
+            color: Qt.alpha(picked ? Theme.amber : Theme.neon, grip.containsMouse || held ? 0.18 : 0.06)
+            border { width: 1; color: Qt.alpha(picked ? Theme.amber : Theme.neon, picked || grip.containsMouse || held ? 0.9 : 0.35) }
             MaterialSymbol { anchors.centerIn: parent; visible: root.along < 24; text: BarLayout.find(root.name)?.icon ?? ""; iconSize: 16; color: Theme.dim }
             MouseArea {
                 id: grip
                 anchors.fill: parent
                 hoverEnabled: true; preventStealing: true
                 cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-                acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+                property point from
                 onPressed: e => {
+                    BarLayout.screen = root.bar.screenName;
+                    from = Qt.point(e.x, e.y);
                     if (e.button === Qt.MiddleButton) Qt.callLater(BarLayout.away, root.name);
-                    else { BarLayout.dragged = root.name; BarLayout.drop = null }
+                    else if (e.button === Qt.RightButton) root.bar.menuAt(mapToItem(root.bar, e.x, e.y));
                 }
-                onPositionChanged: e => { if (held) root.bar.dragTo(mapToItem(root.bar, e.x, e.y)) }
-                onReleased: BarLayout.land()
-                onCanceled: { BarLayout.dragged = ""; BarLayout.drop = null }
+                onPositionChanged: e => {
+                    if (!(pressedButtons & Qt.LeftButton)) return;
+                    if (!held && Math.hypot(e.x - from.x, e.y - from.y) > 6) BarLayout.grab(root.name, root.bar.screenName);
+                    if (held) root.bar.dragTo(mapToItem(root.bar, e.x, e.y));
+                }
+                onReleased: e => {
+                    if (held) BarLayout.land();
+                    else if (e.button === Qt.LeftButton) BarLayout.picked = picked ? "" : root.name;
+                }
+                onCanceled: BarLayout.letGo()
             }
             Rectangle {
                 anchors { top: parent.top; right: parent.right }

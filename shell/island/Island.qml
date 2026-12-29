@@ -21,7 +21,7 @@ Variants {
         readonly property var cfg: Config.options.island
         readonly property bool here: cfg.screens === "main" || Ui.focused === modelData.name
         // In the bar's place, or on its own below it.
-        readonly property bool inBar: cfg.replaceBarMiddle && !Config.options.bar.vertical && GlobalStates.barOpen && !Config.options.bar.autoHide.enable
+        readonly property bool inBar: cfg.replaceBarMiddle && !Config.options.bar.vertical && GlobalStates.barOpen && !Config.options.bar.autoHide.enable && II.BarLayout.holdsIsland(modelData.width)
         readonly property bool low: inBar && Config.options.bar.bottom
         readonly property bool open: IslandState.open && IslandState.monitor === modelData.name
         readonly property bool centered: open && IslandState.expanded

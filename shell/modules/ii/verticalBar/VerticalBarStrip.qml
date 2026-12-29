@@ -15,10 +15,15 @@ Item { // Bar content region
     property var screen: root.QsWindow.window?.screen
     property var brightnessMonitor: Brightness.getMonitorForScreen(screen)
 
-    readonly property var middle: BarLayout.zones[1]
+    readonly property var middle: zones[1]
     readonly property int pivot: middle.indexOf("workspaces")
 
-    Component.onCompleted: BarLayout.content = root
+    readonly property string screenName: screen?.name ?? ""
+    readonly property var zones: BarLayout.zonesOf(screenName)
+    onScreenNameChanged: enlist()
+    Component.onCompleted: enlist()
+    Component.onDestruction: { const all = Object.assign({}, BarLayout.strips); if (all[screenName] === root) { delete all[screenName]; BarLayout.strips = all } }
+    function enlist() { if (screenName) BarLayout.strips = Object.assign({}, BarLayout.strips, { [screenName]: root }) }
     // For the parts, while they are dragged.
     function shown() {
         const out = [];
@@ -31,6 +36,15 @@ Item { // Bar content region
             }
         return out;
     }
+    // Left out for want of room. Counted again once things have settled.
+    property var crowded: []
+    function count() { Qt.callLater(root.recount) }
+    onHeightChanged: count()
+    function recount() {
+        if (height < 1) return;
+        const all = BarLayout.tooMany([startParts, beforeParts, centreParts, afterParts, endParts], { all: height, ends: 70, gap: 8, pad: 8, between: 4, beside: 0, centre: 0 });
+        if (all.join() !== crowded.join()) crowded = all;
+    }
     function dragTo(point) {
         const half = Math.max(90, middleSection.height / 2);
         BarLayout.drop = BarLayout.place(shown(), point.y, height / 2 - half, height / 2 + half);
@@ -39,8 +53,13 @@ Item { // Bar content region
         if (start !== BarLayout.swapped) GlobalStates.sidebarLeftOpen = !GlobalStates.sidebarLeftOpen;
         else GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen;
     }
-    function pressed(button, start) {
-        if (button === Qt.RightButton) BarLayout.editing = !BarLayout.editing;
+    function menuAt(point) {
+        const at = point.y;
+        const on = root.mapToItem(null, point.x, point.y);
+        BarLayout.menu(screenName, Config.options.bar.bottom ? screen.width - root.width - 256 : root.width, on.y, shown().find(p => at >= p.start && at <= p.end)?.name ?? "");
+    }
+    function pressed(button, start, point) {
+        if (button === Qt.RightButton) menuAt(point);
         else if (!BarLayout.editing) toggleSide(start);
     }
 
@@ -67,8 +86,14 @@ Item { // Bar content region
             fill: parent
             margins: Config.options.bar.cornerStyle === 1 ? (Appearance.sizes.hyprlandGapsOut) : 0 // idk why but +1 is needed
         }
-        color: Config.options.bar.showBackground ? Appearance.colors.colLayer0 : "transparent"
+        color: Config.options.bar.showBackground ? Qt.alpha(Appearance.colors.colLayer0, Appearance.colors.colLayer0.a * Config.options.bar.opacity / 100) : "transparent"
         radius: Config.options.bar.cornerStyle === 1 ? Appearance.rounding.windowRounding : 0
+        // A shorter one that hugs the edge is round only on its free side.
+        readonly property real free: Config.options.bar.cornerStyle === 0 && !BarLayout.whole ? Appearance.rounding.screenRounding : radius
+        topRightRadius: Config.options.bar.bottom ? radius : free
+        bottomRightRadius: Config.options.bar.bottom ? radius : free
+        topLeftRadius: Config.options.bar.bottom ? free : radius
+        bottomLeftRadius: Config.options.bar.bottom ? free : radius
         border.width: Config.options.bar.cornerStyle === 1 ? 1 : 0
         border.color: Appearance.colors.colLayer0Border
     }
@@ -85,7 +110,7 @@ Item { // Bar content region
         Component { id: leftButton; Bar.LeftSidebarButton { colBackground: side.lit ? Appearance.colors.colLayer1Hover : ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1) } }
         Component { id: rightButton; Bar.RightSidebarButton { vertical: true; colBackground: side.lit ? Appearance.colors.colLayer1Hover : ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1) } }
     }
-    component Filler: Item { property int zone; visible: !BarLayout.zones[zone].some(n => BarLayout.kind(n) === "space"); Layout.fillHeight: true }
+    component Filler: Item { property int zone; visible: !root.zones[zone].some(n => BarLayout.kind(n) === "space"); Layout.fillHeight: true }
     component Group: Bar.BarGroup {
         property alias parts: column.children
         vertical: true
@@ -102,12 +127,12 @@ Item { // Bar content region
         onScrollDown: Brightness.decreaseBrightness()
         onScrollUp: Brightness.increaseBrightness()
         onMovedAway: GlobalStates.osdBrightnessOpen = false
-        onPressed: event => root.pressed(event.button, true)
+        onPressed: event => root.pressed(event.button, true, mapToItem(root, event.x, event.y))
         ColumnLayout {
             anchors { fill: parent; bottomMargin: 10 }
             spacing: 10
             SideButton { start: true; lit: startArea.hovered }
-            Repeater { id: startParts; model: ScriptModel { values: BarLayout.zones[0] } Part { zone: 0 } }
+            Repeater { id: startParts; model: ScriptModel { values: root.zones[0] } Part { zone: 0 } }
             Filler { zone: 0 }
         }
     }
@@ -128,18 +153,18 @@ Item { // Bar content region
         onScrollDown: Audio.decrementVolume()
         onScrollUp: Audio.incrementVolume()
         onMovedAway: GlobalStates.osdVolumeOpen = false
-        onPressed: event => root.pressed(event.button, false)
+        onPressed: event => root.pressed(event.button, false, mapToItem(root, event.x, event.y))
         ColumnLayout {
             anchors { fill: parent; topMargin: 10 }
             spacing: 10
             Filler { zone: 2 }
-            Repeater { id: endParts; model: ScriptModel { values: BarLayout.zones[2] } Part { zone: 2 } }
+            Repeater { id: endParts; model: ScriptModel { values: root.zones[2] } Part { zone: 2 } }
             SideButton { start: false; lit: endArea.hovered }
         }
     }
 
     Rectangle { // here it would go
-        visible: BarLayout.drop !== null
+        visible: BarLayout.drop !== null && BarLayout.screen === root.screenName
         y: (BarLayout.drop?.at ?? 0) - 1; height: 2; width: parent.width - 6; x: 3; z: 9
         color: Theme.amber
     }

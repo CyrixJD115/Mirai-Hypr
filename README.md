@@ -307,15 +307,20 @@ layer3.wav; `shell/assets/sounds/import-gx.py` makes one out of an Opera GX mod 
 
 ### Bar
 
-Right-click an empty place in the bar to arrange it, or run
-`qs -p shell ipc call bar edit`. Drag the parts to where you want them, put one away
-with its ×, and add others or a space or line from the panel beside it. The same
-panel moves the bar to any edge and sets its shape and thickness. The two sidebar
-buttons always stay; **Swap sides** exchanges them together with their sidebars.
-**Esc** or a second right-click ends it, and **Undo all** goes back to how it began.
-A vertical bar leaves out what has no room there.
+Right-click the bar for its menu: options of the part under the pointer, parts to
+add, where the bar sits and when it is seen. **Edit the bar** opens a panel beside it,
+and the windows move over to make room.
 
-In Den it is **Bar → Order**, one line with the start, middle and end:
+- Drag parts where you want them, or from the panel into the bar. Click one for its
+  options, move it with the arrow keys, put it away with its × or **Delete**.
+- **Place**: any edge, length and where a shorter bar sits, thickness, and the sidebars
+  swapped with their buttons. Those two buttons always stay.
+- **Seen**: always, over windows, avoiding windows, or only when needed.
+- With several screens: which ones have a bar, and an order of its own for each.
+- **Undo** or **Ctrl+Z** goes back one step, **Undo all** to the beginning, **Esc** ends it.
+
+What has no room is left out, the least important first, and the panel says so. In Den
+the order is one line with the start, middle and end:
 
     den set shell:bar.layout "codex, title | workspaces, clock | space, weather, tray"
 
