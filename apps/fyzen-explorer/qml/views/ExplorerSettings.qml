@@ -73,7 +73,7 @@ Modal {
         Rectangle { height: 1; width: parent.width; color: Tema.linhaMarca }
         Row {
             Label { label: "Default view"; option: "view" }
-            SettingsChoice { option: "view"; labels: ["Last used", "Stacks", "List", "Grid"]; values: ["last", "stacks", "list", "grid"] }
+            SettingsChoice { unit: 80; option: "view"; labels: ["Last used", "Stacks", "List", "Grid", "Racks"]; values: ["last", "stacks", "list", "grid", "racks"] }
             Item { width: 15; height: 1 }
             Marcador {
                 anchors.verticalCenter: parent.verticalCenter

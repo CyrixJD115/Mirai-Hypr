@@ -169,7 +169,7 @@ scripts. See the [app plan](docs/APP-PLAN.md) and [what is planned](docs/ROADMAP
   one shader pass). It follows the desktop's theme and stands still when the window is not in use.
 - `den/`: the control app (Super+,) and the `den` command. The shell needs it: it lists and applies themes.
 - `pawprint/`: takes a picture of the screen, marks it up and frames it. `paint.rs` has all drawing.
-- [Fyzen Explorer](apps/fyzen-explorer/README.md) browses files in stacks, lists or grids.
+- [Fyzen Explorer](apps/fyzen-explorer/README.md) browses files in stacks, lists, grids or server racks.
   Run `apps/fyzen-explorer/install.sh` to install it separately, then `fyzen-explorer .`
   to open the current folder. Add `--hyprland-default` to the installer to make it
   the folder handler in Hyprland only. Add `--hyprland-portal` for native file

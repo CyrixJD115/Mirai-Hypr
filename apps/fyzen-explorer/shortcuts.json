@@ -38,6 +38,7 @@
   "stacks": ["visaoPilhas", "Ctrl+1"],
   "list": ["visaoLista", "Ctrl+2"],
   "grid": ["visaoGrade", "Ctrl+3"],
+  "racks": ["visaoRacks", "Ctrl+4"],
   "zoomIn": ["zoomMais", "Ctrl++"],
   "zoomOut": ["zoomMenos", "Ctrl+-"],
   "resetZoom": ["zoomPadrao", "Ctrl+0"],

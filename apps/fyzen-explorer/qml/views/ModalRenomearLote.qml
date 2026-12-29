@@ -31,7 +31,13 @@ Modal {
     }
     function atualizar() { espera.restart() }
     Timer { id: espera; interval: 90; onTriggered: ml.previa = ml.aberto ? (arquivos.previaRenomearLote(ml.lista, ml.regra()) || []) : [] }
-    onModoChanged: atualizar()
+    onModoChanged: { atualizar(); if (aberto) Qt.callLater(focarModo) }
+    // The field of the last mode is hidden now and would take the keys with it.
+    function focarModo() {
+        const campo = { padrao: padrao, substituir: buscar, acrescentar: prefixo }[modo]
+        if (campo) campo.focar()
+        else focar()
+    }
     onCaixaModoChanged: atualizar()
     function aplicar() {
         if (problemas || !mudam) return
@@ -53,17 +59,17 @@ Modal {
             width: parent.width; height: 64
             Row {
                 visible: ml.modo === "padrao"; spacing: 10
-                Column { spacing: 4; Codigo { text: Ds.t("lote.padraoRot"); tamanho: 11; color: Tema.texto2 } Campo { id: padrao; width: 360; mono: true; onEditado: ml.atualizar(); onAceito: ml.aplicar() } }
-                Column { spacing: 4; Codigo { text: Ds.t("lote.inicio"); tamanho: 11; color: Tema.texto2 } Campo { id: inicio; width: 70; mono: true; onEditado: ml.atualizar() } }
-                Column { spacing: 4; Codigo { text: Ds.t("lote.passo"); tamanho: 11; color: Tema.texto2 } Campo { id: passo; width: 70; mono: true; onEditado: ml.atualizar() } }
+                Column { spacing: 4; Codigo { text: Ds.t("lote.padraoRot"); tamanho: 11; color: Tema.texto2 } Campo { id: padrao; width: 360; mono: true; onEditado: ml.atualizar(); onAceito: ml.aplicar(); onCancelado: ml.fechar() } }
+                Column { spacing: 4; Codigo { text: Ds.t("lote.inicio"); tamanho: 11; color: Tema.texto2 } Campo { id: inicio; width: 70; mono: true; onEditado: ml.atualizar(); onCancelado: ml.fechar() } }
+                Column { spacing: 4; Codigo { text: Ds.t("lote.passo"); tamanho: 11; color: Tema.texto2 } Campo { id: passo; width: 70; mono: true; onEditado: ml.atualizar(); onCancelado: ml.fechar() } }
                 Leitura { width: 260; tamanho: 11; color: Tema.texto3; text: Ds.t("lote.padraoDica") }
             }
             Column {
                 visible: ml.modo === "substituir"; spacing: 6
                 Row {
                     spacing: 10
-                    Column { spacing: 4; Codigo { text: Ds.t("lote.buscar"); tamanho: 11; color: Tema.texto2 } Campo { id: buscar; width: 300; mono: mRegex.marcado; onEditado: ml.atualizar(); onAceito: ml.aplicar() } }
-                    Column { spacing: 4; Codigo { text: Ds.t("lote.trocar"); tamanho: 11; color: Tema.texto2 } Campo { id: trocar; width: 300; onEditado: ml.atualizar(); onAceito: ml.aplicar() } }
+                    Column { spacing: 4; Codigo { text: Ds.t("lote.buscar"); tamanho: 11; color: Tema.texto2 } Campo { id: buscar; width: 300; mono: mRegex.marcado; onEditado: ml.atualizar(); onAceito: ml.aplicar(); onCancelado: ml.fechar() } }
+                    Column { spacing: 4; Codigo { text: Ds.t("lote.trocar"); tamanho: 11; color: Tema.texto2 } Campo { id: trocar; width: 300; onEditado: ml.atualizar(); onAceito: ml.aplicar(); onCancelado: ml.fechar() } }
                 }
                 Row {
                     spacing: 18
@@ -84,8 +90,8 @@ Modal {
             }
             Row {
                 visible: ml.modo === "acrescentar"; spacing: 10
-                Column { spacing: 4; Codigo { text: Ds.t("lote.prefixo"); tamanho: 11; color: Tema.texto2 } Campo { id: prefixo; width: 300; onEditado: ml.atualizar(); onAceito: ml.aplicar() } }
-                Column { spacing: 4; Codigo { text: Ds.t("lote.sufixo"); tamanho: 11; color: Tema.texto2 } Campo { id: sufixo; width: 300; onEditado: ml.atualizar(); onAceito: ml.aplicar() } }
+                Column { spacing: 4; Codigo { text: Ds.t("lote.prefixo"); tamanho: 11; color: Tema.texto2 } Campo { id: prefixo; width: 300; onEditado: ml.atualizar(); onAceito: ml.aplicar(); onCancelado: ml.fechar() } }
+                Column { spacing: 4; Codigo { text: Ds.t("lote.sufixo"); tamanho: 11; color: Tema.texto2 } Campo { id: sufixo; width: 300; onEditado: ml.atualizar(); onAceito: ml.aplicar(); onCancelado: ml.fechar() } }
             }
         }
         Row {

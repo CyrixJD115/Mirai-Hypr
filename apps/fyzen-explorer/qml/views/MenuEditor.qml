@@ -15,18 +15,18 @@ Modal {
     property var observed: ({ file: [], folder: [], background: [] })
     readonly property var kinds: ["file", "folder", "background"]
     readonly property var templates: ({
-        file: ["open", "openWith", "preview", "terminal", "cut", "copy", "paste", "duplicate",
+        file: ["open", "openWith", "preview", "terminal", "builtinTerminal", "cut", "copy", "paste", "duplicate",
                "copyPath", "copyTo", "moveTo", "copyAcross", "moveAcross", "rename", "link", "trash",
                "delete", "compress", "extractHere", "extractNamed", "extractTo", "email", "services", "undo", "fileIcon", "properties"],
-        folder: ["open", "newTab", "newWindow", "terminal", "cut", "copy", "paste", "duplicate",
+        folder: ["open", "newTab", "newWindow", "terminal", "builtinTerminal", "cut", "copy", "paste", "duplicate",
                  "copyPath", "copyTo", "moveTo", "copyAcross", "moveAcross", "rename", "link", "trash",
                  "delete", "compress", "email", "services", "undo", "addPlace", "folderIcon", "properties"],
         background: ["create", "paste", "undo", "selectAll", "invert", "pattern", "hidden", "group",
-                     "split", "refresh", "terminal", "newWindow", "properties"]
+                     "split", "refresh", "terminal", "builtinTerminal", "newWindow", "properties"]
     })
     readonly property var names: ({
         open: "menu.abrir", openWith: "menu.abrirCom", preview: "menu.previa", newTab: "menu.novaAba",
-        newWindow: "menu.novaJanela", terminal: "menu.terminal", cut: "menu.recortar", copy: "menu.copiar",
+        newWindow: "menu.novaJanela", terminal: "menu.terminal", builtinTerminal: "menu.terminalFyzen", cut: "menu.recortar", copy: "menu.copiar",
         paste: "menu.colar", duplicate: "menu.duplicar", copyPath: "menu.copiarCaminho", copyTo: "menu.copiarPara",
         moveTo: "menu.moverPara", copyAcross: "menu.copiarLado", moveAcross: "menu.moverLado",
         rename: "menu.renomear", link: "novo.linkAqui", trash: "menu.lixeira", delete: "menu.apagar",

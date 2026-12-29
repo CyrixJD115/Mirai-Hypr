@@ -8,6 +8,8 @@ Item {
     property int itens: 3
     property bool itensLimite: false
     property bool acesa: false
+    // Rows can trade places while a folder is read again. Do not flash then.
+    property bool parada: false
     property bool foco: false
     property bool hover: false
     property bool alvoSoltar: false
@@ -90,7 +92,7 @@ Item {
     }
     onAcesaChanged: {
         acende.stop()
-        if (!acesa || Tema.reduzir || Tema.subtle || quieta) { pisca = acesa ? 1 : 0; onda = acesa ? n : 0; return }
+        if (!acesa || Tema.reduzir || Tema.subtle || quieta || parada) { pisca = acesa ? 1 : 0; onda = acesa ? n : 0; return }
         onda = 0
         acende.restart()
         if (completo && !vazia) { if (feixeCaixa.item) feixeCaixa.item.passar(); else feixeCaixa.active = true }

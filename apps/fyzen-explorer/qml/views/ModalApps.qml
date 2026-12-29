@@ -28,7 +28,7 @@ Modal {
     }
     Column {
         width: parent.width; spacing: 8
-        Campo { id: filtro; width: parent.width; dica: Ds.t("apps.filtrar"); onAceito: { if (ma.visiveis.length === 1) ma.escolhido = ma.visiveis[0].id; ma.ok() } }
+        Campo { id: filtro; width: parent.width; onCancelado: ma.fechar(); dica: Ds.t("apps.filtrar"); onAceito: { if (ma.visiveis.length === 1) ma.escolhido = ma.visiveis[0].id; ma.ok() } }
         Item {
             width: parent.width; height: 300
             Chanfro { anchors.fill: parent; corte: 6; preenchimento: Tema.alfa(Tema.fundo, 0.5); borda: Tema.alfa(Tema.destaque, 0.35) }

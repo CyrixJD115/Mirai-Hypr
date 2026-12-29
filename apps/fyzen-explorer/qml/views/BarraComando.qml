@@ -66,6 +66,7 @@ Item {
                     case "pilhas": return "M1.5 5L8 1.5L14.5 5L8 8.5Z M1.5 8L8 11.5L14.5 8 M1.5 11L8 14.5L14.5 11"
                     case "lista": return "M2 3H3 M6 3H14 M2 8H3 M6 8H14 M2 13H3 M6 13H14"
                     case "grade": return "M2 2H6V6H2Z M10 2H14V6H10Z M2 10H6V14H2Z M10 10H14V14H10Z"
+                    case "racks": return "M3 1.5H13V14.5H3Z M3 5.8H13 M3 10.1H13 M5.5 3.7H8.5 M5.5 8H8.5 M5.5 12.3H8.5 M10.9 3.7V3.8 M10.9 8V8.1 M10.9 12.3V12.4"
                     case "group": return "M6 1.5H10V5.5H6Z M8 5.5V8 M3.5 10.5V8H12.5V10.5 M1.5 10.5H5.5V14.5H1.5Z M10.5 10.5H14.5V14.5H10.5Z"
                     case "more": return "M8 3v0.1 M8 8v0.1 M8 13v0.1"
                     default: return ""
@@ -213,7 +214,7 @@ Item {
                                     else if (e.button === Qt.RightButton) Ds.janela.abrirMenu([
                                         { texto: "Open in new tab", acao: () => arquivos.novaAba(path) },
                                         { texto: "Open in new window", acao: () => arquivos.novaJanela(path) },
-                                        { texto: "Open terminal here", acao: () => Ds.janela.openTerminal(path) },
+                                        ...Ds.janela.terminalItems(path),
                                         { texto: "Copy folder path", acao: () => arquivos.copiarCaminhos([path]) }
                                     ], mapToItem(null, e.x, e.y))
                                     else if (seg.ultimo) b.editarCaminho()
@@ -362,7 +363,7 @@ Item {
         onBuscou: Ds.janela.focarArea()
     }
 
-    readonly property var views: ["pilhas", "lista", "grade"]
+    readonly property var views: ["pilhas", "lista", "grade", "racks"]
     Loader {
         id: paineis
         anchors.right: parent.right; anchors.rightMargin: 12

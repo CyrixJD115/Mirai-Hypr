@@ -109,7 +109,7 @@ pub fn call(method: &str, args: &Value) -> Option<Reply> {
         }
         "montar" | "desmontar" | "ejetar" => places::operate(method, a),
         "modelos" => Ok(Value::Array(templates())),
-        "terminal" => Ok(json!(apps::terminal().unwrap_or_default())),
+        "terminal" => Ok(json!(apps::terminal().unwrap_or_default().join(" "))),
         "abrirTerminal" => apps::open_terminal(a).map_err(|_| t("erro.terminal")),
         "abrir" => apps::open(a, None).map_err(|_| t("erro.abrir")),
         "abrirCom" => apps::open(a, Some(b)).map_err(|_| t("erro.abrir")),

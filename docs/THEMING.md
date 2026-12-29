@@ -89,6 +89,12 @@ for effect in holo icon; do
 done
 ```
 
+Fyzen has effects of its own beside those copies: `digital` writes files in and
+breaks them up, `corredor` and `rack` draw the hall and the racks of its Racks
+view. Edit them in `apps/fyzen-explorer/assets/shaders` and build them with the
+same `qsb` options. Each has a plain counterpart in QML for Hologram off and
+for drawing without a GPU.
+
 Use the `qsb` from your Qt 6 installation. Keep the uniform names and types
 in both QML consumers aligned with the shader. The Rust scene uses WGSL
 and rebuilds with Cargo.

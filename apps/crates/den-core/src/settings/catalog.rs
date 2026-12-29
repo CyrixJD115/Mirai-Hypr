@@ -210,7 +210,8 @@ fn fyzen(l: &mut List) {
     l.at("fyzen", "Files and folders");
     l.choice("desktop:fyzenView", "Starting view", "How to display files when you open Fyzen", &[
         (json!("last"), "Last used"), (json!("stacks"), "Stacks"), (json!("list"), "List"), (json!("grid"), "Grid"),
-    ]).words("explorer file manager default layout stacks grid list icons");
+        (json!("racks"), "Racks"),
+    ]).words("explorer file manager default layout stacks grid list racks servers skyline icons");
     l.switch("desktop:fyzenPlaces", "Places sidebar", "Show favourite folders and drives").words("explorer file manager bookmarks devices panel");
     l.switch("desktop:fyzenDetails", "Details panel", "Show information about the selection").words("explorer file manager preview properties sidebar");
     l.num("desktop:fyzenScrollSpeed", "Scroll speed", "Mouse wheel and touchpad distance", (0.5, 3.0, 0.25), "x").words("explorer file manager scrolling wheel speed");

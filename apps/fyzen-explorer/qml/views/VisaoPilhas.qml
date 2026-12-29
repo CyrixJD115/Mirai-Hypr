@@ -25,6 +25,12 @@ Item {
         todos.sort((a, b) => a - b)
         return todos.map(i => ({ tipo: ehP[i] ? "pasta" : "arquivo", indice: i }))
     }
+    Vagas { id: vagas }
+    Vagas { id: vagasLeque }
+    function acertarVagas() { vagas.acertar(entradas.map(e => e.grupo ? "grupo:" + e.grupo.id : aba.item(e.indice).caminho)) }
+    function acertarLeque() { vagasLeque.acertar(indicesLeque.map(i => aba.item(i).caminho)) }
+    onEntradasChanged: acertarVagas()
+    onIndicesLequeChanged: acertarLeque()
     readonly property var entradaAtual: entradas[cursor] || null
     readonly property var grupoAtual: entradaAtual && entradaAtual.tipo === "grupo" ? entradaAtual.grupo : null
     readonly property real zoom: Math.max(0.5, Math.min(3, (arquivos.zoom || 100) / 100))
@@ -34,12 +40,24 @@ Item {
 
     property int geracao: 0
     readonly property int maxMontagem: 60
-    Connections { target: v.aba; function onCarregou() { v.leque = null; v.subFoco = -1; v.cursor = Math.max(0, Math.min(v.cursor, v.entradas.length - 1)); v.tGeracao = Date.now(); v.geracao++; v.aoCarregar() } }
-    Connections { target: v.aba; function onCaminhoMudou() { v.cursor = 0; v.aoMudarCaminho() } }
+    Connections { target: v.aba; function onCarregou() { v.carregar() } }
+    // Counts every reading of the folder; geracao only those that open it.
+    property int leituras: 0
+    function carregar() {
+        atualizarLeque()
+        cursor = Math.max(0, Math.min(cursor, entradas.length - 1))
+        leituras++
+        if (aba.atualizacao) return
+        subFoco = -1
+        tGeracao = Date.now()
+        geracao++
+        aoCarregar()
+    }
+    Connections { target: v.aba; function onCaminhoMudou() { v.leque = null; v.cursor = 0; v.aoMudarCaminho() } }
 
     property var origem: null
     property string _caminho: ""
-    Component.onCompleted: _caminho = aba ? aba.caminho : ""
+    Component.onCompleted: { _caminho = aba ? aba.caminho : ""; acertarVagas() }
     onAbaChanged: { _caminho = aba ? aba.caminho : ""; origem = null; _voltarPara = "" }
     property string _voltarPara: ""
     function marcarOrigem(pl) {
@@ -139,6 +157,38 @@ Item {
         const c = g ? celulaDoGrupo(g) : null
         if (c) Qt.callLater(() => lequeT.voltar(c.pilha.mapToItem(v, 0, 0, c.pilha.width, c.pilha.height), c.pilha.n, c.pilha.cor, c.pilha.escala))
     }
+    // Stay in an open group when its folder is read again.
+    function atualizarLeque() {
+        if (!leque) return
+        leque = gArquivos.find(g => g.id === leque.id) || null
+        if (leque && !mostrarNoLeque(aba.atual)) {
+            paginaLeque = Math.min(paginaLeque, Math.floor((leque.indices.length - 1) / 60))
+            posLeque = Math.min(posLeque, indicesLeque.length - 1)
+        }
+    }
+    function mostrarNoLeque(i) {
+        const p = leque ? leque.indices.indexOf(i) : -1
+        if (p < 0) return false
+        paginaLeque = Math.floor(p / 60)
+        posLeque = p % 60
+        fanScroll.stop()
+        fileira.positionViewAtIndex(posLeque, GridView.Contain)
+        return true
+    }
+    function mostrar(i) {
+        if (mostrarNoLeque(i)) return
+        const k = entradas.findIndex(e => e.tipo !== "grupo" && e.indice === i)
+        if (k < 0) return
+        cursor = k
+        rolarAte(k)
+    }
+    // Also open the group a file is in, so that its name can be edited.
+    function revelar(i) {
+        const g = agruparTipos && gArquivos.find(g => g.indices.includes(i))
+        if (g && leque !== g) { abrirLeque(g); aba.selecionar(i, "unico") }
+        else if (!g) leque = null
+        mostrar(i)
+    }
     function celulaDoGrupo(g) { const k = entradas.findIndex(e => e.tipo === "grupo" && e.grupo === g); return k >= 0 ? grade.itemAtIndex(k) : null }
     property int posLeque: 0
     readonly property var indicesLeque: leque ? leque.indices.slice(paginaLeque * 60, paginaLeque * 60 + 60) : []
@@ -170,22 +220,19 @@ Item {
     LequeTransicao { id: lequeT; anchors.fill: parent }
 
     property int revModelo: 0
+    property int revLeque: 0
     Connections {
         target: v.aba ? v.aba.modelo : null
         function onRowsInserted() { v.revModelo++ }
         function onRowsRemoved() { v.revModelo++ }
         function onModelReset() { v.revModelo++ }
         function onLayoutChanged() { v.revModelo++ }
+        function onDataChanged() { if (v.leque) v.revLeque++ }
     }
     property real tGeracao: 0
     property var pilhaHover: null
     AlvoSoltar { etiquetaNoTopo: true; anchors.fill: parent; visible: !v.leque; destino: v.aba && !v.aba.ehLixeira && !v.aba.ehRecentes ? v.aba.caminho : "" }
-    MouseArea {
-        anchors.fill: parent
-        visible: !v.leque
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
-        onClicked: (e) => { if (e.button === Qt.RightButton) Ds.janela.menuItem(-1, mapToItem(null, e.x, e.y)); else v.aba.limparSelecao() }
-    }
+    AreaVazia { anchors.fill: parent; visible: !v.leque; laco: elastico }
     GridView {
         id: grade
         x: Math.max(0, (v.width - width) / 2)
@@ -198,7 +245,7 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         cacheBuffer: Math.round(v.celH * 2)
         reuseItems: true
-        model: v.entradas.length
+        model: vagas.linhas
         property real _y: 0
         property string _pasta: ""
         onContentYChanged: if (count > 0) _y = contentY
@@ -207,52 +254,122 @@ Item {
             if (pasta === _pasta && _y > 0) { const y = _y; Qt.callLater(() => { grade.contentY = Math.min(y, Math.max(grade.originY - grade.topMargin, grade.contentHeight - grade.height + grade.originY + grade.bottomMargin)) }) }
             _pasta = pasta
         }
-        MouseArea {
+        AreaVazia {
             parent: grade.contentItem
             z: -1
-            y: -grade.topMargin
+            laco: elastico
+            y: grade.originY - grade.topMargin
             width: grade.width; height: Math.max(grade.height, grade.contentHeight + grade.topMargin + grade.bottomMargin)
-            acceptedButtons: Qt.LeftButton | Qt.RightButton
-            onClicked: (e) => { if (e.button === Qt.RightButton) Ds.janela.menuItem(-1, mapToItem(null, e.x, e.y)); else v.aba.limparSelecao() }
         }
         DicaPainel { parent: grade.contentItem; z: 10; pilha: v.dicaPilha; area: grade.contentItem; topo: grade.contentY }
 
         delegate: Item {
-            id: dp
+            id: vaga
             required property int index
-            readonly property int k: index
-            readonly property var e: v.entradas[index] || null
-            readonly property var g: e && e.tipo === "grupo" ? e.grupo : null
-            readonly property bool grupo: !!g
-            readonly property int ind: e ? (e.indice ?? -1) : -1
-            property int rev: 0
-            readonly property var m: { dp.rev; v.revModelo; return ind >= 0 && v.aba ? v.aba.item(ind) : ({}) }
-            Connections {
-                target: dp.ind >= 0 && v.aba ? v.aba.modelo : null
-                function onDataChanged(a, b) { if (dp.ind >= a.row && dp.ind <= b.row) dp.rev++ }
-            }
-            readonly property bool arq: !grupo && !m.ehPasta
-            readonly property bool sel: grupo ? v.cursor === k : !!m.selecionado
-            readonly property string caminho: m.caminho || ""
-            property alias pilha: pilha
-            z: pilha.destacado >= 0 ? 2 : 0
+            property alias pilha: celula.pilha
             width: v.celW; height: v.celH
-
-            GridView.onPooled: { pilha.quieta = true; pilha.painelHover = -1 }
-            GridView.onReused: { pilha.assentar(); pilha.quieta = false; dp.pedir() }
-            function pedir() { if (dp.ind >= 0 && m.ehPasta && v.aba && v.aba.pedirSubpastas) v.aba.pedirSubpastas([dp.ind]) }
-            Component.onCompleted: {
-                pedir()
-                pilha.animarMontagem = k < v.maxMontagem && Date.now() - v.tGeracao < 500
-                pilha.iniciarMontagem()
+            z: celula.z
+            GridView.onPooled: celula.guardar()
+            GridView.onReused: celula.voltar()
+            Celula { id: celula; k: vaga.index }
+        }
+    }
+    Movimento {
+        id: mov
+        aba: v.aba
+        visible: !v.leque
+        faixa: () => {
+            const l = Math.floor((grade.contentY - grade.originY) / v.celH)
+            return [Math.max(0, (l - 1) * v.colunasW), Math.min(v.entradas.length, (l + Math.ceil(grade.height / v.celH) + 2) * v.colunasW) - 1]
+        }
+        chave: (k) => { const e = v.entradas[k]; return !e ? "" : e.grupo ? "grupo:" + e.grupo.id : v.aba.item(e.indice).caminho || "" }
+        lugar: (k) => Qt.point((k % v.colunasW) * v.celW, Math.floor(k / v.colunasW) * v.celH + grade.originY - grade.contentY)
+        passo: (k, d) => v.agruparTipos ? null : Qt.point(((k + d) % v.colunasW - k % v.colunasW) * v.celW, (Math.floor((k + d) / v.colunasW) - Math.floor(k / v.colunasW)) * v.celH)
+        canto: () => Qt.point(0, grade.contentY)
+        extras: () => {
+            const l = {}
+            for (const e of v.entradas) if (e.grupo) l["grupo:" + e.grupo.id] = [e.grupo.quantidade, { grupo: e.grupo }]
+            return l
+        }
+        assentar: () => grade.forceLayout()
+    }
+    Item {
+        parent: grade.contentItem
+        z: 4
+        Repeater {
+            model: mov.fantasmas
+            Celula {
+                required property string chave
+                required property real px
+                required property real py
+                x: px; y: py
+                enabled: false
+                morto: mov.mortos[chave] ? mov.mortos[chave].row : ({})
+                parte: mov.resto(chave)
             }
-            Component.onDestruction: if (v.pilhaHover === pilha) v.pilhaHover = null
-            Connections { target: v; function onGeracaoChanged() { pilha.animarMontagem = dp.k < v.maxMontagem; pilha.iniciarMontagem() } }
-            Connections {
-                target: pilha
-                function onPainelHoverChanged() { if (pilha.painelHover >= 0) v.pilhaHover = pilha; else if (v.pilhaHover === pilha) v.pilhaHover = null }
-            }
+        }
+    }
 
+    component Celula: Item {
+        id: dp
+        property int k: -1
+        // The row of a file that is gone and still breaking up.
+        property var morto: null
+        readonly property var e: morto ? morto.grupo && morto.caminho === undefined ? { tipo: "grupo", grupo: morto.grupo } : null : v.entradas[k] || null
+        readonly property var g: e && e.tipo === "grupo" ? e.grupo : null
+        readonly property bool grupo: !!g
+        readonly property int ind: e ? (e.indice ?? -1) : -1
+        property int rev: 0
+        readonly property var m: { dp.rev; v.revModelo; return morto && !g ? morto : ind >= 0 && v.aba ? v.aba.item(ind) : ({}) }
+        Connections {
+            target: dp.ind >= 0 && v.aba ? v.aba.modelo : null
+            function onDataChanged(a, b) { if (dp.ind >= a.row && dp.ind <= b.row) dp.rev++ }
+        }
+        readonly property bool arq: !grupo && !m.ehPasta
+        readonly property bool sel: morto ? false : grupo ? v.cursor === k : !!m.selecionado || elastico.marcados.has(ind)
+        readonly property bool editando: !morto && caminho !== "" && Ds.janela.renomeando === caminho
+        function pega(x, y) {
+            const corpo = arq ? cartaoArq : pilha
+            return (x >= corpo.x && x <= corpo.x + corpo.width && y >= corpo.y && y <= corpo.y + corpo.height)
+                || (y >= rotulo.y && y <= rotulo.y + rotulo.height && Math.abs(x - width / 2) <= rotulo.larguraNome / 2 + 6)
+        }
+        readonly property string caminho: m.caminho || ""
+        readonly property string chave: grupo ? "grupo:" + g.id : caminho
+        property real parte: mov.dado(chave)
+        readonly property point desvio: morto ? Qt.point(0, 0) : mov.desvio(chave)
+        transform: Translate { x: dp.desvio.x; y: dp.desvio.y }
+        property alias pilha: pilha
+        z: editando ? 3 : pilha.destacado >= 0 ? 2 : 0
+        width: v.celW; height: v.celH
+
+        function guardar() { pilha.quieta = true; pilha.painelHover = -1 }
+        function voltar() { pilha.assentar(); pilha.quieta = false; dp.pedir() }
+        function pedir() { if (dp.ind >= 0 && m.ehPasta && v.aba && v.aba.pedirSubpastas) v.aba.pedirSubpastas([dp.ind]) }
+        Component.onCompleted: {
+            pedir()
+            pilha.animarMontagem = !morto && k < v.maxMontagem && Date.now() - v.tGeracao < 500
+            pilha.iniciarMontagem()
+        }
+        Component.onDestruction: if (v.pilhaHover === pilha) v.pilhaHover = null
+        Connections { target: v; function onLeiturasChanged() { dp.pedir() } function onGeracaoChanged() { pilha.animarMontagem = dp.k < v.maxMontagem; pilha.iniciarMontagem() } }
+        Connections {
+            target: pilha
+            function onPainelHoverChanged() { if (pilha.painelHover >= 0) v.pilhaHover = pilha; else if (v.pilhaHover === pilha) v.pilhaHover = null }
+        }
+
+        Digital {
+            id: dig
+            x: 4; width: parent.width - 8; height: rotulo.y + 34
+            progresso: dp.parte; tempo: mov.agora; nome: dp.caminho || dp.chave
+            apagar: !!dp.morto || mov.some(dp.chave)
+            celula: Math.max(5, Math.round(8 * Math.sqrt(v.zoom)))
+        }
+        // Everything that is written in and broken up as one picture.
+        Item {
+            id: corpo
+            anchors.fill: parent
+            layer.enabled: dig.camada
+            layer.effect: dig.efeito
             Pilha {
                 id: pilha
                 visible: !dp.arq
@@ -267,6 +384,7 @@ Item {
                 raizNome: dp.grupo ? "" : (dp.m.nome || ""); raizCaminho: dp.grupo ? "" : dp.caminho; raizCodigo: dp.grupo ? "" : (dp.m.codigo || "")
                 painelFoco: !dp.grupo && v.cursor === dp.k ? v.subFoco : -1
                 acesa: dp.sel
+                parada: !!v.aba && v.aba.carregando && v.aba.atualizacao
                 foco: v.cursor === dp.k && Ds.janela.focoNaArea
                 hover: dp.grupo ? mg.containsMouse : ia.containsMouse
                 alvoSoltar: !dp.grupo && alvo.sobre
@@ -334,43 +452,66 @@ Item {
             }
             RotuloPilha {
                 id: rotulo
+                visible: !dp.editando
                 y: pilha.y + pilha.height + 6; x: 8; width: parent.width - 16
-                aceso: dp.sel; titulo: dp.grupo
+                aceso: dp.sel; titulo: dp.grupo; parte: dp.parte
                 nome: dp.grupo ? dp.g.rotulo : (dp.m.nome || "")
                 codigo: dp.grupo ? dp.g.codigo + " · " + dp.g.quantidade + " · " + dp.g.tamanhoTexto
                       : dp.arq ? Ds.tipoDe({ ehPasta: false, grupo: dp.m.grupo, nome: dp.m.nome }).replace(/^.* · /, "") + " · " + (dp.m.tamanhoTexto || "")
                       : (dp.m.codigo || "") + " · " + (dp.m.filhos === undefined || dp.m.filhos < 0 ? "…" : (dp.m.filhosLimite ? "999+" : dp.m.filhos))
             }
-            AlvoSoltar {
-                id: alvo; anchors.fill: parent; etiquetaEmbaixo: true
-                enabled: !dp.grupo
-                readonly property var sub: pilha.painel(pilha.painelHover)
-                destino: dp.grupo || dp.arq ? "" : sub && !sub.mais ? sub.caminho : dp.caminho
-                onMoveu: (x, y) => pilha.painelHover = x < 0 ? -1 : pilha.painelEm(x - pilha.x, y - pilha.y)
-            }
-            Interacao {
-                id: ia
-                anchors.fill: parent
-                z: -1
-                visible: !dp.grupo; enabled: !dp.grupo
-                indice: dp.ind; caminho: dp.caminho; ehPasta: !dp.arq; selecionado: dp.sel
-                onPressed: { v.cursor = dp.k; if (!dp.arq) v.marcarOrigem(pilha) }
-                function sondar() { pilha.painelHover = containsMouse && !dp.arq ? pilha.painelEm(mouseX - pilha.x, mouseY - pilha.y) : -1 }
-                onPositionChanged: sondar()
-                onContainsMouseChanged: sondar()
-                aoClicar: (e) => { if (dp.arq) return false; const i = pilha.painelEm(e.x - pilha.x, e.y - pilha.y); return i > 0 && v.abrirPainel(pilha, i, dp.ind) }
-            }
-            MouseArea {
-                id: mg
-                anchors.fill: parent
-                visible: dp.grupo; enabled: dp.grupo
-                hoverEnabled: true
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                cursorShape: Qt.PointingHandCursor
-                onClicked: (e) => { v.cursor = dp.k; v.aba.limparSelecao(); Ds.janela.focarArea(); if (e.button === Qt.RightButton) Ds.janela.menuItem(-1, mapToItem(null, e.x, e.y)) }
-                onDoubleClicked: v.abrirLeque(dp.g)
-            }
         }
+        CampoRenomear {
+            z: 6; x: 2; y: rotulo.y - 3; width: parent.width - 4; height: 26
+            ativo: dp.editando; alinhamento: TextInput.AlignHCenter
+        }
+        AlvoSoltar {
+            id: alvo; anchors.fill: parent; etiquetaEmbaixo: true
+            enabled: !dp.grupo
+            readonly property var sub: pilha.painel(pilha.painelHover)
+            destino: dp.grupo || dp.arq ? "" : sub && !sub.mais ? sub.caminho : dp.caminho
+            onMoveu: (x, y) => pilha.painelHover = x < 0 ? -1 : pilha.painelEm(x - pilha.x, y - pilha.y)
+        }
+        Interacao {
+            id: ia
+            anchors.fill: parent
+            z: -1
+            visible: !dp.grupo; enabled: !dp.grupo && !dp.editando
+            indice: dp.ind; caminho: dp.caminho; ehPasta: !dp.arq; selecionado: dp.sel
+            laco: elastico; pega: dp.pega
+            onPressed: { v.cursor = dp.k; if (!dp.arq) v.marcarOrigem(pilha) }
+            function sondar() { pilha.painelHover = containsMouse && !dp.arq ? pilha.painelEm(mouseX - pilha.x, mouseY - pilha.y) : -1 }
+            onPositionChanged: sondar()
+            onContainsMouseChanged: sondar()
+            aoClicar: (e) => { if (dp.arq) return false; const i = pilha.painelEm(e.x - pilha.x, e.y - pilha.y); return i > 0 && v.abrirPainel(pilha, i, dp.ind) }
+        }
+        MouseArea {
+            id: mg
+            anchors.fill: parent
+            visible: dp.grupo; enabled: dp.grupo
+            hoverEnabled: true
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            preventStealing: true
+            cursorShape: Qt.PointingHandCursor
+            onPressed: (e) => {
+                Ds.janela.guardarNome()
+                if (e.button === Qt.LeftButton && !dp.pega(e.x, e.y)) elastico.armar(mg, e)
+                else elastico.desarmar()
+            }
+            onClicked: (e) => { if (e.button === Qt.LeftButton && elastico.usado) return; v.cursor = dp.k; v.aba.limparSelecao(); Ds.janela.focarArea(); if (e.button === Qt.RightButton) Ds.janela.menuItem(-1, mapToItem(null, e.x, e.y)) }
+            onDoubleClicked: v.abrirLeque(dp.g)
+        }
+    }
+    Laco {
+        id: elastico
+        anchors.fill: parent
+        visible: !v.leque
+        alvo: grade
+        rolagem: scroll
+        readonly property rect caixa: Qt.rect(v.celW * 0.13, 6, v.celW * 0.74, v.celH - 30 * v.zoom)
+        // A pile stands for a whole type, so leave those out.
+        indicesNo: (r) => celulas(Qt.rect(r.x, r.y - grade.originY, r.width, r.height), v.celW, v.celH, v.colunasW, v.entradas.length, caixa)
+            .map(k => v.entradas[k]).filter(e => e.tipo !== "grupo").map(e => e.indice)
     }
     Rolagem {
         id: scroll
@@ -404,85 +545,162 @@ Item {
             readonly property int colunas: Math.max(1, Math.floor(width / cellWidth))
             cellWidth: 212; cellHeight: 236
             clip: true
-            model: v.indicesLeque
+            model: vagasLeque.linhas
             boundsBehavior: Flickable.StopAtBounds
+            AreaVazia {
+                parent: fileira.contentItem
+                z: -1
+                laco: lacoLeque
+                y: fileira.originY
+                width: fileira.width; height: Math.max(fileira.height, fileira.contentHeight)
+            }
             delegate: Item {
-                id: dl
+                id: vagaL
                 required property int index
-                required property int modelData
-                readonly property var it: v.aba ? v.aba.item(modelData) : ({})
-                readonly property bool sel: v.posLeque === index
-                readonly property string ext: { const nm = it.nome || "", p = nm.lastIndexOf("."); return p > 0 && nm.length - p <= 8 ? nm.slice(p + 1).toUpperCase() : Ds.tipoDe(it) }
                 width: fileira.cellWidth; height: fileira.cellHeight
-                Item {
-                    id: cartao
-                    x: 10; y: 14 + (dl.sel ? -6 : 0)
-                    Behavior on y { enabled: !Tema.reduzir; NumberAnimation { duration: Tema.rapido; easing.type: Easing.OutCubic } }
-                    width: parent.width - 20; height: 128
-                    Repeater {
-                        model: 2
-                        Chanfro {
-                            required property int index
-                            x: (2 - index) * 5; y: -(2 - index) * 5
-                            width: cartao.width; height: cartao.height
-                            corte: 10
-                            preenchimento: Tema.alfa(Tema.secundaria, 0.03)
-                            borda: Tema.alfa(dl.sel ? Tema.destaque : Tema.secundaria, dl.sel ? 0.5 : 0.22)
-                        }
-                    }
-                    Chanfro {
-                        anchors.fill: parent
-                        corte: 10
-                        preenchimento: dl.sel ? Tema.alfa(Tema.destaque, 0.85) : Tema.alfa(Tema.secundaria, ml.containsMouse ? 0.12 : 0.06)
-                        borda: dl.sel ? Tema.destaque : Tema.alfa(Tema.secundaria, ml.containsMouse ? 1 : 0.55)
-                        espessura: dl.sel ? 2 : 1
-                    }
-                    Image {
-                        id: miniL
-                        readonly property bool ok: status === Image.Ready && implicitWidth > 1
-                        anchors.fill: parent; anchors.margins: 8
-                        fillMode: Image.PreserveAspectFit
-                        source: arquivos.thumbnail(dl.it.miniatura)
-                        sourceSize.width: 360
-                        asynchronous: true
-                        visible: ok
-                    }
-                    Icone {
-                        anchors.centerIn: parent
-                        width: 64; height: 64
-                        visible: !miniL.ok
-                        fonte: dl.it.iconeUrl || ""
-                        path: dl.it.caminho || ""
-                        cor: dl.sel ? Tema.escuro : Tema.secundaria
-                    }
-                    Codigo { x: 10; y: 6; text: dl.it.codigo || ""; tamanho: 8; color: dl.sel ? Tema.escuro : Tema.texto3 }
-                }
-                NomeLongo {
-                    id: nomeL
-                    x: 8; y: cartao.y + cartao.height + 8
-                    width: parent.width - 16
-                    texto: dl.it.nome || ""; linhas: 3; tamanho: 12
-                    cor: dl.sel ? Tema.texto : Tema.texto2
-                }
-                Codigo {
-                    x: 8; y: nomeL.y + nomeL.height + 2; width: parent.width - 16
-                    horizontalAlignment: Text.AlignHCenter
-                    text: dl.ext + (dl.it.tamanhoTexto ? " · " + dl.it.tamanhoTexto : "")
-                    tamanho: 9; color: dl.sel ? Tema.secundaria : Tema.texto3
-                }
-                Interacao {
-                    id: ml
-                    anchors.fill: parent
-                    z: -1
-                    indice: dl.modelData; caminho: dl.it.caminho || ""; selecionado: dl.sel
-                    onPressed: v.posLeque = dl.index
+                Carta { index: vagaL.index }
+            }
+        }
+        Movimento {
+            id: movLeque
+            aba: v.aba
+            visible: !!v.leque
+            faixa: () => {
+                const l = Math.floor(fileira.contentY / fileira.cellHeight)
+                return [Math.max(0, (l - 1) * fileira.colunas), Math.min(v.indicesLeque.length, (l + Math.ceil(fileira.height / fileira.cellHeight) + 2) * fileira.colunas) - 1]
+            }
+            chave: (k) => v.aba.item(v.indicesLeque[k]).caminho || ""
+            lugar: (k) => Qt.point((k % fileira.colunas) * fileira.cellWidth, Math.floor(k / fileira.colunas) * fileira.cellHeight + fileira.originY - fileira.contentY)
+            canto: () => Qt.point(0, fileira.contentY)
+            assentar: () => { v.atualizarLeque(); fileira.forceLayout() }
+        }
+        Item {
+            parent: fileira.contentItem
+            z: 4
+            Repeater {
+                model: movLeque.fantasmas
+                Carta {
+                    required property string chave
+                    required property real px
+                    required property real py
+                    x: px; y: py
+                    enabled: false
+                    morto: movLeque.mortos[chave] ? movLeque.mortos[chave].row : ({})
+                    parte: movLeque.resto(chave)
                 }
             }
+        }
+        Laco {
+            id: lacoLeque
+            anchors.fill: parent
+            alvo: fileira
+            rolagem: fanScroll
+            indicesNo: (r) => celulas(Qt.rect(r.x, r.y - fileira.originY, r.width, r.height), fileira.cellWidth, fileira.cellHeight,
+                                      fileira.colunas, v.indicesLeque.length, Qt.rect(10, 14, fileira.cellWidth - 20, 170)).map(k => v.indicesLeque[k])
         }
         Rolagem {
             id: fanScroll
             x: 0; y: fileira.y; width: fileira.width + 26; height: fileira.height
             alvo: fileira; passo: fileira.cellHeight; zoomEnabled: true
+        }
+    }
+    component Carta: Item {
+        id: dl
+        property int index: -1
+        property var morto: null
+        readonly property int ind: morto ? -1 : v.indicesLeque[index] ?? -1
+        readonly property var it: { v.revModelo; v.revLeque; return morto ? morto : v.aba ? v.aba.item(ind) : ({}) }
+        readonly property bool sel: !morto && (lacoLeque.marcados.has(ind) || (!!v.aba && v.aba.selecionados.includes(it.caminho)))
+        readonly property bool editando: !morto && !!it.caminho && Ds.janela.renomeando === it.caminho
+        readonly property string ext: { const nm = it.nome || "", p = nm.lastIndexOf("."); return p > 0 && nm.length - p <= 8 ? nm.slice(p + 1).toUpperCase() : Ds.tipoDe(it) }
+        property real parte: movLeque.dado(it.caminho)
+        readonly property point desvio: morto ? Qt.point(0, 0) : movLeque.desvio(it.caminho)
+        transform: Translate { x: dl.desvio.x; y: dl.desvio.y }
+        width: fileira.cellWidth; height: fileira.cellHeight
+        Digital {
+            id: digL
+            x: 6; y: 2; width: parent.width - 12; height: nomeL.y + 40
+            progresso: dl.parte; tempo: movLeque.agora; nome: dl.it.caminho || ""
+            apagar: !!dl.morto || movLeque.some(dl.it.caminho)
+            celula: 8
+        }
+        Item {
+            id: corpoL
+            anchors.fill: parent
+            layer.enabled: digL.camada
+            layer.effect: digL.efeito
+            Item {
+                id: cartao
+                x: 10; y: 14 + (dl.sel ? -6 : 0)
+                Behavior on y { enabled: !Tema.reduzir; NumberAnimation { duration: Tema.rapido; easing.type: Easing.OutCubic } }
+                width: parent.width - 20; height: 128
+                Repeater {
+                    model: 2
+                    Chanfro {
+                        required property int index
+                        x: (2 - index) * 5; y: -(2 - index) * 5
+                        width: cartao.width; height: cartao.height
+                        corte: 10
+                        preenchimento: Tema.alfa(Tema.secundaria, 0.03)
+                        borda: Tema.alfa(dl.sel ? Tema.destaque : Tema.secundaria, dl.sel ? 0.5 : 0.22)
+                    }
+                }
+                Chanfro {
+                    anchors.fill: parent
+                    corte: 10
+                    preenchimento: dl.sel ? Tema.alfa(Tema.destaque, 0.85) : Tema.alfa(Tema.secundaria, ml.containsMouse ? 0.12 : 0.06)
+                    borda: dl.sel ? Tema.destaque : Tema.alfa(Tema.secundaria, ml.containsMouse ? 1 : 0.55)
+                    espessura: dl.sel || v.posLeque === dl.index ? 2 : 1
+                }
+                Image {
+                    id: miniL
+                    readonly property bool ok: status === Image.Ready && implicitWidth > 1
+                    anchors.fill: parent; anchors.margins: 8
+                    fillMode: Image.PreserveAspectFit
+                    source: arquivos.thumbnail(dl.it.miniatura)
+                    sourceSize.width: 360
+                    asynchronous: true
+                    visible: ok
+                }
+                Icone {
+                    anchors.centerIn: parent
+                    width: 64; height: 64
+                    visible: !miniL.ok
+                    fonte: dl.it.iconeUrl || ""
+                    path: dl.it.caminho || ""
+                    cor: dl.sel ? Tema.escuro : Tema.secundaria
+                }
+                Codigo { x: 10; y: 6; text: dl.it.codigo || ""; tamanho: 8; color: dl.sel ? Tema.escuro : Tema.texto3 }
+            }
+            NomeLongo {
+                id: nomeL
+                visible: !dl.editando
+                x: 8; y: cartao.y + cartao.height + 8
+                width: parent.width - 16
+                texto: dl.it.nome || ""; linhas: 3; tamanho: 12; parte: dl.parte
+                cor: dl.sel ? Tema.texto : Tema.texto2
+            }
+            Codigo {
+                x: 8; y: nomeL.y + nomeL.height + 2; width: parent.width - 16
+                horizontalAlignment: Text.AlignHCenter
+                text: dl.ext + (dl.it.tamanhoTexto ? " · " + dl.it.tamanhoTexto : "")
+                tamanho: 9; color: dl.sel ? Tema.secundaria : Tema.texto3
+            }
+        }
+        CampoRenomear {
+            z: 6; x: 4; y: nomeL.y - 4; width: parent.width - 8; height: 26
+            ativo: dl.editando; alinhamento: TextInput.AlignHCenter
+        }
+        Interacao {
+            id: ml
+            anchors.fill: parent
+            z: -1
+            indice: dl.ind; caminho: dl.it.caminho || ""; selecionado: dl.sel
+            enabled: !dl.editando
+            laco: lacoLeque
+            pega: (x, y) => (x >= cartao.x && x <= cartao.x + cartao.width && y >= cartao.y && y <= cartao.y + cartao.height)
+                || (y >= nomeL.y && y <= nomeL.y + nomeL.height && Math.abs(x - width / 2) <= nomeL.largura / 2 + 6)
+            onPressed: v.posLeque = dl.index
         }
     }
 }

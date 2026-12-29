@@ -50,7 +50,13 @@ const steps = [
         check(janela.visao.entradas.length < 40, "grouped stacks")
         t.agruparTipos = false
     },
-    () => time("stacks to list", () => { t.visao = "lista" }),
+    () => time("stacks to racks", () => { t.visao = "racks" }),
+    () => {
+        check(janela.visao.total === total, "racks")
+        time("fly to the last rack", () => janela.visao.mostrar(total - 1))
+        check(janela.visao.retDe(total - 1).y > 0, "last rack")
+    },
+    () => time("racks to list", () => { t.visao = "lista" }),
     () => {
         t.modelo.rowsInserted.connect(() => {
             if (t.buscando && t.modelo.count > 0 && t.modelo.count < 5000) incremental = true
@@ -77,12 +83,12 @@ const steps = [
 // Switch while Qt is still creating delegates just outside the viewport.
 // A destroyed creation context is a failure, even if the next view renders.
 let switches = 0
-const switchCount = 18
+const switchCount = 24
 function rotateViews() {
     try {
         if (switches === 0) t.selecionar(t.indiceDe(chosen), "unico")
         if (switches < switchCount) {
-            t.visao = ["pilhas", "grade", "lista"][switches++ % 3]
+            t.visao = ["pilhas", "grade", "racks", "lista"][switches++ % 4]
             check(janela.visao && janela.visao.aba === t, "replaced view")
             check(t.selecionados[0] === chosen, "selection during view change")
             janela.depois(22, rotateViews)

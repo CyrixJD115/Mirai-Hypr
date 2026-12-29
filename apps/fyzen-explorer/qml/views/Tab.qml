@@ -14,6 +14,10 @@ QtObject {
     property string codigo: "0x000000"
     property var migalhas: []
     property bool carregando: false
+    // True while the folder on screen is read again, and in the carregou that
+    // follows. Views update in place then, instead of making an entrance.
+    readonly property bool atualizacao: caminho !== "" && _lido === caminho
+    property string _lido: ""
     property string erro: ""
     property string livre: ""
     property string contagem: ""
@@ -45,6 +49,11 @@ QtObject {
     signal atualMudou()
     signal gruposMudou()
     signal carregou()
+    // Around a refresh that added or removed files. chegaram has new paths,
+    // sairam rows that are gone, trocaram old paths by new ones after a rename
+    // and antes the index every path had.
+    signal vaiMudar()
+    signal mudou(var chegaram, var sairam, var trocaram, var antes)
     signal navegou(string direcao)
 
     property var _history: []
@@ -61,6 +70,9 @@ QtObject {
     property var _watched: []
     property var _searchOptions: ({})
     property int _scan: 0
+    property bool _suja: false
+    property real _inicio: 0
+    property real _custo: 0
     property int _count: 0
     property int _search: 0
     property var _pending: ({})
@@ -70,7 +82,7 @@ QtObject {
     function _options() {
         return { ordem: ordem, decrescente: decrescente, agrupar: agrupar, recentes: ehRecentes }
     }
-    readonly property var views: ({stacks: "pilhas", list: "lista", grid: "grade"})
+    readonly property var views: ({stacks: "pilhas", list: "lista", grid: "grade", racks: "racks"})
     readonly property var sortKeys: ({name: "nome", size: "tamanho", date: "data", type: "tipo"})
     readonly property string viewName: Object.keys(views).find(k => views[k] === visao) || "stacks"
     function _applyOptions(options) {
@@ -237,6 +249,7 @@ QtObject {
         carregando = false
     }
     function _clear() {
+        _lido = ""
         _all = []
         _visible = []
         _byPath = {}
@@ -251,6 +264,8 @@ QtObject {
     function _reload() {
         if (_closed) return
         _cancel()
+        _suja = false
+        _inicio = Date.now()
         carregando = true
         erro = ""
         _scanOptions = _options()
@@ -262,11 +277,21 @@ QtObject {
         erro = error
         livre = result ? result.free : ""
         _all = result ? result.rows.slice() : []
+        // Show what is known about a folder until it has been counted again.
+        const known = ["filhos", "filhosLimite", "subpastas", "subpastasTotal", "arquivosTotal", "subpastasEstado"]
+        const old = _byPath, shown = _visible, before = _index, live = atualizacao && !error
+        if (atualizacao) for (const row of _all) {
+            const was = row.ehPasta && old[row.caminho]
+            if (was && was.ehPasta) for (const key of known) row[key] = was[key]
+        }
         _byPath = {}
         _folded = {}
         for (const row of _all) _register(row)
+        const change = live ? _difference(old, shown) : null
+        if (change) vaiMudar()
         if (_scanOptions.ordem !== ordem || _scanOptions.decrescente !== decrescente || _scanOptions.agrupar !== agrupar) _sort()
         else _publish()
+        if (change) mudou(change.chegaram.filter(p => _index[p] !== undefined), change.sairam, change.trocaram, before)
         if (_focus.length) {
             const indices = _focus.map(p => indiceDe(p)).filter(i => i >= 0)
             _focus = []
@@ -278,7 +303,25 @@ QtObject {
         carregando = false
         estadoMudou()
         carregou()
+        _lido = caminho
         _startCounts()
+        _custo = Date.now() - _inicio
+        if (_suja) debounce.start()
+    }
+    // A renamed file keeps its inode, so it is neither new nor gone.
+    function _difference(old, shown) {
+        const gone = shown.filter(row => !_byPath[row.caminho])
+        const fresh = _all.filter(row => !old[row.caminho])
+        if (!gone.length && !fresh.length) return null
+        const inodes = {}, renamed = {}
+        for (const row of gone) if (row.codigo) inodes[row.codigo] = row
+        for (const row of fresh) {
+            const was = inodes[row.codigo]
+            if (was && was.ehPasta === row.ehPasta) { renamed[was.caminho] = row.caminho; delete inodes[row.codigo] }
+        }
+        const kept = new Set(Object.values(renamed))
+        return { chegaram: fresh.map(row => row.caminho).filter(p => !kept.has(p)),
+                 sairam: gone.filter(row => !renamed[row.caminho]), trocaram: renamed }
     }
     function _register(row) {
         // Keep the normalized search key outside the public model roles.
@@ -302,7 +345,11 @@ QtObject {
         const old = item(atual).caminho
         const anchor = item(_anchor).caminho
         const prefix = filtro ? Native.call("tab.fold", [filtro]) : ""
-        _visible = _all.filter(r => (mostrarOcultos || ehLixeira || !r.oculto) && (!prefix || _folded[r.caminho].includes(prefix)))
+        const rows = _all.filter(r => (mostrarOcultos || ehLixeira || !r.oculto) && (!prefix || _folded[r.caminho].includes(prefix)))
+        // Views read the rows as soon as they are here.
+        const selected = new Set(selecionados)
+        for (const row of rows) row.selecionado = selected.has(row.caminho)
+        _visible = rows
         const index = {}
         _visible.forEach((row, i) => { index[row.caminho] = i })
         _index = index
@@ -324,13 +371,17 @@ QtObject {
             groups[row.grupo].bytes += Math.max(0, row.tamanho)
         })
         const order = ["pastas", "imagem", "video", "audio", "documento", "codigo", "compactado", "executavel", "outro"]
-        const out = []
+        const out = [], old = {}
+        for (const g of grupos) old[g.id] = g
         order.forEach((key, i) => {
             const g = groups[key]
-            if (g) out.push({ id: key, rotulo: catalog["grupo." + key], codigo: "GRP_0x0" + (i + 1),
-                              quantidade: g.indices.length, indices: g.indices, tamanhoTexto: key === "pastas" ? "" : _size(g.bytes) })
+            if (!g) return
+            const next = { id: key, rotulo: catalog["grupo." + key], codigo: "GRP_0x0" + (i + 1),
+                              quantidade: g.indices.length, indices: g.indices, tamanhoTexto: key === "pastas" ? "" : _size(g.bytes) }
+            // An unchanged group stays the same object, so its files stay put.
+            out.push(JSON.stringify(old[key]) === JSON.stringify(next) ? old[key] : next)
         })
-        grupos = out
+        if (out.length !== grupos.length || out.some((g, i) => g !== grupos[i])) grupos = out
         gruposMudou()
         contagem = catalog["rodape.contagem"].replace("{n}", _visible.length).replace("{pastas}", folders)
     }
@@ -366,7 +417,7 @@ QtObject {
         if (!row) return
         const i = indiceDe(path)
         for (const key in changes) {
-            if (row[key] === changes[key]) continue
+            if (row[key] === changes[key] || JSON.stringify(row[key]) === JSON.stringify(changes[key])) continue
             row[key] = changes[key]
             if (i >= 0) modelo.update(i, key, changes[key])
         }
@@ -404,7 +455,8 @@ QtObject {
         }
     }
     readonly property Timer debounce: Timer {
-        interval: 200
+        // Follow a folder while it is still changing, at a pace it can keep.
+        interval: Math.max(120, Math.min(1500, 3 * tab._custo))
         onTriggered: if (!tab.modoBusca) tab._reload()
     }
     readonly property Connections jobs: Connections {
@@ -412,7 +464,8 @@ QtObject {
         function onChanged(path) {
             if (!tab._closed && !tab.modoBusca && tab._watched.includes(path)) {
                 if (tab.ehRecentes) tab._watch(tab._watched)
-                tab.debounce.restart()
+                if (tab._scan) tab._suja = true
+                else if (!tab.debounce.running) tab.debounce.start()
             }
         }
         function onPartial(token, result) {

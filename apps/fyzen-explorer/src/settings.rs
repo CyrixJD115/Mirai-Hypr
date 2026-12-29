@@ -25,6 +25,11 @@ fn read(path: &Path) -> Value {
 pub fn preferences() -> Value {
     read(&config().join("preferences.json"))
 }
+/// The terminal chosen for the whole desktop in Den, with its arguments.
+pub fn desktop_terminal() -> String {
+    let den = read(&base().join("furarchy/hypr-shell.json"));
+    den["terminal"].as_str().unwrap_or_default().to_owned()
+}
 pub fn save(value: &Value) -> io::Result<()> {
     write_config("preferences.json", value)
 }
@@ -114,7 +119,7 @@ fn controls(den: &Value, local: &Value) -> Value {
     };
     json!({
         "theme":choice("theme", "fyzenTheme", &["desktop", "mirai", "furarchy-vortex", "furarchy-aurora", "furarchy-ember", "furarchy-midnight", "furarchy-navy", "furarchy-synth", "furarchy-twilight"]),
-        "view":choice("view", "fyzenView", &["last","stacks","list","grid"]),
+        "view":choice("view", "fyzenView", &["last","stacks","list","grid","racks"]),
         "motion":choice("motion", "fyzenMotion", &["full","subtle","off"]),
         "speed":number("speed","fyzenSpeed",1.).clamp(0.5,2.),
         "scrollSpeed":number("scrollSpeed","fyzenScrollSpeed",1.).clamp(0.5,3.),

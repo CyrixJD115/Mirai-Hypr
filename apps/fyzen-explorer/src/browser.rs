@@ -4,6 +4,7 @@
 
 mod folders;
 mod picker;
+mod racks;
 mod search;
 
 use crate::{cancelled, items, tr};
@@ -293,6 +294,7 @@ pub fn call(method: &str, args: &Value) -> Option<Result<Value, String>> {
         }
         "tab.count" => Ok(folders::count_all(list(&args[0]), args[1] == true)),
         "tab.children" => Ok(folders::preview_all(list(&args[0]), args[1] == true)),
+        "tab.fronts" => Ok(racks::read_all(list(&args[0]), args[1] == true)),
         "tab.fold" => Ok(items::fold(path).into()),
         "tab.size" => Ok(items::size(args[0].as_f64().unwrap_or_default() as u64).into()),
         _ => return None,

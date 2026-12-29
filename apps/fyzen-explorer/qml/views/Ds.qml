@@ -1,5 +1,6 @@
 pragma Singleton
 import QtQuick
+import "../components"
 
 // The backend catalog takes precedence over built-in English UI strings.
 QtObject {
@@ -27,6 +28,15 @@ QtObject {
         const r = t("tipo." + (it.grupo || "outro")), nome = it.nome || "", p = nome.lastIndexOf(".")
         return p > 0 && nome.length - p <= 6 ? r + " · " + nome.slice(p + 1).toUpperCase() : r
     }
+    // A name that is only partly known yet, for files being written on screen.
+    function decifrar(texto, parte) {
+        if (parte >= 1 || !Tema.full || !Tema.hologram) return texto
+        const passo = Math.floor(parte * 26), n = Math.floor(texto.length * passo / 26)
+        let s = texto.slice(0, n)
+        for (let i = n; i < texto.length; i++) s += texto[i] === " " ? " " : "0123456789ABCDEF"[(i * 7 + passo * 11 + texto.charCodeAt(i)) % 16]
+        return s
+    }
+
     function linhasDe(d) {
         if (!d || !d.linhas) return []
         const rt = t("det.tipo")
@@ -241,6 +251,9 @@ QtObject {
         "at.visaoPilhas": "STACKS view",
         "at.visaoLista": "LIST view",
         "at.visaoGrade": "GRID view",
+        "at.visaoRacks": "RACKS view",
+        "mov.escrever": "WRITE",
+        "mov.apagar": "ERASE",
         "at.zoomMais": "Zoom in",
         "at.zoomMenos": "Zoom out",
         "at.zoomPadrao": "Reset zoom",
@@ -250,25 +263,26 @@ QtObject {
         "at.home": "Home folder",
         "at.previa": "Preview",
         "at.copiarCaminho": "Copy path",
-        "visao.pilhas": "STACKS", "visao.lista": "LIST", "visao.grade": "GRID",
+        "visao.pilhas": "STACKS", "visao.lista": "LIST", "visao.grade": "GRID", "visao.racks": "RACKS",
         "busca.dica": "search…", "busca.varrendo": "SCANNING… {n}", "busca.resultados": "SEARCH: “{q}” · {n}",
         "busca.sair": "Esc leaves search",
         "col.nome": "NAME", "col.tipo": "TYPE", "col.tamanho": "SIZE", "col.modificado": "MODIFIED", "col.permissoes": "PERM.", "col.pasta": "FOLDER", "col.origem": "ORIGIN", "col.apagadoEm": "DELETED ON",
         "log.titulo": "LOG // DETAILS", "log.vazio": "> AWAITING SELECTION_", "log.selecao": "SELECTION", "log.pastaAtual": "CURRENT FOLDER", "lix.faixa": "{n} ITEMS IN THE TRASH", "lix.restaurar": "RESTORE SELECTION", "lix.esvaziar": "EMPTY TRASH", "dicas.lista": "F2 RENAMES · SPACE PREVIEW · CTRL+F SEARCH · F3 SPLITS · F1 SHORTCUTS", "dicas.sel": "DEL TRASH · CTRL+C COPIES · CTRL+X CUTS · F2 RENAMES · ALT+ENTER PROPERTIES", "vazio.acoes": "Ctrl+Shift+N new folder · Ctrl+V paste · drop files here", "dica.voltar": "Back · {a} · right click: history", "dica.avancar": "Forward · {a} · right click: history", "dica.subir": "Parent folder · {a}", "filtro.dica": "Search filters: type, date, size…", "aba.fechar": "Close tab · middle click", "aviso.desfazer": "UNDO", "log.carregando": "> READING FOLDER…",
         "soltar.mover": "MOVE", "soltar.copiar": "COPY", "soltar.link": "LINK", "soltar.menu": "MOVE / COPY ▾", "soltar.lixeira": "TO TRASH",
         "soltar.moverAqui": "Move here ({n})", "soltar.copiarAqui": "Copy here ({n})", "soltar.linkAqui": "Link here", "soltar.cancelar": "Cancel",
-        "pilhas.agruparTipos": "GROUP TYPES", "at.agruparTipos": "Group files by type (stacks)", "dica.raiz": "FOLDER", "dica.itens": "{n} ITEMS", "dica.mais": "+{n} SUBFOLDERS", "dica.abreMae": "CLICK OPENS THE FOLDER",
+        "pilhas.agruparTipos": "GROUP TYPES", "at.agruparTipos": "Group files by type (stacks)", "dica.raiz": "FOLDER", "dica.abre": "CLICK OPENS", "dica.previa": "CLICK PREVIEWS", "dica.maisItens": "+{n} MORE", "dica.itens": "{n} ITEMS", "dica.mais": "+{n} SUBFOLDERS", "dica.abreMae": "CLICK OPENS THE FOLDER",
+        "dicas.racks": "↑↓ ALONG THE AISLE · TAB PICKS A SLOT · ENTER OPENS · SPACE PREVIEW · F1 SHORTCUTS",
         "atalhos.pilhas": "←→ STACKS · TAB/↑↓ SUBFOLDERS · ENTER OPENS · SPACE PREVIEW · ESC LEAVES",
         "rod.atalhos": "F1 SHORTCUTS", "rod.itens": "{n} ITEMS", "rod.sel": "{n} SEL", "rod.livre": "FREE {v}", "rod.semOp": "QUEUE EMPTY",
         "rod.area": "CLIPBOARD: {n} ({m})", "rod.copiar": "COPY", "rod.recortar": "CUT",
         "op.rodando": "RUNNING", "op.contando": "COUNTING…", "op.conflito": "CONFLICT", "op.ok": "DONE", "op.erro": "ERROR", "op.cancelada": "CANCELED", "op.fila": "QUEUED",
-        "menu.abrir": "Open", "menu.abrirCom": "Open with", "menu.novaAba": "Open in new tab", "menu.previa": "Preview",
+        "menu.abrir": "Open", "menu.mostrarNaPasta": "Show in its folder", "menu.abrirCom": "Open with", "menu.novaAba": "Open in new tab", "menu.previa": "Preview",
         "tipo.pasta": "Folder", "tipo.imagem": "Image", "tipo.video": "Video", "tipo.audio": "Audio", "tipo.codigo": "Code",
         "tipo.documento": "Document", "tipo.compactado": "Archive", "tipo.executavel": "Executable", "tipo.outro": "File",
         "menu.recortar": "Cut", "menu.copiar": "Copy", "menu.colar": "Paste", "menu.copiarCaminho": "Copy path",
         "menu.renomear": "Rename", "menu.lixeira": "Move to trash", "menu.apagar": "Delete permanently",
         "menu.compactar": "Compress", "menu.extrairAqui": "Extract here", "menu.extrairPara": "Extract to…",
-        "menu.novaPasta": "New folder", "menu.novoArquivo": "New text file", "menu.terminal": "Open terminal here",
+        "menu.novaPasta": "New folder", "menu.novoArquivo": "New text file", "menu.terminal": "Open terminal here", "menu.terminalFyzen": "Open built-in terminal",
         "menu.addLocal": "Add to places", "menu.remLocal": "Remove from places", "menu.propriedades": "Properties",
         "menu.restaurar": "Restore", "menu.esvaziar": "Empty trash", "menu.montar": "Mount", "menu.desmontar": "Unmount",
         "menu.selTudo": "Select all", "menu.ocultos": "Show hidden", "menu.recarregar": "Reload",

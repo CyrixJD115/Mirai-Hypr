@@ -12,9 +12,12 @@ Item {
     property real espaco: 0
     property color cor: Tema.texto
     property int alinhamento: Text.AlignHCenter
+    readonly property alias largura: linha.contentWidth
     readonly property bool cortado: mostrado !== texto
     readonly property bool sobre: hh.hovered
     property string mostrado: texto
+    // Less than 1 while the file is being written on screen.
+    property real parte: 1
     implicitHeight: Math.ceil(tamanho * 1.35) * linhas
     z: cheio.visible ? 10 : 0
 
@@ -44,10 +47,11 @@ Item {
         font.family: n.familia; font.pixelSize: n.tamanho; font.weight: n.peso; font.letterSpacing: n.espaco
     }
     Text {
+        id: linha
         textFormat: Text.PlainText
         width: n.width
         horizontalAlignment: n.alinhamento
-        text: n.mostrado
+        text: Ds.decifrar(n.mostrado, n.parte)
         wrapMode: Text.WrapAtWordBoundaryOrAnywhere; maximumLineCount: n.linhas; elide: Text.ElideRight
         font.family: n.familia; font.pixelSize: n.tamanho; font.weight: n.peso; font.letterSpacing: n.espaco
         color: n.cor

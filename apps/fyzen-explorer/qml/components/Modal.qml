@@ -69,6 +69,8 @@ Item {
         }
     }
     function fechar() { aberto = false }
+    // Keeps Escape working when no field has the keys.
+    function focar() { foco.forceActiveFocus() }
     Timer { id: focarDepois; interval: 60; onTriggered: m._focarBotao() }
     function _focarBotao() {
         const bs = Array.prototype.filter.call(acoes.children, b => b.visible && b.activeFocusOnTab)

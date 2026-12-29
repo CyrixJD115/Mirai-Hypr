@@ -189,6 +189,7 @@ fn xdg_desktop_integration() {
         "kioclient",
         "gio",
         "konsole",
+        "kitty",
         "inspect",
         "xdg-mime",
         "xdg-email",
@@ -258,6 +259,7 @@ fn xdg_desktop_integration() {
         ])
         .env(KEY, base)
         .env("PATH", base.join("bin"))
+        .env_remove("TERMINAL")
         .env("FYZEN_TRASH", "home")
         .env("HOME", base)
         .env("XDG_DATA_HOME", data)
@@ -299,6 +301,18 @@ fn assert_xdg_fixture() {
     run("abrir", json!([file]));
     run("abrirCom", json!([file, "editor.desktop"]));
     run("abrirTerminal", json!([base]));
+    // Den's choice wins over what is merely installed, arguments included.
+    let den = base.join("config/furarchy");
+    fs::create_dir_all(&den).unwrap();
+    fs::write(den.join("hypr-shell.json"), r#"{"terminal":"kitty -1"}"#).unwrap();
+    assert_eq!(run("terminal", json!([])), "kitty -1");
+    run("abrirTerminal", json!([base]));
+    fs::write(
+        den.join("hypr-shell.json"),
+        r#"{"terminal":"not-installed"}"#,
+    )
+    .unwrap();
+    assert_eq!(run("terminal", json!([])), "konsole");
     run("enviarEmail", json!([[base, file]]));
     run("executarServico", json!(["good.desktop#inspect", [base]]));
     assert_eq!(
@@ -330,6 +344,7 @@ fn assert_xdg_fixture() {
         ("kioclient", vec!["exec", path]),
         ("gio", vec!["launch", editor.to_str().unwrap(), path]),
         ("konsole", vec!["--workdir", base.to_str().unwrap()]),
+        ("kitty", vec!["-1"]),
         ("xdg-email", vec!["--attach", path]),
         ("xdg-mime", vec!["default", "editor.desktop", "text/plain"]),
         ("inspect", vec![base.to_str().unwrap()]),

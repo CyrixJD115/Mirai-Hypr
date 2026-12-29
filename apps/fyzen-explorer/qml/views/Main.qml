@@ -50,6 +50,7 @@ Window {
     property alias commandPalette: commands
     property alias terminalPanel: terminal
     property alias detailsPanel: painelLog
+    readonly property string previewPath: previa.aberto ? previa.caminho : ""
     property alias splitProgress: areaVisao.open
     readonly property real revealProgress: conteudo.progress
     property bool terminalOpen: false
@@ -85,6 +86,11 @@ Window {
         const directory = path && path.startsWith("/") ? path : workingDirectory
         terminal.openAt(directory)
         Qt.callLater(terminal.focusTerminal)
+    }
+    // The desktop's own terminal, and the one inside Fyzen.
+    function terminalItems(path) {
+        return [{ key: "terminal", texto: Ds.t("menu.terminal"), atalho: at("externalTerminal"), desabilitado: !arquivos.terminal, acao: () => arquivos.abrirTerminal(path) },
+                { key: "builtinTerminal", texto: Ds.t("menu.terminalFyzen"), atalho: at("terminal"), acao: () => openTerminal(path) }]
     }
     function toggleTerminal() {
         if (terminalOpen) hideTerminal()
@@ -268,16 +274,41 @@ Window {
     function renomear() {
         const s = selecao()
         if (s.length > 1) { lote.pedir(s); return }
-        const i = indiceAtual()
-        if (i < 0) return
-        renomeando = aba.item(i).caminho
+        const c = s[0] || aba.item(indiceAtual()).caminho
+        if (c) comecarRenomear(c)
     }
+    // Edit the name in place. rascunho holds what has been typed so far.
+    property string rascunho: ""
+    function comecarRenomear(c) {
+        guardarNome()
+        renomeando = c
+        Qt.callLater(mostrarNome)
+    }
+    function mostrarNome() {
+        const i = renomeando && visao ? aba.indiceDe(renomeando) : -1
+        if (i < 0) return
+        if (visao.revelar) visao.revelar(i)
+        else visao.mostrar(i)
+    }
+    // Clicking elsewhere keeps the new name without selecting that file again.
+    function guardarNome() {
+        const c = renomeando, nome = rascunho.trim()
+        fecharNome()
+        if (!c || !nome || nome === c.slice(c.lastIndexOf("/") + 1)) return
+        const e = arquivos.renomear(c, nome)
+        if (e) { avisar("erro", e); return }
+        const novo = c.slice(0, c.lastIndexOf("/") + 1) + nome
+        for (const t of arquivos.panes()) t._focus = t._focus.filter(p => p !== novo)
+    }
+    function fecharNome() { renomeando = ""; rascunho = "" }
+    onVisaoChanged: if (renomeando) Qt.callLater(mostrarNome)
+    onAbaChanged: guardarNome()
     function confirmarRenomear(c, nome) {
         const e = arquivos.renomear(c, nome)
         if (e) avisar("erro", e)
-        else { renomeando = ""; focarArea() }
+        else fimRenomear()
     }
-    function fimRenomear() { renomeando = ""; focarArea() }
+    function fimRenomear() { fecharNome(); focarArea() }
     property string _renomearNovo: ""
     function novaPasta() {
         const c = arquivos.novaPasta(aba.caminho, "")
@@ -289,8 +320,11 @@ Window {
         function onCarregou() {
             if (janela._renomearNovo) {
                 const i = janela.aba.indiceDe(janela._renomearNovo)
-                if (i >= 0) { janela.aba.selecionar(i, "unico"); if (janela.visao && janela.visao.mostrar) janela.visao.mostrar(i); janela.renomeando = janela._renomearNovo }
+                if (i >= 0) { janela.aba.selecionar(i, "unico"); if (janela.visao && janela.visao.mostrar) janela.visao.mostrar(i); janela.comecarRenomear(janela._renomearNovo) }
                 janela._renomearNovo = ""
+            } else if (janela.renomeando) {
+                if (janela.aba.indiceDe(janela.renomeando) < 0) janela.fimRenomear()
+                else Qt.callLater(janela.mostrarNome)
             }
         }
     }
@@ -318,11 +352,13 @@ Window {
         }
     }
     function abrirPrevia() {
-        const i = indiceAtual()
-        if (i >= 0) previewItem(aba.item(i))
+        const i = indiceAtual(), parte = visao && visao.parteAtual ? visao.parteAtual() : null
+        if (parte) previewItem(parte)
+        else if (i >= 0) previewItem(aba.item(i))
     }
     function vizinhoPrevia(d) {
         const i = aba.indiceDe(previa.caminho)
+        if (i < 0) return
         let k = i + d
         while (k >= 0 && k < aba.modelo.rowCount() && aba.item(k).ehPasta && !aba.item(i).ehPasta) k += d
         if (k < 0 || k >= aba.modelo.rowCount()) return
@@ -422,7 +458,7 @@ Window {
                 m.push({ key: "preview", texto: Ds.t(compactado ? "archive.contents" : "menu.previa"), atalho: at("previa"), acao: () => previewItem(it) })
             } else m.push({ key: "newTab", texto: Ds.t("menu.novaAba"), atalho: "Middle", acao: () => arquivos.novaAba(it.caminho) },
                           { key: "newWindow", texto: Ds.t("menu.novaJanela"), acao: () => arquivos.novaJanela(it.caminho) })
-            if (!varios) m.push({ key: "terminal", texto: Ds.t("menu.terminal"), atalho: at("terminal"), acao: () => janela.openTerminal(it.ehPasta ? it.caminho : aba.caminho) })
+            if (!varios) m.push(...terminalItems(it.ehPasta ? it.caminho : aba.caminho))
             m.push({ sep: true },
                    { key: "cut", texto: Ds.t("menu.recortar"), atalho: at("recortar"), acao: () => recortar() },
                    { key: "copy", texto: Ds.t("menu.copiar"), atalho: at("copiar"), acao: () => copiar() },
@@ -473,7 +509,7 @@ Window {
                    { key: "split", texto: Ds.t("menu.dividir") + (dividido ? "  ✓" : ""), atalho: at("dividir"), acao: () => arquivos.alternarDivisao() },
                    { key: "refresh", texto: Ds.t("menu.recarregar"), atalho: at("recarregar"), acao: () => aba.recarregar() },
                    { sep: true },
-                   { key: "terminal", texto: Ds.t("menu.terminal"), atalho: at("terminal"), acao: () => janela.openTerminal(aba.caminho) },
+                   ...terminalItems(aba.caminho),
                    { key: "newWindow", texto: Ds.t("menu.novaJanela"), atalho: at("novaJanela"), acao: () => arquivos.novaJanela(aba.caminho) },
                    { key: "properties", texto: Ds.t("menu.propriedades"), atalho: at("propriedades"), acao: () => props.mostrar(aba.caminho) })
         }
@@ -488,9 +524,24 @@ Window {
         }
         if (l.caminho) m.push({ texto: Ds.t("menu.novaAba"), acao: () => arquivos.novaAba(l.caminho) },
                               { texto: Ds.t("menu.novaJanela"), acao: () => arquivos.novaJanela(l.caminho) },
-                              { texto: Ds.t("menu.terminal"), acao: () => janela.openTerminal(l.caminho) })
+                              ...terminalItems(l.caminho))
         if (l.tipo === "favorito") m.push({ sep: true }, { texto: Ds.t("menu.remLocal"), acao: () => arquivos.removerLocal(l.caminho) })
         if (m.length) menu.abrir(m, ponto)
+    }
+    // An item that is shown inside another, such as a slot of a rack.
+    function menuParte(it, ponto) {
+        focarArea()
+        const pasta = it.ehPasta ? it.caminho : it.pastaPai
+        const m = [{ texto: Ds.t("menu.abrir"), atalho: "Enter", acao: () => it.ehPasta ? aba.irPara(it.caminho) : isArchive(it) ? archive.preview(it.caminho) : arquivos.abrir(it.caminho) }]
+        if (it.ehPasta) m.push({ texto: Ds.t("menu.novaAba"), atalho: "Middle", acao: () => arquivos.novaAba(it.caminho) },
+                               { texto: Ds.t("menu.novaJanela"), acao: () => arquivos.novaJanela(it.caminho) })
+        else m.push({ texto: Ds.t(isArchive(it) ? "archive.contents" : "menu.previa"), atalho: at("previa"), acao: () => previewItem(it) },
+                    { texto: Ds.t("menu.mostrarNaPasta"), acao: () => aba.focar(it.pastaPai, [it.caminho]) })
+        m.push(...terminalItems(pasta), { sep: true },
+               { texto: Ds.t("menu.copiar"), acao: () => arquivos.copiarArea([it.caminho]) },
+               { texto: Ds.t("menu.copiarCaminho"), acao: () => arquivos.copiarCaminhos([it.caminho]) },
+               { sep: true }, { texto: Ds.t("menu.propriedades"), acao: () => props.mostrar(it.caminho) })
+        menu.abrir(m, ponto)
     }
     function menuLixeira(ponto) { menu.abrir([{ texto: Ds.t("menu.esvaziar"), perigo: true, acao: () => esvaziar() }], ponto) }
     function menuHistorico(d, ponto) {
@@ -536,7 +587,8 @@ Window {
             if (visao.ciclarSub && visao.ciclarSub(e.key === Qt.Key_Backtab || shift ? -1 : 1)) return true
             return false
         case Qt.Key_Escape:
-            if (barra.filtrosAbertos) barra.fecharFiltros()
+            if (renomeando) fimRenomear()
+            else if (barra.filtrosAbertos) barra.fecharFiltros()
             else if (logGaveta && logVisivel) logVisivel = false
             else if (lequeAberto) visao.fecharLeque()
             else if (visao.sairSub && visao.sairSub()) {}
@@ -586,6 +638,7 @@ Window {
     Atalho { acao: "visaoPilhas"; onActivated: aba.visao = "pilhas" }
     Atalho { acao: "visaoLista"; onActivated: aba.visao = "lista" }
     Atalho { acao: "visaoGrade"; onActivated: aba.visao = "grade" }
+    Atalho { acao: "visaoRacks"; onActivated: aba.visao = "racks" }
     Atalho { acao: "agruparTipos"; extra: (arquivos.atalhos || {}).agruparTipos ? [] : ["Ctrl+G"]; onActivated: janela.alternarAgruparTipos() }
     Atalho { acao: "novaPasta"; onActivated: janela.novaPasta() }
     Atalho { acao: "zoomMais"; extra: ["Ctrl+=", "Ctrl+Shift+="]; onActivated: janela.zoom(1) }
@@ -734,7 +787,7 @@ Window {
                     x: 14; y: 10; width: parent.width - 28; height: Math.max(0, parent.height - 20)
                     dados: janela.dadosLog
                     extra: janela.extraLog
-                    carregando: !!janela.aba && janela.aba.carregando
+                    carregando: !!janela.aba && janela.aba.carregando && !janela.aba.atualizacao
                 }
             }
         }
@@ -825,22 +878,6 @@ Window {
             }
         }
 
-        Item {
-            visible: janela.renomeando !== "" && !!janela.aba && janela.aba.visao === "pilhas"
-            x: meio.x + areaVisao.x + (areaVisao.width - width) / 2
-            y: meio.y + 40
-            width: 420; height: 60
-            z: 40
-            Chanfro { anchors.fill: parent; corte: 8; preenchimento: Tema.elevado; borda: Tema.secundaria }
-            Codigo { x: 12; y: 6; text: "RENAME // " + Ds.t("ren.dica"); tamanho: 9; color: Tema.secundaria }
-            CampoRenomear {
-                x: 12; y: 24; width: parent.width - 24; height: 26
-                ativo: parent.visible
-                caminho: janela.renomeando
-                nome: janela.renomeando.substring(janela.renomeando.lastIndexOf("/") + 1)
-            }
-        }
-
         MenuContexto { id: menu; editor: menuEditor }
         MenuEditor { id: menuEditor; onAbertoChanged: if (!aberto) janela.focarArea() }
         ExplorerSettings { id: preferences; onAbertoChanged: if (!aberto) janela.focarArea() }
@@ -878,27 +915,33 @@ Window {
     property string extraLog: ""
     property string _pastaPedida: ""
     function atualizarLog() {
-        extraLog = ""
-        if (!aba) { dadosLog = null; return }
-        const s = aba.selecionados
+        const d = aba ? lerLog(aba.selecionados) : null
+        // What the panel is about, so a refresh of the same thing stays calm.
+        if (d) d.alvo = JSON.stringify([aba.caminho, aba.selecionados, !aba.qtdSelecionados && visao && visao.grupoAtual ? visao.grupoAtual.id : ""])
+        if (!d || !dadosLog || d.alvo !== dadosLog.alvo) extraLog = ""
+        if (JSON.stringify(d) !== JSON.stringify(dadosLog)) dadosLog = d
+    }
+    function lerLog(s) {
         if (s.length > 1) {
             const d = arquivos.detalhesSelecao(s)
-            dadosLog = { linhas: [{ rotulo: Ds.t("log.selecao"), valor: d.quantidade + " · " + d.tamanhoTexto }].concat(d.linhas || []), codigo: aba.codigo,
-                         meta: aba.ehLixeira ? null : { caminhos: s, tags: [], avaliacao: 0, comentario: "" } }
-        } else if (s.length === 1) {
+            return { linhas: [{ rotulo: Ds.t("log.selecao"), valor: d.quantidade + " · " + d.tamanhoTexto }].concat(d.linhas || []), codigo: aba.codigo,
+                     meta: aba.ehLixeira ? null : { caminhos: s, tags: [], avaliacao: 0, comentario: "" } }
+        }
+        if (s.length === 1) {
             let d = arquivos.detalhes(s[0])
             const k = aba.indiceDe(s[0]), it = k >= 0 ? aba.item(k) : {}
             if (!aba.ehLixeira) d.meta = { caminhos: [s[0]], tags: it.tags || [], avaliacao: it.avaliacao || 0, comentario: it.comentario || "" }
-            dadosLog = d
             if (d.ehPasta) { _pastaPedida = s[0]; arquivos.propriedades(s[0]) }
-        } else if (visao && visao.grupoAtual) {
+            return d
+        }
+        if (visao && visao.grupoAtual) {
             const g = visao.grupoAtual
-            dadosLog = { codigo: g.codigo.replace(/_.*/, "") + "00", linhas: [{ rotulo: "GROUP", valor: g.rotulo }, { rotulo: "ITEMS", valor: String(g.quantidade) }, { rotulo: "SIZE", valor: g.tamanhoTexto }] }
-        } else if (!aba.ehLixeira && !aba.ehRecentes && !aba.modoBusca) {
-            let d = arquivos.detalhes(aba.caminho)
-            d.linhas = [{ rotulo: Ds.t("log.pastaAtual"), valor: aba.contagem || "" }].concat(d.linhas || [])
-            dadosLog = d
-        } else dadosLog = null
+            return { codigo: g.codigo.replace(/_.*/, "") + "00", linhas: [{ rotulo: "GROUP", valor: g.rotulo }, { rotulo: "ITEMS", valor: String(g.quantidade) }, { rotulo: "SIZE", valor: g.tamanhoTexto }] }
+        }
+        if (aba.ehLixeira || aba.ehRecentes || aba.modoBusca) return null
+        let d = arquivos.detalhes(aba.caminho)
+        d.linhas = [{ rotulo: Ds.t("log.pastaAtual"), valor: aba.contagem || "" }].concat(d.linhas || [])
+        return d
     }
     Timer { id: atrasoLog; interval: 40; onTriggered: janela.atualizarLog() }
     Connections { target: janela.aba; function onSelecaoMudou() { atrasoLog.restart() } function onCarregou() { atrasoLog.restart() } }

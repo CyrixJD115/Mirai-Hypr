@@ -48,7 +48,7 @@ Modal {
                     Chip { required property string modelData; texto: modelData; ativo: mudanca.texto === modelData; onClicado: mudanca.texto = modelData }
                 }
             }
-            Campo { id: mudanca; width: parent.width; mono: true; dica: "644 · u+x,go-w · a+X" }
+            Campo { id: mudanca; width: parent.width; onCancelado: mv.fechar(); mono: true; dica: "644 · u+x,go-w · a+X" }
             Marcador { id: recursivo; texto: Ds.t("pv.recursivo") }
             Botao {
                 text: Ds.t("prop.aplicar"); tamanho: 11; tipo: "primario"; habilitado: mudanca.texto.trim() !== ""

@@ -329,21 +329,31 @@ pub(super) fn open(path: &str, id: Option<&str>) -> Reply {
         detached(Command::new("xdg-open").arg(path))
     }
 }
-pub(super) fn terminal() -> Option<&'static str> {
+// Den's choice comes first, then $TERMINAL, then whatever is installed.
+pub(super) fn terminal() -> Option<Vec<String>> {
+    let words = |line: String| line.split_whitespace().map(str::to_owned).collect();
     [
-        "konsole",
-        "xdg-terminal-exec",
-        "x-terminal-emulator",
-        "kitty",
-        "ghostty",
-        "alacritty",
-        "foot",
-        "wezterm",
-        "gnome-terminal",
-        "xterm",
+        crate::settings::desktop_terminal(),
+        env::var("TERMINAL").unwrap_or_default(),
     ]
     .into_iter()
-    .find(|name| exists(name))
+    .map(words)
+    .chain(
+        [
+            "xdg-terminal-exec",
+            "konsole",
+            "x-terminal-emulator",
+            "kitty",
+            "ghostty",
+            "alacritty",
+            "foot",
+            "wezterm",
+            "gnome-terminal",
+            "xterm",
+        ]
+        .map(|name| vec![name.to_owned()]),
+    )
+    .find(|cmd: &Vec<String>| cmd.first().is_some_and(|name| exists(name)))
 }
 pub(super) fn open_terminal(folder: &str) -> Reply {
     let term = terminal().ok_or("No terminal")?;
@@ -352,9 +362,19 @@ pub(super) fn open_terminal(folder: &str) -> Reply {
     } else {
         home()
     };
-    let mut cmd = Command::new(term);
-    if term == "konsole" {
-        cmd.arg("--workdir").arg(&dir);
+    let mut cmd = Command::new(&term[0]);
+    cmd.args(&term[1..]);
+    // These may hand the window to a running process with a folder of its own.
+    match term[0].rsplit('/').next() {
+        Some("konsole") => {
+            cmd.arg("--workdir").arg(&dir);
+        }
+        Some("ghostty" | "gnome-terminal") => {
+            let mut option = std::ffi::OsString::from("--working-directory=");
+            option.push(&dir);
+            cmd.arg(option);
+        }
+        _ => {}
     }
     detached(cmd.current_dir(dir))
 }

@@ -96,6 +96,7 @@ const steps = [
     () => {
         click(view)
         key(Qt.Key_End)
+        key(Qt.Key_Up)
         key(Qt.Key_Return)
         check(tab.visao === "grade" && view.icon === "grade", "keyboard view selection")
         click(more)

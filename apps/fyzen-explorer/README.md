@@ -143,8 +143,8 @@ Controls Basic, Dialogs and Multimedia. Python is only used by tests.
 | --- | --- |
 | Find a command, open tab or terminal session | Ctrl+K |
 | Settings, edit shortcuts | Ctrl+comma, F1 |
-| Stacks, list, grid | Ctrl+1, Ctrl+2, Ctrl+3 |
-| Explore a stack | Arrow keys, Tab, Enter, Escape |
+| Stacks, list, grid, racks | Ctrl+1, Ctrl+2, Ctrl+3, Ctrl+4 |
+| Explore a stack or a rack | Arrow keys, Tab, Enter, Escape |
 | Change location, filter current view, search recursively | Ctrl+L, Ctrl+I, Ctrl+F |
 | Open tab, new window, split pane | Ctrl+T, Ctrl+N, F3 |
 | Reopen a closed tab, focus the other pane | Ctrl+Shift+T, Ctrl+F3 |
@@ -155,6 +155,7 @@ Controls Basic, Dialogs and Multimedia. Python is only used by tests.
 | Preview, properties | Space, Alt+Enter |
 | Select by glob or regular expression | Ctrl+S |
 | Rename one or several selected items | F2 |
+| Select several items | Drag around them, Ctrl+drag to add |
 | Show hidden files, group types | Ctrl+H, Ctrl+G |
 | Trash, permanently delete, undo a supported operation | Delete, Shift+Delete, Ctrl+Z |
 
@@ -163,6 +164,15 @@ window with active operations keeps it open so a transfer can be finished or
 cancelled. Undo history belongs to the current process. Permanent deletion
 and emptying Trash require confirmation and cannot be undone. Fyzen Explorer
 refuses to turn a failed Trash request into permanent deletion.
+
+Start a drag beside a file to draw a selection around several. In a list,
+anywhere right of the name will do. Hold the pointer past the top or bottom
+edge to scroll. Dragging a file by its icon or name, or any selected row, moves
+the files instead. In Stacks, open a type group to select the files inside.
+
+**F2** edits a single name where it is shown. **Enter** or a click elsewhere
+keeps the new name and **Esc** discards it. Several selected items open the
+batch rename dialog. The **✕** in the top right corner closes the window.
 
 Drag the split divider to resize the panes. Double-click to recenter it.
 Right-click a tab to duplicate it, copy its location or reopen a closed tab.
@@ -181,10 +191,40 @@ Typing filters the current folder. Press **Enter** to search subfolders, or
 use the funnel to refine the search. **Esc** or **×** closes the search.
 
 The view button shows the current layout. Open it to switch between Stacks,
-List and Grid. In Stacks, the adjacent **Group by type** button groups files
+List, Grid and Racks. In Stacks, the adjacent **Group by type** button groups files
 by type. The **⋮** menu contains Split view, Show in groups, Places and
 Details. With a tall terminal, the Details panel scrolls independently so
 you can reach tags, comments and the preview.
+
+**Racks** shows the folder as a server hall, seen from above its middle aisle.
+Every item is a rack, and what it shows is real:
+
+- A folder has a slot for each item inside, folders first and as wide as the
+  item is big. A file grows with its size, and its lights are its own bytes,
+  read at even steps from its beginning to its end.
+- Point at a rack, however far away, and it comes closer. The slots of a
+  folder slide out under the pointer. Click one to open that folder or preview
+  that file, drag it out, drop files on it, or right-click it for a menu.
+- On a file, each light reads out its place in the file, its four bytes and
+  the text around them.
+- **Double click** anywhere on a rack opens the rack itself.
+- The wheel flies along the aisle and the arrow keys walk through it: **↑**
+  leads further away. **Tab** goes through the slots of the chosen rack,
+  **Enter** opens one, **Space** previews it and **Esc** goes back.
+
+**Show in groups** paints the names of the groups on the floor. Everything else
+works as in the other views, from dragging a selection to **F2**. Racks on
+network drives stay dark, since Fyzen does not read inside them.
+
+### Files that come and go
+
+Fyzen follows a folder while it changes, whoever changes it. A new file or
+folder is written on screen block by block while its name decodes, and the
+others make room for it. A deleted one breaks up where it stood before they
+close the gap. During a long copy or permanent deletion inside Fyzen, the item
+on screen is as complete as the operation: a folder at 60% is 60% there.
+Renamed files just move to their new place. Subtle motion and Hologram off
+use a short fade, and motion off shows the result at once.
 
 Right-click a file, folder or empty space and choose **Customize menu…**.
 Each has an independent layout. Use **F2** to rename an action, **Space** to
@@ -221,6 +261,10 @@ session in the new folder, and switch sessions with the arrows or **Ctrl+K**
 from the file view. Drag the top edge to change the panel height. Double-click
 it or click **↕** to fill the work area or restore the previous height.
 Hover over **↕** to see the action and your current shortcut.
+
+The menus have both terminals. **Open terminal here**, or **Shift+F4**, opens
+the one chosen in Den, then `$TERMINAL`, then the first one it finds installed.
+**Open built-in terminal** opens the folder in Fyzen's own panel.
 
 While the shell has focus, regular file shortcuts go to the terminal.
 Use **Ctrl+Shift+C** and **Ctrl+Shift+V** for the clipboard,
@@ -266,6 +310,7 @@ one. Assignments live in `icons.json`, separate from appearance settings.
 Fyzen leaves the actual files and directories untouched.
 
 The default wheel step moves five rows in a list or one tile row in a grid.
+In Racks it flies along the aisle and stops at a row.
 **Scroll speed** changes wheel and touchpad travel from 0.5× to 3× in file
 views, panels, tabs and terminal history. Touchpads keep system momentum.
 **Ctrl+wheel** zooms the file view independently of scroll speed.
@@ -342,6 +387,9 @@ tests/theme.sh "$bin"
 tests/stress.sh "$bin"
 tests/motion.sh "$bin"
 tests/menus.sh "$bin"
+tests/selection.sh "$bin"
+tests/live.sh "$bin"
+tests/racks.sh "$bin"
 tests/archive.sh "$bin"
 tests/native.sh "$bin"
 python3 tests/scroll.py "$bin"
@@ -355,9 +403,16 @@ The offscreen tests use isolated homes. The motion test samples intermediate
 frames, rapid switches and instant transitions, then checks restored settings.
 The menu test uses the QtTest QML module to exercise toolbar clicks and
 shortcuts while resizing the window.
+The selection test drags, renames and closes with real mouse events in all
+four views, and records which terminal the menu starts.
+It also presses Enter in the built-in terminal and refreshes the folder with
+animations on, and fails if anything on screen flashes or starts over.
+The live test creates, renames and deletes files from a shell behind each view
+and checks every frame: only new files are written in, only deleted ones break
+up, and everything ends up in its place.
 The terminal test uses Qt Test, Bash and a real PTY with Linux procfs.
 The archive test requires bsdtar. The icon and clipping checks use Pillow.
-The scroll test uses PyQt6 for wheel events and exercises all four layouts
+The scroll test uses PyQt6 for wheel events and exercises all five layouts
 with a collection of 5,144 items.
 The Wayland suite starts nested KWin and Hyprland inside
 Bubblewrap with a private session bus. It tests the installer, desktop-specific

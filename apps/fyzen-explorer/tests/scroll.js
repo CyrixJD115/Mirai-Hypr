@@ -1,7 +1,7 @@
 // Drive all file views on the fixture created by scroll.py. Measure wall time
 // separately from correctness so slower software renderers get the same test.
 const tab = arquivos.aba
-const cases = ["lista", "grade", "grouped", "pilhas"]
+const cases = ["lista", "grade", "grouped", "racks", "pilhas"]
 let mode, scroll, started, updates, target
 function check(condition, message) {
     if (!condition) throw Error(message)

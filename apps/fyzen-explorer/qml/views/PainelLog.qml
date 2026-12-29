@@ -17,7 +17,14 @@ Item {
     readonly property real footerTop: footer.y
     readonly property bool compact: height < 280
 
-    onDadosChanged: reescrever()
+    // New facts about the same thing replace the text without typing it again.
+    property string _alvo: ""
+    onDadosChanged: {
+        const alvo = dados && dados.alvo || ""
+        if (alvo === "" || alvo !== _alvo) reescrever()
+        else if (!escrita.running) _n = linhas.length
+        _alvo = alvo
+    }
     function reescrever() {
         scroll.cancelFlick()
         scroll.contentY = 0

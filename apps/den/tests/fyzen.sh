@@ -142,7 +142,7 @@ expose_den
 click 935 468
 expect_state live '.theme=="AURORA" and .accent=="#3CF0B0"'
 click 1462 525
-click 1323 754
+click 1225 754
 click 1470 813
 click 1470 874
 click 1238 580

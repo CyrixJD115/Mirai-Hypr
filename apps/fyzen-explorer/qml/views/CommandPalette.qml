@@ -68,6 +68,7 @@ Modal {
         add("Switch to stacks", "visaoPilhas", () => tab.visao = "pilhas")
         add("Switch to list", "visaoLista", () => tab.visao = "lista")
         add("Switch to grid", "visaoGrade", () => tab.visao = "grade")
+        add("Switch to racks", "visaoRacks", () => tab.visao = "racks")
         add("Group items by type", "agruparTipos", w.alternarAgruparTipos)
         add("Select by pattern", "selecionarPorPadrao", w.selecionarPorPadrao)
         add("Go to Home", "home", () => tab.irPara("~"))

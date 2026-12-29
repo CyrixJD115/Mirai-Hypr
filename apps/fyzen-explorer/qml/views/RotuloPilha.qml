@@ -8,10 +8,13 @@ Column {
     property string codigo: ""
     property bool aceso: false
     property bool titulo: false
+    property real parte: 1
+    readonly property alias larguraNome: nomeL.largura
     spacing: 2
     NomeLongo {
+        id: nomeL
         width: r.width
-        texto: (r.titulo ? "◇ " : "") + r.nome; linhas: 2
+        texto: (r.titulo ? "◇ " : "") + r.nome; linhas: 2; parte: r.parte
         familia: r.titulo ? Tema.fRotulo : Tema.fTexto
         tamanho: r.titulo ? 14 : 13
         peso: r.titulo ? Font.DemiBold : Font.Normal

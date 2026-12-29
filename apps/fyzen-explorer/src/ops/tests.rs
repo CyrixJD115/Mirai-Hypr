@@ -824,3 +824,39 @@ fn archive_empty_directory_and_duplicate_destinations() {
     assert!(root.is_dir());
     assert!(archive::contents(&output).is_err());
 }
+#[test]
+fn erasing_a_folder_reports_what_is_gone_and_stays_inside() {
+    let (d, mut ops) = fixture();
+    let (dir, outside) = (d.path().join("big"), d.path().join("outside"));
+    fs::create_dir_all(&outside).unwrap();
+    fs::write(outside.join("keep"), "keep").unwrap();
+    for i in 0..40 {
+        let sub = dir.join(format!("{i}/deep/er"));
+        fs::create_dir_all(&sub).unwrap();
+        for k in 0..60 {
+            fs::write(sub.join(k.to_string()), "x").unwrap();
+        }
+        symlink(&outside, sub.join("link")).unwrap();
+    }
+    symlink(&outside, dir.join("link")).unwrap();
+    let ticket = call(&mut ops, "prepararApagar", json!([[dir]]));
+    call(&mut ops, "apagarPermanentemente", json!([ticket["ficha"]]));
+    let mut parts = vec![];
+    while ops.active.is_some() || !ops.pending.is_empty() {
+        for e in ops.poll().iter().filter(|e| e[0] == "operations") {
+            for row in e[1].as_array().unwrap() {
+                let live = &row["vivo"];
+                if live["apagar"] == true && live["caminho"] == json!(dir) {
+                    parts.push(live["parte"].as_f64().unwrap());
+                }
+            }
+        }
+        thread::sleep(Duration::from_millis(1));
+    }
+    assert!(parts.is_sorted() && parts.iter().all(|p| (0. ..=1.).contains(p)));
+    let last = ops.history.back().unwrap();
+    assert_eq!(last["estado"], "ok", "{last}");
+    assert!(last["vivo"].is_null());
+    assert!(!exists(&dir));
+    assert_eq!(fs::read_to_string(outside.join("keep")).unwrap(), "keep");
+}

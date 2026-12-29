@@ -83,8 +83,60 @@ Item {
     }
     function nomeMeio(n) { return n.length > 36 ? n.slice(0, 17) + "…" + n.slice(-17) : n }
 
+    // The cells of the visible rows and one more on either side.
+    function faixa() {
+        const n = aba ? aba.modelo.rowCount() : 0
+        if (!agrupada) {
+            const l = Math.floor((grade.contentY - grade.originY) / ch)
+            return [Math.max(0, (l - 1) * colunas), Math.min(n, (l + Math.ceil(grade.height / ch) + 2) * colunas) - 1]
+        }
+        const abaixo = (y) => {
+            let a = 0, b = n
+            while (a < b) { const k = (a + b) >> 1; if (retDe(k).y < y) a = k + 1; else b = k }
+            return a
+        }
+        return secoes.length ? [abaixo(agr.contentY - 2 * ch), abaixo(agr.contentY + agr.height + ch) - 1] : [0, -1]
+    }
+    Movimento {
+        id: mov
+        aba: v.aba
+        faixa: v.faixa
+        lugar: (k) => {
+            if (v.agrupada) { const r = v.retDe(k); return r && Qt.point(r.x, r.y - agr.contentY) }
+            return Qt.point((k % v.colunas) * v.cw, Math.floor(k / v.colunas) * v.ch + grade.originY - grade.contentY)
+        }
+        passo: (k, d) => Qt.point(((k + d) % v.colunas - k % v.colunas) * v.cw, (Math.floor((k + d) / v.colunas) - Math.floor(k / v.colunas)) * v.ch)
+        canto: () => v.agrupada ? Qt.point(0, agr.contentY) : Qt.point(0, grade.contentY)
+        assentar: () => { if (v.agrupada) v.montar(); else grade.forceLayout() }
+    }
+    Item {
+        parent: v.agrupada ? agr.contentItem : grade.contentItem
+        z: 4
+        Repeater {
+            model: mov.fantasmas
+            Tile {
+                id: fan
+                required property string chave
+                required property real px
+                required property real py
+                readonly property var it: mov.mortos[chave] ? mov.mortos[chave].row : ({})
+                x: px; y: py
+                enabled: false
+                fantasma: true
+                parte: mov.resto(chave)
+                nome: it.nome || ""; caminho: it.caminho || ""; codigo: it.codigo || ""
+                miniatura: it.miniatura || ""; iconeUrl: it.iconeUrl || ""; ehPasta: !!it.ehPasta; oculto: !!it.oculto
+                filhos: it.filhos ?? -1; limite: !!it.filhosLimite
+            }
+        }
+    }
+
     component Tile: Item {
         id: d
+        property bool fantasma: false
+        property real parte: mov.dado(caminho)
+        readonly property point desvio: fantasma ? Qt.point(0, 0) : mov.desvio(caminho)
+        transform: Translate { x: d.desvio.x; y: d.desvio.y }
         property int idx: -1
         property string nome: ""
         property string caminho: ""
@@ -96,12 +148,14 @@ Item {
         property bool sel: false
         property int filhos: -1
         property bool limite: false
-        readonly property bool atual: v.aba && v.aba.atual === idx && Ds.janela.focoNaArea
-        readonly property bool editando: Ds.janela.renomeando === caminho
+        readonly property bool atual: !fantasma && v.aba && v.aba.atual === idx && Ds.janela.focoNaArea
+        readonly property bool editando: !fantasma && Ds.janela.renomeando === caminho
         width: v.cw; height: v.ch
         Item {
             id: tile
             width: v.cw - 12; height: v.ch - 16
+            layer.enabled: dig.camada
+            layer.effect: dig.efeito
             readonly property real progress: Tema.arrive(v.arrival, d.idx)
             property real lift: Tema.full ? ia.pressed ? -0.6 : ia.containsMouse || d.sel ? 1 : 0 : 0
             Behavior on lift { NumberAnimation { duration: Tema.rapido; easing.type: Easing.OutQuad } }
@@ -117,7 +171,6 @@ Item {
                 Behavior on borda { ColorAnimation { duration: Tema.rapido } }
                 Behavior on preenchimento { ColorAnimation { duration: Tema.micro } }
             }
-            Rectangle { anchors.fill: parent; anchors.margins: 2; color: Tema.alfa(Tema.secundaria, 0.15); visible: (laco.ativo && laco.marcados.indexOf(d.idx) >= 0) || (lacoAgr.ativo && lacoAgr.marcados.indexOf(d.idx) >= 0) }
             CodigoBarras { x: 10; y: 8; width: d.ehPasta && d.filhos >= 0 ? Math.min(44, parent.width * 0.36) : Math.min(70, parent.width * 0.55); height: 10; texto: d.codigo; cor: d.sel ? Tema.escuro : Tema.alfa(Tema.destaque, 0.85) }
             Text {
                 textFormat: Text.PlainText
@@ -153,11 +206,10 @@ Item {
             NomeLongo {
                 visible: !d.editando
                 x: 6; y: parent.height - 35; width: parent.width - 12
-                texto: d.nome; linhas: 2
+                texto: d.nome; linhas: 2; parte: d.parte
                 tamanho: Math.round(11 * Math.sqrt(v.zm))
                 cor: d.sel ? Tema.escuro : (d.oculto ? Tema.texto3 : Tema.texto)
             }
-            CampoRenomear { visible: d.editando; x: 4; y: parent.height - 32; width: parent.width - 8; height: 22; ativo: d.editando; nome: d.nome; caminho: d.caminho }
             Rectangle {
                 visible: d.sel && d.atual
                 anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 4
@@ -166,15 +218,24 @@ Item {
                 Text { textFormat: Text.PlainText; id: ent; anchors.centerIn: parent; text: "ENTER"; font.family: Tema.fMono; font.pixelSize: 7; font.bold: true; color: Tema.destaque }
             }
         }
+        Digital {
+            id: dig
+            anchors.fill: tile
+            progresso: d.parte; tempo: mov.agora; nome: d.nome
+            apagar: d.fantasma || mov.some(d.caminho)
+            celula: Math.max(5, Math.round(7 * Math.sqrt(v.zm)))
+        }
+        CampoRenomear { z: 6; x: tile.x + 4; y: tile.y + tile.height - 34; width: tile.width - 8; height: 26; ativo: d.editando; tamanho: Math.max(11, Math.round(11 * Math.sqrt(v.zm))); alinhamento: TextInput.AlignHCenter }
         AlvoSoltar { id: alvo; anchors.fill: tile; destino: d.ehPasta ? d.caminho : "" }
         Interacao {
             id: ia
             anchors.fill: tile
             enabled: !d.editando
-            indice: d.idx; caminho: d.caminho; ehPasta: d.ehPasta; selecionado: d.sel
+            indice: d.idx; caminho: d.caminho; ehPasta: d.ehPasta; selecionado: d.sel; laco: elastico
         }
     }
 
+    AreaVazia { anchors.fill: parent; laco: elastico }
     AlvoSoltar { etiquetaNoTopo: true; anchors.fill: parent; destino: v.aba && !v.aba.ehLixeira && !v.aba.ehRecentes && !v.aba.modoBusca ? v.aba.caminho : "" }
     GridView {
         id: grade
@@ -188,27 +249,20 @@ Item {
         reuseItems: true
         cacheBuffer: 600
 
-        Laco {
-            id: laco
+        AreaVazia {
             parent: grade.contentItem
             z: -1
+            laco: elastico
+            y: grade.originY
             width: grade.width
             height: Math.max(grade.height, grade.contentHeight + 60)
-            indicesNo: (r) => {
-                let l = []
-                for (let k = 0; k < grade.count; k++) {
-                    const cx = (k % v.colunas) * v.cw, cy = Math.floor(k / v.colunas) * v.ch
-                    if (cx < r.x + r.width && cx + v.cw - 12 > r.x && cy < r.y + r.height && cy + v.ch - 16 > r.y) l.push(k)
-                }
-                return l
-            }
         }
 
         delegate: Tile {
             required property var model
             idx: model.index; nome: model.nome; caminho: model.caminho; codigo: model.codigo
             miniatura: model.miniatura; iconeUrl: model.iconeUrl; ehPasta: model.ehPasta
-            oculto: model.oculto; sel: model.selecionado
+            oculto: model.oculto; sel: model.selecionado || elastico.marcados.has(model.index)
             filhos: model.filhos ?? -1; limite: !!model.filhosLimite
         }
     }
@@ -221,11 +275,10 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         contentWidth: width
         contentHeight: v.secoes.length ? v.secoes[v.secoes.length - 1].y + v.cab + Math.ceil(v.secoes[v.secoes.length - 1].n / v.colunas) * v.ch + 20 : 0
-        Laco {
-            id: lacoAgr
+        AreaVazia {
+            laco: elastico
             width: agr.width
             height: Math.max(agr.height, agr.contentHeight + 60)
-            indicesNo: (r) => v.ordemAgr.filter(i => { const t = v.retDe(i); return t && t.x < r.x + r.width && t.x + v.cw - 12 > r.x && t.y < r.y + r.height && t.y + v.ch - 16 > r.y })
         }
         Repeater {
             model: v.secoes
@@ -259,10 +312,26 @@ Item {
                         nome: it.nome || ""; caminho: it.caminho || ""; codigo: it.codigo || ""
                         miniatura: it.miniatura || ""; iconeUrl: it.iconeUrl || ""; ehPasta: !!it.ehPasta; oculto: !!it.oculto
                         filhos: it.filhos ?? -1; limite: !!it.filhosLimite
-                        sel: !!it.selecionado
+                        sel: !!it.selecionado || elastico.marcados.has(idx)
                     }
                 }
             }
+        }
+    }
+    Laco {
+        id: elastico
+        anchors.fill: parent
+        alvo: v.agrupada ? agr : grade
+        rolagem: scroll
+        readonly property rect caixa: Qt.rect(0, 0, v.cw - 12, v.ch - 16)
+        indicesNo: (r) => {
+            if (!v.agrupada) return celulas(Qt.rect(r.x, r.y - grade.originY, r.width, r.height), v.cw, v.ch, v.colunas, grade.count, caixa)
+            let l = []
+            for (const s of v.secoes) {
+                const k = celulas(Qt.rect(r.x, r.y - s.y - v.cab, r.width, r.height), v.cw, v.ch, v.colunas, s.n, caixa)
+                l = l.concat(k.map(j => s.indices[j]))
+            }
+            return l
         }
     }
     Rolagem {

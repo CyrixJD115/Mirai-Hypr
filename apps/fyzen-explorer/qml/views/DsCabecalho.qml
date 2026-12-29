@@ -11,6 +11,27 @@ Item {
     readonly property string icone: arquivos.paleta && arquivos.paleta.icon
         ? Native.uri(arquivos.paleta.icon) : ""
 
+    // Reach into the corner, so the pointer can simply be thrown there.
+    Item {
+        id: fechar
+        objectName: "closeWindow"
+        anchors.right: parent.right
+        width: 36; height: parent.height
+        Accessible.role: Accessible.Button
+        Accessible.name: "Close window"
+        Accessible.onPressAction: Ds.janela.close()
+        Rectangle {
+            x: 5; anchors.verticalCenter: parent.verticalCenter
+            width: 22; height: 20; radius: 4
+            color: Tema.alfa(Tema.alerta, toque.pressed ? 0.7 : sobre.hovered ? 0.5 : 0.2)
+            border.color: Tema.alerta
+            scale: toque.pressed && Tema.full ? 0.94 : 1
+            Behavior on color { ColorAnimation { duration: Tema.rapido } }
+            Text { textFormat: Text.PlainText; anchors.centerIn: parent; text: "✕"; font.pixelSize: 13; font.bold: true; color: Tema.texto }
+        }
+        HoverHandler { id: sobre; cursorShape: Qt.PointingHandCursor }
+        TapHandler { id: toque; onTapped: Ds.janela.close() }
+    }
     Row {
         x: 14; anchors.verticalCenter: parent.verticalCenter
         spacing: 10
@@ -74,7 +95,7 @@ Item {
         HeaderAction { label: "Settings"; key: arquivos.atalhos.settings; onClicked: Ds.janela.openSettings() }
     }
     Row {
-        anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
+        anchors.right: fechar.left; anchors.rightMargin: 5; anchors.verticalCenter: parent.verticalCenter
         spacing: 10
         CodigoVivo { visible: !Tema.desktop || c.width > 1170; prefixo: "SYNC"; semente: parseInt((c.codigo || "0x0").replace("0x", ""), 16) || 0; anchors.verticalCenter: parent.verticalCenter }
         Text { textFormat: Text.PlainText; text: Qt.formatTime(c.agora, "HH:mm:ss"); font.family: Tema.fMono; font.pixelSize: 11; color: Tema.texto2; anchors.verticalCenter: parent.verticalCenter }

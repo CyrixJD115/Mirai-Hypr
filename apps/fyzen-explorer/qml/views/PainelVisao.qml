@@ -51,7 +51,7 @@ FocusScope {
         anchors.right: parent.right; anchors.rightMargin: 16; y: 7
         visible: !!pv.aba && !pv.aba.modoBusca && pv.width > 760 && pv.ativo
         text: !pv.aba ? "" : pv.aba.qtdSelecionados > 0 && pv.aba.visao !== "pilhas" ? Ds.t("dicas.sel")
-              : pv.aba.visao === "pilhas" ? Ds.t("atalhos.pilhas") : Ds.t("dicas.lista")
+              : pv.aba.visao === "pilhas" ? Ds.t("atalhos.pilhas") : pv.aba.visao === "racks" ? Ds.t("dicas.racks") : Ds.t("dicas.lista")
         tamanho: 10; color: Tema.texto2
         elide: Tema.desktop ? Text.ElideRight : Text.ElideLeft
         width: Math.min(implicitWidth, pv.width * (Tema.desktop ? 0.70 : 0.55))
@@ -87,7 +87,7 @@ FocusScope {
             id: carregador
             anchors.fill: parent
             readonly property Component requestedView: !pv.aba ? null
-                : pv.aba.visao === "lista" ? cLista : pv.aba.visao === "grade" ? cGrade : cPilhas
+                : pv.aba.visao === "lista" ? cLista : pv.aba.visao === "grade" ? cGrade : pv.aba.visao === "racks" ? cRacks : cPilhas
             onRequestedViewChanged: {
                 // Cancel pending offscreen delegates before Loader drops their
                 // creation context. The tab and its selection stay alive.
@@ -99,6 +99,7 @@ FocusScope {
         }
         Component { id: cPilhas; VisaoPilhas { aba: pv.aba } }
         Component { id: cLista; VisaoLista { aba: pv.aba; arrival: pv.cascade } }
+        Component { id: cRacks; VisaoRacks { aba: pv.aba; arrival: pv.cascade } }
         Component { id: cGrade; VisaoGrade { aba: pv.aba; arrival: pv.cascade } }
 
         Column {
@@ -179,7 +180,7 @@ FocusScope {
         target: pv.aba
         function onNavegou(direcao) {
             pv._sentido = (direcao === "voltar" || direcao === "subir") ? -1 : 1
-            Ds.janela.renomeando = ""
+            Ds.janela.fecharNome()
             pv.navigating = true
             if (Tema.full) Ds.janela.passarVarredura()
         }

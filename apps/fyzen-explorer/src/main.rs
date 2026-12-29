@@ -135,7 +135,8 @@ fn group_paths(paths: &Value, select_items: bool) -> Value {
 
 const HELP: &str = "Fyzen Explorer — Mirai file manager
 Usage: fyzen-explorer [OPTIONS] [--] [PATH | file://URI ...]
-  --view stacks|list|grid    Set the initial view
+  --view stacks|list|grid|racks
+                             Set the initial view
   --settings                 Open Fyzen's appearance and layout settings
   --cyberkde                 Original CyberKDE colors and frames
   --no-dbus                  Open an independent window
@@ -190,6 +191,7 @@ fn options(mut args: impl Iterator<Item = String>) -> Result<Option<Value>, Stri
                     "stacks" => "pilhas",
                     "list" => "lista",
                     "grid" => "grade",
+                    "racks" => "racks",
                     s => return Err(format!("Unknown view {s}")),
                 })
             }

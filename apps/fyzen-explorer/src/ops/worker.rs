@@ -1,6 +1,6 @@
 use super::*;
 use rustix::fs::OFlags;
-use std::os::unix::fs::OpenOptionsExt;
+use std::os::{fd::AsRawFd, unix::fs::OpenOptionsExt};
 use walkdir::WalkDir;
 
 pub(super) struct Worker {
@@ -20,6 +20,15 @@ pub(super) struct Worker {
     written: u64,
     failures: usize,
     error: String,
+    live: Option<Live>,
+}
+/// The item on screen that is being written or erased right now, so that the
+/// window can show how much of it exists. Units are bytes or entries.
+struct Live {
+    path: PathBuf,
+    erasing: bool,
+    done: u64,
+    total: u64,
 }
 pub(super) fn run(
     job: Job,
@@ -45,6 +54,7 @@ pub(super) fn run(
         written: 0,
         failures: 0,
         error: String::new(),
+        live: None,
     };
     worker.status["estado"] = json!("rodando");
     worker.publish(true);
@@ -80,6 +90,11 @@ impl Worker {
     fn progress(&mut self) {
         self.status["feitos"] = json!(self.done);
         self.status["total"] = json!(self.total);
+        self.status["vivo"] = match &self.live {
+            Some(l) => json!({"caminho":l.path.to_string_lossy(),"apagar":l.erasing,
+                "parte":(l.done as f64 / l.total.max(1) as f64).min(1.)}),
+            None => Value::Null,
+        };
         if self.bytes > 0 {
             let elapsed = self.start.elapsed().as_secs_f64();
             self.status["bytesTexto"] = json!(format!(
@@ -98,10 +113,18 @@ impl Worker {
     pub fn advance(&mut self, n: u64, bytes: u64) {
         self.done += n;
         self.written += bytes;
+        let mut part = 0.;
+        if let Some(l) = &mut self.live {
+            if l.erasing {
+                part = l.done as f64 / l.total.max(1) as f64
+            } else {
+                l.done += if self.bytes > 0 { bytes } else { n }
+            }
+        }
         let progress = if self.bytes > 0 {
             self.written as f64 / self.bytes as f64
         } else {
-            self.done as f64 / self.total.max(1) as f64
+            (self.done as f64 + part) / self.total.max(1) as f64
         };
         self.status["progresso"] = json!(progress.min(1.0));
         self.publish(false);
@@ -123,6 +146,7 @@ impl Worker {
         Ok(())
     }
     fn finish(mut self, job: Job, result: io::Result<()>) {
+        self.live = None;
         self.progress();
         let mut msg = strval(&self.status["rotulo"]).to_owned();
         let state = if self.check().is_err() {
@@ -226,7 +250,11 @@ impl Worker {
                 if Stamp::new(&m) != *s {
                     return Err(err(tr("erro.desfazerModificado")));
                 }
-                remove(p, &m)?;
+                if m.is_dir() {
+                    self.erase(p, s)?
+                } else {
+                    fs::remove_file(p)?
+                }
                 if let Some(bin) = bins.iter().find(|b| b.contains(p)) {
                     let _ = fs::remove_file(bin.ticket(p));
                 }
@@ -235,7 +263,49 @@ impl Worker {
             if let Err(e) = result {
                 self.failed(p, e)
             }
+            self.live = None;
             self.advance(1, 0);
+        }
+        Ok(())
+    }
+    /// Remove a folder entry by entry, reporting how much of it is gone.
+    fn erase(&mut self, p: &Path, stamp: &Stamp) -> io::Result<()> {
+        let mut entries = 0;
+        for entry in WalkDir::new(p).follow_root_links(false) {
+            self.check()?;
+            entries += u64::from(entry.is_ok());
+        }
+        self.live = Some(Live {
+            path: p.into(),
+            erasing: true,
+            done: 0,
+            total: entries,
+        });
+        let dir = open_dir(p)?;
+        if !stamp.same(&dir.metadata()?) {
+            return Err(err(tr("erro.desfazerModificado")));
+        }
+        self.erase_entries(&dir, 0)?;
+        fs::remove_dir(p)
+    }
+    /// Reach every entry through the open folder, never through its path, so
+    /// that a folder swapped for a link meanwhile cannot lead elsewhere.
+    fn erase_entries(&mut self, dir: &File, depth: usize) -> io::Result<()> {
+        let here = PathBuf::from(format!("/proc/self/fd/{}", dir.as_raw_fd()));
+        for entry in fs::read_dir(&here)?.collect::<io::Result<Vec<_>>>()? {
+            let path = here.join(entry.file_name());
+            if !entry.file_type()?.is_dir() {
+                fs::remove_file(&path)?
+            } else if depth < 64 {
+                self.erase_entries(&open_dir(&path)?, depth + 1)?;
+                fs::remove_dir(&path)?
+            } else {
+                fs::remove_dir_all(&path)?
+            }
+            if let Some(l) = &mut self.live {
+                l.done += 1
+            }
+            self.advance(0, 0);
         }
         Ok(())
     }
@@ -395,6 +465,7 @@ impl Worker {
             if let Err(e) = self.transfer_one(&src, dst, moving, n, b) {
                 self.failed(&src, e)
             }
+            self.live = None;
         }
         Ok(())
     }
@@ -422,6 +493,12 @@ impl Worker {
             }
         }
         self.check()?;
+        self.live = Some(Live {
+            path: dst.clone(),
+            erasing: false,
+            done: 0,
+            total: if self.bytes > 0 { b } else { n },
+        });
         if moving && approved.is_none() {
             match rename_new(src, &dst) {
                 Ok(()) => {
@@ -659,10 +736,9 @@ fn preserve(dst: &File, m: &Metadata, src: &Path) -> io::Result<()> {
     }
     Ok(())
 }
-pub fn remove(p: &Path, m: &Metadata) -> io::Result<()> {
-    if m.is_dir() {
-        fs::remove_dir_all(p)
-    } else {
-        fs::remove_file(p)
-    }
+fn open_dir(p: &Path) -> io::Result<File> {
+    File::options()
+        .read(true)
+        .custom_flags((OFlags::NOFOLLOW | OFlags::DIRECTORY).bits() as i32)
+        .open(p)
 }

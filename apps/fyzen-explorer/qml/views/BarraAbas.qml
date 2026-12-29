@@ -97,7 +97,7 @@ Item {
                     x: 24; anchors.verticalCenter: parent.verticalCenter
                     width: Math.min(implicitWidth, Math.max(0, a.width - 47))
                     readonly property var fonte: a.ativa && arquivos.dividido && arquivos.aba ? arquivos.aba : a.modelData
-                    text: fonte.titulo + (fonte.carregando ? " …" : "")
+                    text: fonte.titulo + (fonte.carregando && !fonte.atualizacao ? " …" : "")
                     elide: Text.ElideMiddle
                     font.family: Tema.fTexto; font.pixelSize: 12
                     color: a.ativa ? Tema.texto : Tema.texto2

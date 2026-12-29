@@ -88,7 +88,7 @@ pub fn remote(path: &str) -> bool {
     mounts.remote(path)
 }
 
-fn count(path: &str, hidden: bool) -> usize {
+pub fn count(path: &str, hidden: bool) -> usize {
     if remote(path) {
         return 0;
     }

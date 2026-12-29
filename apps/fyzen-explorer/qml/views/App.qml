@@ -426,6 +426,8 @@ Item {
     // Keep operation queue updates on the UI thread. Idle windows do not poll.
     property var operacoes: []
     property bool ocupado: false
+    // What a file operation is writing or erasing now: caminho, apagar, parte.
+    property var vivo: null
     property var desfazerInfo: ({ pode: false })
     Timer { interval: 50; repeat: true; running: app.ocupado; onTriggered: app.drain() }
     function drain() {
@@ -434,6 +436,8 @@ Item {
             case "operations":
                 operacoes = event[1]
                 ocupado = event[2]
+                const live = operacoes.find(o => o.vivo)
+                vivo = live ? live.vivo : null
                 desfazerInfo = event[3]
                 operacoesMudou()
                 break
