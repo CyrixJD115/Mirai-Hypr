@@ -661,7 +661,8 @@ Singleton {
                     const result = requester.currentStrategy.parseResponseLine(data, requester.message);
                     // console.log("[Ai] Parsed response result: ", JSON.stringify(result, null, 2));
 
-                    if (result.functionCall) requester.functionCall = result.functionCall;
+                    // Of several calls the first is the one Gemini signs.
+                    if (result.functionCall && !requester.functionCall) requester.functionCall = result.functionCall;
                     if (result.tokenUsage) {
                         root.tokenCount.input = result.tokenUsage.input;
                         root.tokenCount.output = result.tokenUsage.output;

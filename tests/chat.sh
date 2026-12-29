@@ -33,4 +33,19 @@ ask model stand-in; ask ask "just talk"; sleep .6; calm
 is "plain talk" "$(words)" "All done."
 ask model claude; ask ask "your turn"; sleep .5; calm
 ask model stand-in; ask ask "thanks"; sleep .6; calm
+
+# The other two forms, whose stand-ins are as strict as the real ones.
+jq '.ai.tool = "functions"' "$HOME/.config/furarchy/shell/config.json" > "$OUT/c.json" && cat "$OUT/c.json" > "$HOME/.config/furarchy/shell/config.json"; sleep 1
+wtype /clear -k Return; sleep .5
+ask model gemini; ask ask "make the corners round"; sleep .6; calm; sleep .5; calm
+is "Gemini calls two at once and goes on" "$(words)" "All done."
+ask model mistral; ask ask "and the corners again"; sleep .6; calm; sleep .5; calm
+is "Mistral takes over its chat" "$(words)" "All done."
+shot chat-forms .5
+chats=$(find "$HOME" -path '*chats/lastSession.json' -printf '%h\n' -quit); cp "$OUT/refused.json" "$chats/refused.json"
+wtype "/load refused" -k Return; sleep 1
+ask ask "then something else"; sleep .6; calm
+is "Mistral goes on after a refused command" "$(words)" "All done."
+ask ask "too much"; sleep .6; calm
+is "Mistral's errors are shown" "$(words | grep -o 'Out of credit')" "Out of credit"
 [ $fail = 0 ]

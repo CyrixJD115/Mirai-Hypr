@@ -9,10 +9,13 @@ ApiStrategy {
         return model.endpoint;
     }
 
+    /** For an API that is stricter about the messages. */
+    function tidy(messages) { return messages; }
+
     function buildRequestData(model: AiModel, messages, systemPrompt: string, temperature: real, tools: list<var>, filePath: string) {
         let baseData = {
             "model": model.model,
-            "messages": [
+            "messages": tidy([
                 {role: "system", content: systemPrompt},
                 ...messages.map((message, i) => {
                     if (message.role === "assistant" && isAnswered(messages, i)) {
@@ -31,7 +34,7 @@ ApiStrategy {
                         "content": message.rawContent,
                     }
                 }),
-            ],
+            ]),
             "stream": true,
             "temperature": temperature,
         };
@@ -63,8 +66,9 @@ ApiStrategy {
             const dataJson = JSON.parse(cleanData);
 
             // Error response handling
-            if (dataJson.error) {
-                const errorMsg = `**Error**: ${dataJson.error.message || JSON.stringify(dataJson.error)}`;
+            const error = dataJson.error ?? (dataJson.choices || typeof dataJson.message === "object" ? undefined : dataJson.message ?? dataJson.detail); // Mistral's have no name
+            if (error) {
+                const errorMsg = `**Error**: ${error.message || (typeof error === "string" ? error : JSON.stringify(error))}`;
                 message.rawContent += errorMsg;
                 message.content += errorMsg;
                 return { finished: true };
