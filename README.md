@@ -162,7 +162,7 @@ tracked): `git clone --depth 1 -b v0.57.2 https://github.com/hyprwm/Hyprland`.
 `apps/` holds the desktop's Rust programs. Fyzen Explorer and Skulk use Qt 6
 and QML. Den, Lupus Guard and Pawprint use Iced. Run `./install.sh --apps-only`
 for the suite. The older `apps/install.sh` command remains available for
-scripts. See the [app plan](docs/APP-PLAN.md).
+scripts. See the [app plan](docs/APP-PLAN.md) and [what is planned](docs/ROADMAP.md).
 
 - `crates/den-core`: settings, theme packs and machine readings, no window code.
 - `crates/fur-ui`: the shared look: colours, motion, widgets, and the backdrop (`scene.wgsl`,
