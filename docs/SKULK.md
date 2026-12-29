@@ -8,7 +8,7 @@ One engine, `skulkd`, and three things that show what it knows:
 | Widget **Skulk** | The globe with weather, sea cables, quakes and a map down to the streets |
 | Widget **Skulk Mini** | Only the globe, your sites, your tailnet and the live net |
 
-    apps/install.sh              # with the other apps
+    ./install.sh --apps-only     # from the Mirai-Hypr root on Arch Linux
     den widget add skulk-mini    # or: den widget add skulk
 
 `skulkd` starts with the first window or widget and ends 20 seconds after the

@@ -32,13 +32,26 @@ pub fn config_dir() -> PathBuf {
     set("XDG_CONFIG_HOME").or_else(|| set("HOME").map(|h| h.join(".config"))).unwrap_or_default()
 }
 
-/// Where the desktop's own QML is. Tests point it at a copy.
+/// Keep the launch path literal. Quickshell uses it for instance discovery.
+/// A checkout build must still be able to preview its own QML alongside an install.
 pub fn shell_dir() -> PathBuf {
-    let built = || {
-        let d = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../shell");
-        d.canonicalize().unwrap_or(d)
-    };
-    std::env::var_os("FURARCHY_SHELL").map_or_else(built, PathBuf::from)
+    if let Some(dir) = std::env::var_os("FURARCHY_SHELL").filter(|s| !s.is_empty()) {
+        return dir.into();
+    }
+    if let (Some(home), Ok(exe)) = (std::env::var_os("HOME").map(PathBuf::from), std::env::current_exe()) {
+        // The binary directory may itself be a symlink. Only resolve that
+        // directory, never the path passed to Quickshell.
+        if exe.parent() == home.join(".local/bin").canonicalize().ok().as_deref() {
+            let data = std::env::var_os("XDG_DATA_HOME").filter(|s| !s.is_empty())
+                .map(PathBuf::from).unwrap_or_else(|| home.join(".local/share"));
+            let managed = data.join("mirai-hypr/current/shell");
+            if managed.join("shell.qml").is_file() {
+                return managed;
+            }
+        }
+    }
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../shell");
+    dir.canonicalize().unwrap_or(dir)
 }
 
 /// `~/.local/state/furarchy`, for what is remembered but not chosen.

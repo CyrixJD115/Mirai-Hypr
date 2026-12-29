@@ -2,29 +2,53 @@
 
 # Mirai-Hypr
 
-Mirai (未来, “future”) is a desktop for **Hyprland**. Quickshell draws the panels,
-dock and wallpaper. Den controls the desktop, including the palettes used by
-Fyzen Explorer, Lupus Guard, Pawprint and Skulk.
+Mirai (未来, “future”) is a Hyprland desktop for **existing Arch Linux
+installations only**. Quickshell draws the panels, dock and wallpaper.
+Den controls the desktop and the palettes used by Fyzen Explorer, Lupus
+Guard, Pawprint and Skulk.
 
 | Mirai · First Light | Furarchy · Orbit |
 | :--- | :--- |
 | [![Coastal railway beneath a coral sunrise](themes/mirai/backgrounds/01-first-light.webp)](themes/mirai/) | [![Furarchy fox on a cyan orbital grid](themes/furarchy-vortex/backgrounds/01-orbit.webp)](themes/furarchy-vortex/) |
 
-## Try the desktop
+## Install in place on Arch Linux
 
-Use an existing Hyprland session with Quickshell, Rust, a C++17 compiler,
-pkg-config, Qt 6.7+ development tools, Qt Quick and libvterm 0.3+.
-The [Fyzen build notes](apps/fyzen-explorer/README.md) cover its native dependencies.
-The installer writes to your user account. Keep the checkout available for the shell,
-theme packs and plugin sources.
+Boot into your installed Arch system and run the installer as your regular
+user. You need Git and Python 3. Arch derivatives and live media are
+unsupported. The installer leaves disks, boot settings and personal themes alone.
 
 ```sh
 git clone https://github.com/CyrixJD115/Mirai-Hypr.git
 cd Mirai-Hypr
-./apps/install.sh
-export PATH="$HOME/.local/bin:$PATH"
-qs -p "$PWD/shell"
+./install.sh --dry-run
+./install.sh
 ```
+
+![Mirai's terminal installer on Arch Linux](docs/installer.png)
+
+Choose **Desktop** for the shell, themes, plugin sources and all five apps.
+**Upgrade** refreshes an existing Mirai desktop. **Apps only** leaves the
+shell in place. **Check** inspects prerequisites and **Restore** previews
+your last backup.
+
+Missing packages and Hyprland startup are separate choices. Accepting the
+package step runs a **full Arch system upgrade** with `pacman -Syu --needed`.
+Startup stays manual by default. In Hyprland, run `"$HOME/.local/bin/mirai-hypr"`
+once or log back in if you enabled startup. If you already launch Quickshell
+from a checkout, follow the [migration steps](docs/INSTALL.md#start-and-personalize)
+before starting another instance.
+
+For future updates, run these commands from the clone.
+
+```sh
+git pull --ff-only
+./install.sh --upgrade --dry-run
+./install.sh --upgrade
+```
+
+See the [install and recovery guide](docs/INSTALL.md) for dependencies,
+shortcuts, command flags, backups and the paths Mirai manages. To use the
+commands below in a terminal, add `~/.local/bin` to your PATH.
 
 ## Pick a theme
 
@@ -135,9 +159,10 @@ tracked): `git clone --depth 1 -b v0.57.2 https://github.com/hyprwm/Hyprland`.
 
 ## Apps
 
-`apps/` holds the desktop's Rust programs. Fyzen Explorer uses Qt 6 and QML.
-The other apps use Iced.
-`apps/install.sh` builds and installs them. The plan is in `docs/APP-PLAN.md`.
+`apps/` holds the desktop's Rust programs. Fyzen Explorer and Skulk use Qt 6
+and QML. Den, Lupus Guard and Pawprint use Iced. Run `./install.sh --apps-only`
+for the suite. The older `apps/install.sh` command remains available for
+scripts. See the [app plan](docs/APP-PLAN.md).
 
 - `crates/den-core`: settings, theme packs and machine readings, no window code.
 - `crates/fur-ui`: the shared look: colours, motion, widgets, and the backdrop (`scene.wgsl`,
@@ -171,7 +196,8 @@ The other apps use Iced.
   `hypr-shell.json` (theme, wallpaper, add-ons, idle), `shell/config.json` (bar, dock, island…),
   `widgets.json`, `agents.json`, `reactions.json`, `looks/`, and the user's own `widgets/`,
   `addons/`, `hypr-plugins/` and `themes/`.
-- `~/.config/hypr/den.lua` is written from these; never edit it. `hyprland.lua` loads it last.
+- Den generates `~/.config/hypr/den.lua`. The starter profile loads it automatically.
+  For your own profile, see [Hyprland integration](docs/INSTALL.md#start-and-personalize).
 - `~/.local/share/furarchy/hypr-plugins/`: built plugins. `NAME.for` is the Hyprland each was built
   for, `NAME.options` its settings (read from its source), `NAME.trying` marks a load that has not
   yet survived 20 seconds: a new Hyprland that finds another's mark leaves the plugin out.

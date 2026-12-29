@@ -1,9 +1,32 @@
 # Mirai-Hypr contributor instructions
 
-This is the Hyprland desktop. Quickshell runs from `shell/`. Den and the
-desktop apps share the Rust workspace in `apps/`. The public project name
-is Mirai-Hypr. The `furarchy` config directory, shortcuts, widget IDs and
-pack IDs remain in use for compatibility.
+Mirai-Hypr targets **existing Arch Linux installations only**. Quickshell
+runs from `shell/` on Hyprland. Den and the desktop apps share the Rust
+workspace in `apps/`. Keep the `furarchy` config directory, shortcuts, widget
+IDs and pack IDs for compatibility.
+
+## Installer and upgrade rules
+
+Read [the installation guide](docs/INSTALL.md) before changing setup.
+`./install.sh` is the shared entry point. `apps/install.sh` forwards to the
+apps-only path for compatibility.
+
+- Keep setup in place and per user. Check for Linux, exact `ID=arch`,
+  `/etc/arch-release` and pacman. Reject derivatives, live media and root.
+  Do not add disk preparation, ISO, bootloader or distribution fallback paths.
+- Keep `--check` and `--dry-run` read-only. Package installation and Hyprland
+  startup need separate opt-ins. Keep pacman's confirmation and a full
+  `-Syu` for missing packages. Never refresh the database for a partial upgrade.
+- Use the locked workspace build and Cargo's actual executable paths.
+  Stage and verify replacements, preserve unchanged files and back up before
+  switching. Never overwrite later user edits during restore. Keep startup
+  idempotent. Keep existing settings, personal packs and services intact.
+- Run `tests/installer.py` on Arch as an ordinary user. It isolates HOME and
+  substitutes fake Cargo, pacman and sudo. Also check a real install, repeat
+  upgrade, launcher and restore under a disposable HOME. Never install
+  packages, edit the active profile or restart the live shell for a test.
+- Keep the terminal's Mirai mark and legible keyboard choices. Check motion
+  off, Hologram off, `NO_COLOR`, short terminals and redirected output.
 
 ## Visual rules
 

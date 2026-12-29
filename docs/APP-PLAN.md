@@ -1,5 +1,8 @@
 # Mirai desktop app: feature plan
 
+The supported desktop targets an existing Arch Linux installation only.
+Follow the [installation guide](INSTALL.md) for setup, updates and recovery.
+
 All Rust, with Iced (final choice, 2026-12-25: a Tauri and Svelte version worked but used
 several times the memory). It must look good and move. The app is called **Den**. Picked by the owner on 2026-12-25 from a tour of Ryoku; everything
 offered was chosen. Ryoku (GPL-3) is a reference for ideas only.

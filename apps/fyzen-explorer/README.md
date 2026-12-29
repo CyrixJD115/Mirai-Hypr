@@ -42,7 +42,8 @@ The prebuilt Linux package includes the same installer. Extract it and run
 
 Both methods install the binary in `~/.local/bin` and the launcher and icon
 under `$XDG_DATA_HOME` (normally `~/.local/share`). The suite installer
-`apps/install.sh` installs all the Mirai applications. The default install
+From the Mirai-Hypr root on Arch Linux, `./install.sh --apps-only` installs
+the full suite. See [the desktop installer](../../docs/INSTALL.md). The default install
 leaves existing file associations alone.
 
 ### Use Fyzen by default in Hyprland

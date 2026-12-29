@@ -60,6 +60,10 @@ pub const OFFERS: [Offer; 6] = [
 ];
 
 fn built_in() -> PathBuf {
+    let shipped = crate::shell_dir().with_file_name("plugins");
+    if shipped.is_dir() {
+        return shipped;
+    }
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../plugins");
     dir.canonicalize().unwrap_or(dir)
 }
