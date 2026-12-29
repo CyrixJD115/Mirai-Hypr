@@ -2,8 +2,12 @@
 import base64, json, os, subprocess, sys, threading, time
 
 den, out = sys.argv[1:]
+# The test's folders are mounts, which nothing can be moved to the trash from.
+os.makedirs(out + "/bin", exist_ok=True)
+with open(out + "/bin/gio", "w") as f: f.write(f'#!/bin/sh\n[ "$1" = trash ] || exec /usr/bin/gio "$@"\nshift; [ "$1" = -- ] && shift\necho "$1" >> "{out}/trashed"; rm -r "$1"\n')
+os.chmod(out + "/bin/gio", 0o755)
 # Nobody is there to say yes.
-p = subprocess.Popen([den, "mcp"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=os.environ | {"DEN_TRUST": "trust"})
+p = subprocess.Popen([den, "mcp"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=os.environ | {"DEN_TRUST": "trust", "PATH": out + "/bin:" + os.environ["PATH"]})
 answers, n = {}, 0
 def listen():
     for l in p.stdout:
@@ -70,7 +74,7 @@ tool("write_widget", name="../evil", about=about, qml=good, fails=True); tool("w
 open(out + "/mcp-screen.jpg", "wb").write(base64.b64decode(tool("take_picture")["data"]))
 tool("remove_widget", id=i); tool("remove_widget", id=i, fails=True)
 tool("list_themes"); t = tool("make_theme", title="Agent's Den", colors={"accent": "#FF9900", "background": "#101010", "foreground": "#FFFFFF"}, effect="embers")["name"]
-tool("use_theme", name=t); tool("undo_my_change"); tool("delete_theme", name=t)
+tool("use_theme", name=t); tool("undo_my_change"); tool("delete_theme", name=t); expect("only that theme went to the trash", [os.path.basename(l.strip()) for l in open(out + "/trashed")], [t])
 for part in ["animations", "shortcuts", "rules", "reactions"]: tool("read_part", part=part)
 tool("set_animations", style="bounce", set={"fade": {"on": True, "time": 3, "curve": {"bezier": [.2, .1, .3, 1]}}}); tool("set_animations", set={"nope": {}}, fails=True)
 tool("set_shortcut", keys="SUPER + SHIFT + F9", name="Test", act={"do": "run", "command": "true"}); tool("remove_shortcut", keys="shift+super+f9")

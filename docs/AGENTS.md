@@ -128,4 +128,4 @@ Tests, none of which needs an account or the network:
     python3 -I tests/chat.py build/t-chat                # the sidebar chat, jq and wtype
     PART=run RUN="python3 -I tests/mcp.py DEN OUT" tests/shell.sh OUT   # every tool
 
-`tests/mcp.py` cannot move a theme to the trash in there; that one line fails.
+`tests/mcp.py` trusts itself and has a stand-in for the trash.

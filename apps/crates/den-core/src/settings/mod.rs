@@ -524,7 +524,7 @@ impl Store {
     pub fn set(&mut self, id: &str, value: Value) -> Result<(), String> {
         let s = self.setting(id).ok_or_else(|| format!("there is no setting '{id}'"))?;
         let value = s.kind.check(&value).map_err(|e| format!("{}: {e}", s.title))?;
-        let name = s.title.clone();
+        let name = self.called(s);
         // Hyprland has no word for "nothing chosen"; the default is that.
         let value = if id.starts_with("hypr:") && value == "" { Value::Null } else { value };
         self.change(id, &name, value)
@@ -541,10 +541,16 @@ impl Store {
         self.record("several", name, before.into(), new.into())
     }
 
+    /// Its name in the history. "Length" or "Panels" alone say too little there.
+    fn called(&self, s: &Setting) -> String {
+        let vague = !s.title.trim().contains(' ') || self.all.iter().filter(|o| o.title == s.title).count() > 1;
+        if vague && !s.section.is_empty() { format!("{} ({})", s.title, s.section) } else { s.title.clone() }
+    }
+
     /// Back to what it is without Den.
     pub fn reset(&mut self, id: &str) -> Result<(), String> {
         let s = self.setting(id).ok_or_else(|| format!("there is no setting '{id}'"))?;
-        let name = s.title.clone();
+        let name = self.called(s);
         self.change(id, &name, Value::Null)
     }
 
@@ -1076,6 +1082,14 @@ mod tests {
         a.flush();
         let d = Store::at(d.join("config"), d.join("state"), false);
         assert_eq!((d.past().len(), d.is_set("hypr:general:gaps_out")), (6, false));
+    }
+
+    #[test]
+    fn names_say_enough_in_the_history() {
+        let (mut s, _d) = store("twins");
+        s.set("desktop:motionFps", json!(50)).unwrap();
+        s.set("shell:bar.bottom", json!(true)).unwrap();
+        assert_eq!(s.past().iter().map(|c| c.name.as_str()).collect::<Vec<_>>(), ["Widgets (Frames per second)", "At the bottom"]);
     }
 
     #[test]
