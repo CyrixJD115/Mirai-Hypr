@@ -488,6 +488,7 @@ Use a fresh output directory for each test. Build Den with
 
     python3 -I tests/agents.py DEN               # agent runner with stand-ins, no accounts
     python3 -I tests/chat.py build/t-chat        # sidebar chat, tools and agents (jq, wtype)
+    tests/agents-page.sh build/t-agents          # the Agents page and a planned task, stand-ins
     python3 -I tests/reveal.py build/t-reveal    # pixel bounds, Pillow and NumPy
     tests/island.sh build/t-island              # search, media and sidebar, wtype and qalc
     tests/image-search.sh                       # stub browser, no uploads
