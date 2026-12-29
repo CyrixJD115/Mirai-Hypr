@@ -27,13 +27,15 @@ Item {
 
     property var provider: CodexUsage
     property bool showChat: false
+    property bool showAgents: false
+    readonly property bool showUsage: !showChat && !showAgents
     readonly property bool aiVisible: GlobalStates.sidebarLeftOpen && aiChatEnabled && swipeView.currentIndex === 0
 
     // Repeaters can create the last page first. Select the first tab once
     // all pages exist, then keep the user's selection across sidebar opens.
     Component.onCompleted: swipeView.setCurrentIndex(0)
 
-    readonly property bool usageOpen: aiVisible && !showChat && !GlobalStates.screenLocked
+    readonly property bool usageOpen: aiVisible && showUsage && !GlobalStates.screenLocked
     Binding { target: CodexUsage; property: "dashboardOpen"; value: root.usageOpen && root.provider === CodexUsage }
     Binding { target: ClaudeUsage; property: "dashboardOpen"; value: root.usageOpen && root.provider === ClaudeUsage }
     Binding { target: ZcodeUsage; property: "dashboardOpen"; value: root.usageOpen && root.provider === ZcodeUsage }
@@ -51,6 +53,12 @@ Item {
     }
     Connections {
         target: GlobalStates
+        function onShowAgents() {
+            if (!root.aiChatEnabled) return
+            root.selectAiView(false, undefined, true)
+            swipeView.setCurrentIndex(0)
+            GlobalStates.sidebarLeftOpen = true
+        }
         function onShowAiChat() {
             if (!root.aiChatEnabled) return
             root.selectAiView(true)
@@ -64,9 +72,10 @@ Item {
         swipeView.setCurrentIndex(0)
         GlobalStates.sidebarLeftOpen = true
     }
-    function selectAiView(chat, source) {
+    function selectAiView(chat, source, agents) {
         if (source) root.provider = source
         root.showChat = chat
+        root.showAgents = !!agents
         // Clicking the already-selected button also takes focus from its page.
         Qt.callLater(root.focusActiveItem)
     }
@@ -81,7 +90,8 @@ Item {
     Keys.onPressed: (event) => {
         if (event.modifiers === Qt.ControlModifier) {
             if (root.aiVisible && event.key === Qt.Key_Tab) {
-                root.selectAiView(!root.showChat)
+                    // Usage, agents, chat and round again.
+                root.selectAiView(root.showAgents, undefined, root.showUsage)
                 event.accepted = true
             }
             else if (event.key === Qt.Key_PageDown) {
@@ -164,6 +174,7 @@ Item {
 
                 function focusPage() {
                     if (root.showChat) chat.item?.inputField.forceActiveFocus()
+                    else if (root.showAgents) agents.item?.focusPage()
                     else activeUsage.item?.forceActiveFocus()
                 }
 
@@ -180,9 +191,14 @@ Item {
                             brand: modelData.client.toLowerCase()
                             Accessible.name: modelData.client + " usage"
                             accent: modelData === ClaudeUsage ? Theme.amber : modelData === ZcodeUsage ? Theme.mint : Theme.neon
-                            selected: !root.showChat && root.provider === modelData
+                            selected: root.showUsage && root.provider === modelData
                             onClicked: root.selectAiView(false, modelData)
                         }
+                    }
+                    CodexButton {
+                        text: Translation.tr("Agents")
+                        selected: root.showAgents
+                        onClicked: root.selectAiView(false, undefined, true)
                     }
                     CodexButton {
                         text: Translation.tr("Chat")
@@ -190,21 +206,25 @@ Item {
                         onClicked: root.selectAiView(true)
                     }
                     Item { Layout.fillWidth: true }
-                    Parts.Label {
-                        visible: !root.showChat
-                        Layout.maximumWidth: Math.max(0, aiPane.width - 335)
-                        track: 0.4
-                        color: root.provider.stale || !root.provider.connected ? Theme.amber : Theme.mint
-                        text: root.provider.refreshing ? "Refreshing…" : root.provider.status
-                    }
                     Parts.Glyph {
-                        visible: !root.showChat
+                        visible: root.showUsage
                         enabled: !root.provider.refreshing && root.provider.enabled
                         symbol: "refresh"
                         Accessible.name: "Refresh usage (R)"
                         Accessible.role: Accessible.Button
                         onClicked: root.provider.refreshNow()
                     }
+                }
+
+                Parts.Label {
+                    visible: root.showUsage
+                    Layout.alignment: Qt.AlignRight
+                    Layout.rightMargin: 12
+                    Layout.topMargin: -8
+                    Layout.maximumWidth: aiPane.width - 24
+                    track: 0.4
+                    color: root.provider.stale || !root.provider.connected ? Theme.amber : Theme.mint
+                    text: root.provider.refreshing ? "Refreshing…" : root.provider.status
                 }
 
                 // Load each view on first use, then keep chat drafts and
@@ -214,7 +234,7 @@ Item {
                     id: codex
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    visible: !root.showChat && aiPane.activeUsage === codex
+                    visible: root.showUsage && aiPane.activeUsage === codex
                     active: false
                     sourceComponent: CodexDashboard {}
                 }
@@ -222,7 +242,7 @@ Item {
                     id: claude
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    visible: !root.showChat && aiPane.activeUsage === claude
+                    visible: root.showUsage && aiPane.activeUsage === claude
                     active: false
                     sourceComponent: CodexDashboard { provider: ClaudeUsage }
                 }
@@ -230,7 +250,7 @@ Item {
                     id: zcode
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    visible: !root.showChat && aiPane.activeUsage === zcode
+                    visible: root.showUsage && aiPane.activeUsage === zcode
                     active: false
                     sourceComponent: CodexDashboard { provider: ZcodeUsage }
                 }
@@ -242,18 +262,31 @@ Item {
                     active: false
                     sourceComponent: AiChat {}
                 }
+                Loader {
+                    id: agents
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    visible: root.showAgents
+                    active: false
+                    sourceComponent: AgentsPage {
+                        seen: root.aiVisible && root.showAgents && !GlobalStates.screenLocked
+                        onChat: root.selectAiView(true)
+                    }
+                }
                 function loadPage() {
                     if (!root.aiVisible) return
                     if (root.showChat) {
                         chat.active = true
                         if (!KeyringStorage.loaded) KeyringStorage.fetchKeyringData()
-                    } else activeUsage.active = true
+                    } else if (root.showAgents) agents.active = true
+                    else activeUsage.active = true
                 }
-                onActiveUsageChanged: if (activeUsage && !root.showChat) loadPage()
+                onActiveUsageChanged: if (activeUsage && root.showUsage) loadPage()
                 Component.onCompleted: loadPage()
                 Connections {
                     target: root
                     function onShowChatChanged() { aiPane.loadPage() }
+                    function onShowAgentsChanged() { aiPane.loadPage() }
                     function onAiVisibleChanged() { aiPane.loadPage() }
                 }
             }

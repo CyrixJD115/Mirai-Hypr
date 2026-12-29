@@ -1,7 +1,8 @@
 //! `den watch`: runs beside the shell and does what the user's reactions say.
 
 use den_core::extras::{Playing, Playtime};
-use den_core::{agents, gaming, runner};
+use den_core::board::{self, Diary};
+use den_core::{agents, gaming, runner, when};
 use den_core::events::{Brake, Event, Events, Reaction, Step};
 use den_core::settings::Store;
 use std::process::{Command, Stdio};
@@ -26,10 +27,6 @@ impl Drop for Seat {
     fn drop(&mut self) {
         BUSY.fetch_sub(1, Ordering::AcqRel);
     }
-}
-
-pub fn fresh_id(all: &[Reaction]) -> String {
-    (1..).map(|n| format!("r{n}")).find(|id| !all.iter().any(|r| r.id == *id)).expect("endless")
 }
 
 fn say(title: &str, words: &str) {
@@ -66,6 +63,15 @@ fn step(r: &Reaction, s: &Step, e: &Event) -> Result<(), String> {
                 say(&name, &end.unwrap_or_else(|e| e));
             });
             Ok(())
+        }
+    }
+}
+
+fn react(r: &Reaction, e: &Event) {
+    for s in &r.steps {
+        if let Err(why) = step(r, s, e) {
+            say(&r.name, &why);
+            break;
         }
     }
 }
@@ -221,6 +227,7 @@ pub fn run() -> Result<(), String> {
     let mut kept = Instant::now();
     let (mut games, mut glow, mut looked) = (Games::default(), None, Instant::now());
     let mut clock = Played { all: Playtime::load(), last: Instant::now() };
+    let mut minute = 0;
     games.sync(&mut store, &mut clock, None);
     loop {
         let e = events.next(Duration::from_secs(1))?;
@@ -248,21 +255,34 @@ pub fn run() -> Result<(), String> {
                 }
             }
         }
-        let Some(e) = e else { continue };
+        let now = when::now();
+        if e.is_none() && now == minute {
+            continue;
+        }
         if changed() != seen {
             seen = changed();
             all = Store::open().reactions().to_vec();
         }
-        for r in all.iter().filter(|r| !r.off && r.on == e.kind && e.is(&r.about)) {
-            if !brake.may(&r.id, Instant::now()) {
+        // Times go by the calendar and not by the event, which a sleep leaves out.
+        if now != minute {
+            minute = now;
+            let e = Event { kind: "time", what: when::clock(now), title: String::new() };
+            let working = board::working();
+            let seats = Seat::ALL.saturating_sub(BUSY.load(Ordering::Acquire));
+            let taken = std::cell::Cell::new(0);
+            let due = Diary::claim(&all, now, |r| {
+                let free = taken.get() < seats && !working.iter().any(|w| w.1.by == r.name);
+                taken.set(taken.get() + usize::from(free && board::is_task(r)));
+                free
+            });
+            due.into_iter().for_each(|r| react(r, &e));
+        }
+        let Some(e) = e else { continue };
+        for r in all.iter().filter(|r| !r.off && r.on != "time" && r.on == e.kind && e.is(&r.about)) {
+            if brake.may(&r.id, Instant::now()) {
+                react(r, &e);
+            } else {
                 eprintln!("den: '{}' sets itself off again and again; left out", r.name);
-                continue;
-            }
-            for s in &r.steps {
-                if let Err(why) = step(r, s, &e) {
-                    say(&r.name, &why);
-                    break;
-                }
             }
         }
     }

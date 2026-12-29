@@ -21,6 +21,7 @@ shown at once, asks where it should, and can be undone. Otherwise, in a terminal
     den history | den undo  # what changed, and back
     den theme NAME          # and: den theme list
     den agent run "TASK"    # give a task to Claude Code, Codex, ZCode or a local model
+    den agent plan "mon-fri 9:00" "TASK"    # the same at a time; also plans, now ID, forget ID
     den help                # everything else
 
 Do not edit these files by hand while the desktop runs, Den writes them too:

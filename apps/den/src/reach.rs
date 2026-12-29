@@ -14,11 +14,12 @@ use std::time::Duration;
 
 const PARTS: [&str; 7] = ["readings", "sound", "media", "power", "network", "gaming", "updates"];
 /// Name, and how the shell opens it: a call, or a shortcut with a `:`.
-const PANELS: [(&str, &[&str]); 12] = [
+const PANELS: [(&str, &[&str]); 13] = [
     ("launcher", &["ui", "launcher"]),
     ("quick_settings", &["ui", "control"]),
     ("themes", &["ui", "themes"]),
     ("chat", &["sidebarLeft", "chat"]),
+    ("agents", &["sidebarLeft", "agents"]),
     ("codex_usage", &["sidebarLeft", "usage"]),
     ("claude_usage", &["sidebarLeft", "claude"]),
     ("zcode_usage", &["sidebarLeft", "zcode"]),

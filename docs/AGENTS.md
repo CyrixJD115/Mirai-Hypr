@@ -39,11 +39,39 @@ and `end`. `--resume ID` goes on with a chat and `--in FOLDER` works there.
 Without a folder it works in an empty one of its own. A task ends after 10
 minutes unless told otherwise, together with everything it started.
 
-A reaction can give a task, too. Its step is
+### At a time
+
+    den agent plan 14:30 "Tell me what is left to do today"
+    den agent plan "mon-fri 9:00" --with codex --trust ask "What failed last night?"
+    den agent plan "every 2h" "…"          den agent plan "2027-01-30 9:00" "…"
+    den agent plans | off ID | on ID | now ID | forget ID
+
+Each plan has its own agent, trust and time limit. With nobody there to say yes, a
+`safe` or `ask` task gets no for what it has to ask. A task whose time passed while
+the computer slept or was off starts late, up to 12 hours; after that the page says
+that it was missed. It never starts twice for one time, nor while it still runs.
+
+Plans are reactions to the event `time`, so they are in **Den → Reactions** as well,
+and agents can make them with `add_reaction`. Any reaction can give a task. Its step is
 
     {"do": "agent", "task": "…", "with": "codex", "trust": "safe", "minutes": 5}
 
-No more than two such tasks run at once.
+No more than two such tasks run at once. A planned one waits for a free place.
+
+### The Agents page
+
+**Left sidebar → AI → Agents** shows all of it in one place, for every agent:
+
+- what waits for your yes, with the same answers as the notification
+- who is at work, its latest step, and **Stop**
+- a form for a task now or at a time, and the plans
+- what agents changed, each with **Undo**, also when it was not the latest change
+- the tasks that are done, and each step that agents took
+
+`den agent board` prints the same as JSON, and `board follow` a line for each change.
+`den agent stop ID` and `den agent answer ID yes|always|no` act on it.
+
+    qs -p shell ipc call sidebarLeft agents
 
 **The sidebar chat** (AI → Chat) has the agents beside the API and local
 models. `/model claude` chooses one, `/tool safe|ask|trust` says how far to
@@ -87,6 +115,8 @@ did, `den history` what changed, and `den undo` takes the last change back.
 - `den/src/mcp.rs` has the tools for the desktop, `den/src/reach.rs` those for
   the computer, the apps and work on Mirai. A new tool needs its line in
   `tools()`, its weight in `weigh()` and a call in `tests/mcp.py`.
+- `den-core/src/board.rs` knows what goes on now and what is planned, `when.rs` reads
+  times. Settings may be saved by several programs at once: `settings/merge.rs` joins them.
 - Weigh by what it amounts to. A setting that runs a command is `Run`, not
   `Change`. Keep trust itself out of the settings catalog: agents change those.
 - Work on the shell can be tried with the tool `test_shell`, or `tests/shell.sh`.
@@ -94,6 +124,7 @@ did, `den history` what changed, and `den undo` takes the last change back.
 Tests, none of which needs an account or the network:
 
     python3 -I tests/agents.py apps/target/release/den   # runner, trust, calling off
+    tests/agents-page.sh build/t-agents                  # the Agents page and a planned task
     python3 -I tests/chat.py build/t-chat                # the sidebar chat, jq and wtype
     PART=run RUN="python3 -I tests/mcp.py DEN OUT" tests/shell.sh OUT   # every tool
 

@@ -123,6 +123,11 @@ fn escape(s: &str) -> String {
 
 /// Show a message; with buttons, wait for one. `None` when nobody chose.
 pub fn notify(title: &str, words: &str, buttons: &[(&str, &str)], urgent: bool, wait: Duration) -> Result<Option<String>, String> {
+    notify_or(title, words, buttons, urgent, wait, &mut || None)
+}
+
+/// The same, but the answer can also come from `other`.
+fn notify_or(title: &str, words: &str, buttons: &[(&str, &str)], urgent: bool, wait: Duration, other: &mut dyn FnMut() -> Option<String>) -> Result<Option<String>, String> {
     let mut c = Command::new("notify-send");
     c.args(["-a", "Den", "-i", "den", "-u", if urgent { "critical" } else { "normal" }]);
     if !buttons.is_empty() {
@@ -139,6 +144,18 @@ pub fn notify(title: &str, words: &str, buttons: &[(&str, &str)], urgent: bool, 
     let mut child = c.spawn().map_err(|e| format!("cannot show a message: {e}"))?;
     let end = Instant::now() + wait.max(Duration::from_secs(5));
     while child.try_wait().map_err(|e| e.to_string())?.is_none() {
+        if let Some(said) = other() {
+            // Interrupted, it takes its message away.
+            // SAFETY: a signal to a child that has not been waited for yet.
+            unsafe { libc::kill(child.id().cast_signed(), libc::SIGINT) };
+            let end = Instant::now() + Duration::from_millis(500);
+            while Instant::now() < end && child.try_wait().is_ok_and(|s| s.is_none()) {
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            let _ = child.kill();
+            let _ = child.wait();
+            return Ok(Some(said));
+        }
         if Instant::now() > end {
             let _ = child.kill();
             let _ = child.wait();
@@ -154,7 +171,8 @@ pub fn notify(title: &str, words: &str, buttons: &[(&str, &str)], urgent: bool, 
 pub fn ask(agent: &str, act: Act, what: &str) -> Answer {
     let name = ACTS.iter().find(|a| a.0 == act).map_or("", |a| a.1);
     let title = format!("{agent} asks: {}", name.to_lowercase());
-    match notify(&title, what, &[("yes", "Allow"), ("always", "Always"), ("no", "No")], true, Duration::from_secs(90)) {
+    let card = crate::board::question(agent, act, what);
+    match notify_or(&title, what, &[("yes", "Allow"), ("always", "Always"), ("no", "No")], true, Duration::from_secs(90), &mut || card.word()) {
         Ok(Some(a)) if a == "yes" => Answer::Yes,
         Ok(Some(a)) if a == "always" => Answer::Always,
         Ok(Some(_)) => Answer::No,

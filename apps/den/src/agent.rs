@@ -1,7 +1,12 @@
 //! `den agent`: give agents tasks, and the desktop's tools.
 
 use den_core::runner::{self, ENGINES, Engine, How, Told};
+use den_core::board::{self, Diary};
+use den_core::events::{Reaction, Step};
+use den_core::settings::Store;
+use den_core::when;
 use std::io::{Read, Write};
+use std::time::Duration;
 
 pub fn act(words: &[&str], json: bool) -> Result<(), String> {
     match *words {
@@ -44,7 +49,55 @@ pub fn act(words: &[&str], json: bool) -> Result<(), String> {
             Ok(())
         }
         ["run", ref rest @ ..] => run(rest, json),
-        _ => Err("usage: den agent list | connect NAME | disconnect NAME | runs | run [--with NAME] [--model M] [--trust safe|ask|trust] [--minutes N] [--resume CHAT] [--in FOLDER] TASK".into()),
+        ["plan", when, ref rest @ ..] => {
+            let t = read(rest)?;
+            if t.session.is_some() || t.dir.is_some() || t.by.is_some() {
+                return Err("a planned task has only --with, --model, --trust and --minutes".into());
+            }
+            let mut s = Store::open();
+            let mut all = s.reactions().to_vec();
+            let r = board::plan(&all, when, &t.task, t.how)?;
+            runner::possible(&t_how(&r))?;
+            let (id, name) = (r.id.clone(), r.name.clone());
+            all.push(r);
+            s.set_reactions(&format!("Plan {name}"), &all)?;
+            let plan = board::plans(&all, &Diary::default(), when::now()).into_iter().find(|p| p.id == id).ok_or("it is not there")?;
+            if json { crate::show(&plan) } else { println!("{id}: {}", plan.next); Ok(()) }
+        }
+        ["plans"] => {
+            let all = board::plans(Store::open().reactions(), &Diary::open(), when::now());
+            if json {
+                return crate::show(&all);
+            }
+            all.iter().for_each(|p| println!("{:<4} {:<18} {:<20} {:<7} {}", p.id, p.when, if p.off { "off" } else if p.next.is_empty() { "over" } else { &p.next }, p.how.engine.id(), first(&p.task)));
+            Ok(())
+        }
+        [word @ ("on" | "off" | "forget"), id] => {
+            let mut s = Store::open();
+            let mut all = s.reactions().to_vec();
+            let i = planned(&all, id)?;
+            let name = if word == "forget" { format!("Removing {}", all.remove(i).name) } else { all[i].off = word == "off"; format!("{} {word}", all[i].name) };
+            s.set_reactions(&name, &all)
+        }
+        ["now", id] => {
+            let all = Store::open().reactions().to_vec();
+            let r = &all[planned(&all, id)?];
+            if board::working().iter().any(|w| w.1.by == r.name) {
+                return Err("it is at work already".into());
+            }
+            for s in &r.steps {
+                if let Step::Agent { task, how } = s {
+                    finish(&r.name, runner::run(how, &r.name, task, None, None, &mut |_| {}), true)?;
+                }
+            }
+            Ok(())
+        }
+        ["stop", id] => board::stop(id),
+        ["answer", id, word] => board::answer(id, word),
+        ["back", id, at] => Store::open().take_back(id, at.parse().map_err(|_| "that is no time")?).map(|n| println!("undone: {n}")),
+        ["board"] => crate::show(&board::look()),
+        ["board", "follow"] => follow(),
+        _ => Err("usage: den agent list | connect NAME | disconnect NAME | runs | run [--with NAME] [--model M] [--trust safe|ask|trust] [--minutes N] [--resume CHAT] [--in FOLDER] TASK | plan WHEN [--with …] TASK | plans | on ID | off ID | now ID | forget ID | board | stop ID".into()),
     }
 }
 
@@ -52,12 +105,65 @@ fn first(s: &str) -> String {
     s.lines().next().unwrap_or_default().chars().take(100).collect()
 }
 
-fn run(words: &[&str], json: bool) -> Result<(), String> {
-    let (mut how, mut by, mut session, mut dir, mut rest) = (How::default(), None, None, None, words);
+fn planned(all: &[Reaction], id: &str) -> Result<usize, String> {
+    all.iter().position(|r| r.id == id && r.on == "time" && r.steps.iter().any(|s| matches!(s, Step::Agent { .. }))).ok_or_else(|| format!("there is no plan '{id}'; see den agent plans"))
+}
+
+fn t_how(r: &Reaction) -> How {
+    r.steps.iter().find_map(|s| if let Step::Agent { how, .. } = s { Some(how.clone()) } else { None }).unwrap_or_default()
+}
+
+/// The board as a line whenever something on it is new, until nobody reads.
+fn follow() -> Result<(), String> {
+    const LOOK: Duration = Duration::from_millis(250);
+    let mut last = String::new();
+    loop {
+        let stamp = board::stamp();
+        let now = serde_json::to_string(&board::look()).map_err(|e| e.to_string())?;
+        // An empty line finds out that the reader is gone.
+        let mut out = std::io::stdout().lock();
+        if writeln!(out, "{}", if now == last { "" } else { &now }).and_then(|()| out.flush()).is_err() {
+            return Ok(());
+        }
+        drop(out);
+        last = now;
+        // Again after a while in any case: the clock goes on, and a program may just be gone.
+        for _ in 0..20 {
+            std::thread::sleep(LOOK);
+            if board::stamp() != stamp {
+                break;
+            }
+        }
+    }
+}
+
+fn finish(name: &str, end: Result<String, String>, tell: bool) -> Result<(), String> {
+    if tell {
+        let _ = den_core::agents::notify(name, end.as_ref().unwrap_or_else(|e| e), &[], false, Duration::ZERO);
+    }
+    end.map(|w| println!("{w}"))
+}
+
+/// What stands on the command line.
+struct Task<'a> {
+    how: How,
+    by: Option<String>,
+    session: Option<&'a str>,
+    dir: Option<std::path::PathBuf>,
+    tell: bool,
+    task: String,
+}
+
+fn read<'a>(words: &[&'a str]) -> Result<Task<'a>, String> {
+    let (mut how, mut by, mut session, mut dir, mut tell, mut rest) = (How::default(), None, None, None, false, words);
     while let [flag, more @ ..] = rest && flag.starts_with("--") {
         rest = more;
         if *flag == "--" {
             break;
+        }
+        if *flag == "--tell" {
+            tell = true;
+            continue;
         }
         let [value, more @ ..] = rest else { return Err(format!("{flag} needs a value")) };
         rest = more;
@@ -77,6 +183,11 @@ fn run(words: &[&str], json: bool) -> Result<(), String> {
         task.clear();
         std::io::stdin().read_to_string(&mut task).map_err(|e| e.to_string())?;
     }
+    Ok(Task { how, by, session, dir, tell, task })
+}
+
+fn run(words: &[&str], json: bool) -> Result<(), String> {
+    let Task { how, by, session, dir, tell, task } = read(words)?;
     let by = by.unwrap_or_else(|| format!("{} task", how.engine.id()));
     let end = runner::run(&how, &by, &task, session, dir.as_deref(), &mut |t| {
         // Each step at once: the shell reads along.
@@ -92,10 +203,6 @@ fn run(words: &[&str], json: bool) -> Result<(), String> {
     });
     match end {
         Ok(_) if json => Ok(()),
-        Ok(words) => {
-            println!("{words}");
-            Ok(())
-        }
-        Err(e) => Err(e),
+        end => finish(&by, end, tell),
     }
 }

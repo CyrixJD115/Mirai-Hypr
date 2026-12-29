@@ -990,7 +990,7 @@ impl Den {
             H::Kind(i) => self.helpers.kind = i,
             H::Words(t) => self.helpers.words = t,
             H::Add => {
-                let result = helpers::build(&self.helpers, crate::watch::fresh_id(&all)).and_then(|r| {
+                let result = helpers::build(&self.helpers, den_core::events::Reaction::fresh_id(&all)).and_then(|r| {
                     let name = format!("Reaction: {}", r.name);
                     all.push(r);
                     self.store.set_reactions(&name, &all)

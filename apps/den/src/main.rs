@@ -72,6 +72,9 @@ den: control the Mirai desktop
   den agent run [--with NAME] [--model M] [--trust safe|ask|trust] [--minutes N]
                 [--resume CHAT] [--in FOLDER] TASK    (--json tells each step)
   den agent runs          tasks that were given, and their answers
+  den agent plan WHEN [--with …] TASK     at 14:30, 'mon-fri 9:00', 'every 2h' or '2026-12-30 9:00'
+  den agent plans | on ID | off ID | now ID | forget ID    planned tasks
+  den agent board | stop ID    what agents do right now, and an end to it
   den agents              what agents did on the desktop
   den lock                lock the screen
   den startup             play the power-up again

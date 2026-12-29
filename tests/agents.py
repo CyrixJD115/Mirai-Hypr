@@ -96,13 +96,55 @@ with tempfile.TemporaryDirectory(prefix="den-agents-") as tmp:
     while not hanging() and time.time() < end: time.sleep(.05)
     expect("it hangs", len(hanging()), 1); p.send_signal(signal.SIGTERM); p.wait(5); time.sleep(.5); expect("and is gone", hanging(), [])
 
+    # The board: who is at work, and a way to stop them.
+    def board(): return json.loads(den("agent", "board").stdout)
+    def until(what, seconds=10):
+        end = time.time() + seconds
+        while time.time() < end:
+            if got := what(): return got
+            time.sleep(.05)
+    p = subprocess.Popen([DEN, "agent", "run", "--as", "Slow one", "hang"], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    w = until(lambda: board()["working"])[0]; expect("it is on the board", (w["by"], w["with"], w["task"]), ("Slow one", "claude", "hang"))
+    expect("only what is there can be stopped", (den("agent", "stop", "../../x").returncode, den("agent", "stop", w["id"]).returncode), (1, 0))
+    p.wait(10); expect("stopped", "you stopped it" in p.stderr.read()); expect("with all it started", hanging(), []); expect("and off the board", board()["working"], [])
+    expect("it is told among those done", (board()["runs"][0]["by"], board()["runs"][0]["words"]), ("Slow one", "you stopped it"))
+    p = subprocess.Popen([DEN, "agent", "run", "hang"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    until(lambda: board()["working"]); p.kill(); p.wait(); expect("one that was killed is not left there", board()["working"], [])
+
+    # Plans.
+    expect("no plan without a time", den("agent", "plan", "soon", "x").returncode, 1)
+    expect("nor for a day that is over", den("agent", "plan", "2020-01-01 9:00", "x").returncode, 1)
+    expect("nor what Hermes cannot do", den("agent", "plan", "9:00", "--with", "hermes", "--trust", "ask", "x").returncode, 1)
+    expect("nor options that mean nothing here", den("agent", "plan", "9:00", "--resume", "s1", "x").returncode, 1)
+    r = den("agent", "plan", "mon-fri  9:00", "--with", "codex", "--trust", "ask", "say good morning"); expect("a plan", (r.returncode, r.stdout.startswith("r1: ")), (0, True))
+    pl = board()["plans"][0]; expect("is on the board", (pl["when"], pl["with"], pl["trust"], pl["task"], pl["next"].endswith("09:00")), ("mon-fri 9:00", "codex", "ask", "say good morning", True))
+    r = den("agent", "now", "r1"); expect("may be done at once", (r.returncode, r.stdout.strip(), seen()[-1]["agent"], seen()[-1]["trust"]), (0, "codex did it", "say good morning", "ask"))
+    den("agent", "off", "r1"); expect("may rest", json.loads(den("agent", "plans", "--json").stdout)[0]["off"])
+    den("agent", "forget", "r1"); expect("and is forgotten", board()["plans"], []); den("undo"); expect("unless one thinks again", len(board()["plans"]), 1); den("undo"); den("undo")
+
     r = den("agent", "run", "--with", "ollama", "which themes?"); expect("a local model answers", (r.returncode, r.stdout.strip()), (0, "local did it"))
     q = Ollama.asked[-1]; expect("it takes one with tools", q["model"], "tiny"); expect("it gets Den's tools", any(t["function"]["name"] == "look_at_desktop" for t in q["tools"]))
     expect("and what they say", "mirai" in q["messages"][-1]["content"])
     chat = json.loads(den("agent", "runs", "--json").stdout)[-1]["session"]
     den("agent", "run", "--with", "ollama", "--resume", chat, "again"); expect("it remembers", len(Ollama.asked[-1]["messages"]) > 4)
-    den("agent", "run", "--with", "ollama", "delete it"); expect("the user is asked", (tmp / "notified").read_text(), "asked\n"); expect("and refuses", "said no" in Ollama.asked[-1]["messages"][-1]["content"])
+    (tmp / "notified").unlink(); den("agent", "run", "--with", "ollama", "delete it"); expect("the user is asked", (tmp / "notified").read_text(), "asked\n"); expect("and refuses", "said no" in Ollama.asked[-1]["messages"][-1]["content"])
     den("agent", "run", "--with", "ollama", "--trust", "trust", "delete it"); expect("full trust does not ask", (tmp / "notified").read_text(), "asked\n"); expect("Den still checks", "said no" in Ollama.asked[-1]["messages"][-1]["content"], False)
+
+    # An answer from the shell counts as one to the message.
+    program("notify-send", f"#!/bin/sh\ntrap 'echo closed >> {tmp}/closed; exit 0' INT\nfor i in $(seq 200); do sleep .05; done\n")
+    p = subprocess.Popen([DEN, "agent", "run", "--with", "ollama", "delete it"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    a = until(lambda: board()["asks"])[0]; expect("a question is on the board", (a["agent"], a["act"], a["wants"]), ("ollama task", "delete", "Delete"))
+    expect("answered from there", (den("agent", "answer", a["id"], "maybe").returncode, den("agent", "answer", a["id"], "yes").returncode), (1, 0)); p.wait(10)
+    expect("yes is yes", "said no" in Ollama.asked[-1]["messages"][-1]["content"], False); expect("the message goes away", until(lambda: (tmp / "closed").exists()))
+    expect("and the question", board()["asks"], [])
+
+    # What an agent changed can be taken back, also when it was not the latest change.
+    change = '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"clientInfo":{"name":"claude-code"}}}\n{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"change_settings","arguments":{"changes":[{"id":"desktop:motionFps","value":50}]}}}\n'
+    subprocess.run([DEN, "mcp"], input=change, env=env, text=True, capture_output=True, timeout=30)
+    get = lambda i: den("get", i).stdout.strip()
+    den("set", "desktop:parallax", "false"); c = [c for c in board()["changes"] if c["id"] == "desktop:motionFps"]; expect("its change is on the board", (len(c), get("desktop:motionFps")), (1, "50"))
+    den("agent", "back", c[0]["id"], str(c[0]["at"])); expect("only that is taken back", (get("desktop:motionFps"), get("desktop:parallax")), ("30", "false"))
+    expect("and only once", den("agent", "back", c[0]["id"], str(c[0]["at"])).returncode, 1); den("undo"); expect("which can be undone, too", get("desktop:motionFps"), "50")
 
     # The variables may only be in the program that started the server.
     ask = '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"clientInfo":{"name":"zcode"}}}\n{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"delete_theme","arguments":{"name":"nothing"}}}\n'

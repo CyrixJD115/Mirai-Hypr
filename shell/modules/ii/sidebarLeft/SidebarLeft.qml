@@ -220,6 +220,9 @@ Scope { // Scope
         function zcode(): void {
             ZcodeUsage.showDashboard()
         }
+        function agents(): void {
+            GlobalStates.showAgents()
+        }
         function chat(): void {
             GlobalStates.showAiChat()
         }

@@ -1,7 +1,7 @@
 //! `den mcp`: the desktop as tools for agents, over the Model Context
 //! Protocol (JSON-RPC, one message a line, on standard input and output).
 
-use crate::{described, plugin, reach, theme, watch};
+use crate::{described, plugin, reach, theme};
 use den_core::agents::{self, Act, Answer, Mode, One, Say};
 use den_core::events::{Events, KINDS, Reaction, Step};
 use den_core::settings::desk::{self, Anim, Bind, Rule};
@@ -89,7 +89,7 @@ fn tools() -> Vec<(&'static str, &'static str, Value, bool)> {
         ("set_rule", "What an app's windows do. Replaces an earlier rule for the same app and title.", obj(&[("app", text("The window's class")), ("title", text("Only when the title has this")), ("effects", map("Such as {float: true, size: [800, 600], opacity: \"0.9\", workspace: \"3\"}; empty removes the rule"))], &["app", "effects"]), false),
         ("set_plugin", "Switch a Hyprland plugin on or off. Builds it first when that is needed.", obj(&[("name", text("From look_at_desktop")), ("on", json!({ "type": "boolean" }))], &["name", "on"]), false),
         ("wait_for_event", "Wait until something happens on the desktop.", obj(&[("events", list("Kinds; empty is any", one_of("Kind", &kinds))), ("about", text("Only when it is about this: an app, a workspace, a time…")), ("seconds", number("How long at most, up to 600"))], &[]), true),
-        ("add_reaction", "Let the desktop do something by itself whenever an event happens, also when you are gone.", obj(&[("name", text("For people")), ("on", one_of("Event", &kinds)), ("about", text("Only when it is about this")), ("steps", list("Each one of: {do: set, id, value}, {do: theme, name}, {do: run, command}, {do: notify, words}, {do: agent, task, with: claude|codex|zcode|hermes|ollama, model, trust: safe|ask|trust, minutes}. trust is what that agent may do with nobody there: leave it out for safe", map("Step")))], &["name", "on", "steps"]), false),
+        ("add_reaction", "Let the desktop do something by itself whenever an event happens, also when you are gone.", obj(&[("name", text("For people")), ("on", one_of("Event", &kinds)), ("about", text("Only when it is about this. For time: 14:30, mon-fri 9:00, every 2h or 2026-12-30 9:00")), ("steps", list("Each one of: {do: set, id, value}, {do: theme, name}, {do: run, command}, {do: notify, words}, {do: agent, task, with: claude|codex|zcode|hermes|ollama, model, trust: safe|ask|trust, minutes}. trust is what that agent may do with nobody there: leave it out for safe", map("Step")))], &["name", "on", "steps"]), false),
         ("remove_reaction", "Remove a reaction.", obj(&[("id", text("From read_part"))], &["id"]), false),
         ("tell_user", "Show a message on the desktop. With buttons, wait for the user's choice.", obj(&[("title", text("Short")), ("words", text("More")), ("buttons", list("Up to 4", json!({ "type": "string" })))], &["title"]), true),
         ("show_progress", "Show in the island what you are working on. Say when it is done.", obj(&[("title", text("Such as: Building the theme")), ("percent", number("0 to 100, if known")), ("done", json!({ "type": "boolean" }))], &[]), true),
@@ -587,9 +587,10 @@ fn run(tool: &str, a: &Value, by: &str, stop: &AtomicBool) -> Said {
         "add_reaction" => {
             let mut s = open(by);
             let mut all = s.reactions().to_vec();
-            let id = watch::fresh_id(&all);
+            let id = Reaction::fresh_id(&all);
             let r = Reaction { id: id.clone(), name: need(a, "name")?.into(), on: need(a, "on")?.into(), about: word(a, "about").into(), steps: steps(a)?, off: false };
             r.check()?;
+            r.still_to_come()?;
             let name = format!("Reaction {}", r.name);
             all.push(r);
             s.set_reactions(&name, &all)?;

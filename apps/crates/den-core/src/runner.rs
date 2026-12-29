@@ -6,6 +6,7 @@
 //! program allows; see `command`.
 
 use crate::agents::Mode;
+use crate::board;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::io::{BufRead, BufReader, Read, Write};
@@ -158,10 +159,23 @@ fn zcode() -> Result<Vec<String>, String> {
     Ok(vec![node.display().to_string(), file.display().to_string()])
 }
 
+/// Whether such a task makes sense at all, before it is planned or begun.
+pub fn possible(how: &How) -> Result<(), String> {
+    // Ollama may run elsewhere; it says itself when it is not there.
+    if how.engine != Engine::Ollama && !installed(how.engine) {
+        return Err(format!("{} is not installed", how.engine.title()));
+    }
+    if how.engine == Engine::Hermes && how.trust == Mode::Ask {
+        return Err("Hermes cannot be told to ask before every change. Use safe or trust, or set what it may do in Den → Agents".into());
+    }
+    Ok(())
+}
+
 /// The program with all its arguments. The task goes in by standard input
 /// where that works, so that it is not in the list of processes.
 fn command(how: &How, by: &str, task: &str, session: Option<&str>) -> Result<(Command, bool), String> {
     let full = how.trust == Mode::Trust;
+    possible(how)?;
     let (den, trust) = (den()?, trust_word(how.trust));
     match how.engine {
         Engine::Claude => {
@@ -226,9 +240,6 @@ fn command(how: &How, by: &str, task: &str, session: Option<&str>) -> Result<(Co
         Engine::Hermes => {
             // Its chats run in a service of its own, which many share: there
             // is no way to tell Den through it how far this one is trusted.
-            if how.trust == Mode::Ask {
-                return Err("Hermes cannot be told to ask before every change. Use safe or trust, or set what it may do in Den → Agents".into());
-            }
             if !full && !hermes_has_den() {
                 return Err("it does not have the desktop's tools yet. Run: den agent connect hermes".into());
             }
@@ -366,21 +377,29 @@ fn plain_tool(name: &str) -> String {
 // ---- running ----
 
 /// Ends a run and all it started when its time is over.
-struct Watch(Arc<AtomicBool>, Arc<AtomicBool>);
+struct Watch { done: Arc<AtomicBool>, late: Arc<AtomicBool>, called_off: Arc<AtomicBool> }
 
 impl Watch {
-    fn over(pid: u32, time: Duration) -> Self {
-        let (done, late) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)));
-        let (d, l) = (done.clone(), late.clone());
+    /// `stop` is a file that the user makes to call it off.
+    fn over(pid: u32, time: Duration, stop: PathBuf) -> Self {
+        let all = Self { done: Arc::default(), late: Arc::default(), called_off: Arc::default() };
+        let (d, l, o) = (all.done.clone(), all.late.clone(), all.called_off.clone());
         std::thread::spawn(move || {
             let end = Instant::now() + time;
-            while Instant::now() < end {
+            loop {
                 if d.load(Ordering::Acquire) {
                     return;
                 }
+                if stop.exists() {
+                    o.store(true, Ordering::Release);
+                    break;
+                }
+                if Instant::now() >= end {
+                    l.store(true, Ordering::Release);
+                    break;
+                }
                 std::thread::sleep(Duration::from_millis(100));
             }
-            l.store(true, Ordering::Release);
             for signal in [libc::SIGTERM, libc::SIGKILL] {
                 if d.load(Ordering::Acquire) {
                     return;
@@ -389,17 +408,21 @@ impl Watch {
                 std::thread::sleep(Duration::from_secs(3));
             }
         });
-        Self(done, late)
+        all
     }
 
-    fn late(&self) -> bool {
-        self.1.load(Ordering::Acquire)
+    /// Why it was ended before its time, if it was.
+    fn why(&self, name: &str, time: Duration) -> Option<String> {
+        if self.called_off.load(Ordering::Acquire) {
+            return Some("you stopped it".into());
+        }
+        self.late.load(Ordering::Acquire).then(|| format!("{name} was stopped after {} minutes", time.as_secs() / 60))
     }
 }
 
 impl Drop for Watch {
     fn drop(&mut self) {
-        self.0.store(true, Ordering::Release);
+        self.done.store(true, Ordering::Release);
     }
 }
 
@@ -434,7 +457,18 @@ pub fn run(how: &How, by: &str, task: &str, session: Option<&str>, dir: Option<&
     }
     let since = Instant::now();
     let mut heard = Heard { session: session.unwrap_or_default().into(), ..Default::default() };
-    let result = if how.engine == Engine::Ollama { local(how, by, task, session, &mut heard, tell) } else { outside(how, by, task, session, dir, &mut heard, tell) };
+    let mut card = board::begin(by, how, task);
+    let stop = card.stop_file();
+    let result = {
+        let mut both = |t: &Told| {
+            if let Told::Tool { name } = t {
+                card.change(|w| { w.step.clone_from(name); w.steps += 1; });
+            }
+            tell(t);
+        };
+        if how.engine == Engine::Ollama { local(how, by, task, session, &stop, &mut heard, &mut both) } else { outside(how, by, task, session, dir, &stop, &mut heard, &mut both) }
+    };
+    drop(card);
     let (ok, words) = match &result {
         Ok(()) => (true, heard.words.clone()),
         Err(e) => (false, e.clone()),
@@ -445,7 +479,8 @@ pub fn run(how: &How, by: &str, task: &str, session: Option<&str>, dir: Option<&
     result.map(|()| words)
 }
 
-fn outside(how: &How, by: &str, task: &str, session: Option<&str>, dir: Option<&Path>, heard: &mut Heard, tell: &mut dyn FnMut(&Told)) -> Result<(), String> {
+#[expect(clippy::too_many_arguments, reason = "all of one task")]
+fn outside(how: &How, by: &str, task: &str, session: Option<&str>, dir: Option<&Path>, stop: &Path, heard: &mut Heard, tell: &mut dyn FnMut(&Told)) -> Result<(), String> {
     let name = how.engine.title();
     let (mut c, by_input) = command(how, by, task, session)?;
     let dir = match dir {
@@ -456,7 +491,7 @@ fn outside(how: &How, by: &str, task: &str, session: Option<&str>, dir: Option<&
     c.env("DEN_AGENT", by).env("DEN_TRUST", trust_word(how.trust)).current_dir(dir);
     c.stdin(if by_input { Stdio::piped() } else { Stdio::null() }).stdout(Stdio::piped()).stderr(Stdio::piped());
     let mut child = start(&mut c).map_err(|e| if e.kind() == std::io::ErrorKind::NotFound { format!("{name} is not installed") } else { format!("{name}: {e}") })?;
-    let watch = Watch::over(child.id(), how.time());
+    let watch = Watch::over(child.id(), how.time(), stop.to_owned());
     if let Some(mut i) = child.stdin.take() {
         let task = task.to_owned();
         std::thread::spawn(move || i.write_all(task.as_bytes()));
@@ -481,13 +516,13 @@ fn outside(how: &How, by: &str, task: &str, session: Option<&str>, dir: Option<&
         }
     }
     let status = child.wait().map_err(|e| e.to_string())?;
-    let late = watch.late();
+    let ended = watch.why(name, how.time());
     drop(watch);
     if how.engine == Engine::Zcode && !all.trim().is_empty() {
         heard.zcode(&all, tell);
     }
-    if late {
-        return Err(format!("{name} was stopped after {} minutes", how.time().as_secs() / 60));
+    if let Some(why) = ended {
+        return Err(why);
     }
     if status.success() && heard.end != Some(false) {
         return Ok(());
@@ -570,7 +605,7 @@ fn chat_file(session: &str) -> PathBuf {
     crate::state_dir().join("agent-chats").join(format!("{session}.json"))
 }
 
-fn local(how: &How, by: &str, task: &str, session: Option<&str>, heard: &mut Heard, tell: &mut dyn FnMut(&Told)) -> Result<(), String> {
+fn local(how: &How, by: &str, task: &str, session: Option<&str>, stop: &Path, heard: &mut Heard, tell: &mut dyn FnMut(&Told)) -> Result<(), String> {
     /// Small models can go round in circles.
     const ROUNDS: usize = 25;
     let end = Instant::now() + how.time();
@@ -595,11 +630,14 @@ fn local(how: &How, by: &str, task: &str, session: Option<&str>, heard: &mut Hea
     chat.push(json!({ "role": "user", "content": task }));
     let mut finished = false;
     for _ in 0..ROUNDS {
-        let left = end.saturating_duration_since(Instant::now()).as_secs();
-        if left == 0 {
+        let left = end.saturating_duration_since(Instant::now());
+        if left.is_zero() {
             return Err(format!("{model} was stopped after {} minutes", how.time().as_secs() / 60));
         }
-        let answer = think(&json!({ "model": model, "messages": chat, "tools": offered, "stream": true, "options": { "num_ctx": 16384 } }), left, tell)?;
+        if stop.exists() {
+            return Err("you stopped it".into());
+        }
+        let answer = think(&json!({ "model": model, "messages": chat, "tools": offered, "stream": true, "options": { "num_ctx": 16384 } }), &model, left, stop, tell)?;
         let calls = answer["tool_calls"].as_array().cloned().unwrap_or_default();
         if let Some(w) = answer["content"].as_str().filter(|w| !w.trim().is_empty()) {
             heard.words = w.trim().into();
@@ -636,10 +674,11 @@ fn local(how: &How, by: &str, task: &str, session: Option<&str>, heard: &mut Hea
 }
 
 /// One answer, told piece by piece.
-fn think(ask: &Value, seconds: u64, tell: &mut dyn FnMut(&Told)) -> Result<Value, String> {
+fn think(ask: &Value, model: &str, left: Duration, stop: &Path, tell: &mut dyn FnMut(&Told)) -> Result<Value, String> {
     let mut c = Command::new("curl");
-    c.args(["-sSN", "--max-time", &seconds.to_string(), "-H", "Content-Type: application/json", "--data-binary", "@-", "--", &format!("{}/api/chat", ollama_at())]);
+    c.args(["-sSN", "-H", "Content-Type: application/json", "--data-binary", "@-", "--", &format!("{}/api/chat", ollama_at())]);
     let mut child = start(c.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null())).map_err(|e| format!("curl: {e}"))?;
+    let watch = Watch::over(child.id(), left, stop.to_owned());
     child.stdin.take().ok_or("no input")?.write_all(ask.to_string().as_bytes()).map_err(|e| format!("Ollama: {e}"))?;
     let (mut words, mut calls, mut whole, mut bad) = (String::new(), vec![], false, None);
     for line in BufReader::new(child.stdout.take().ok_or("no output")?).lines().map_while(Result::ok) {
@@ -656,6 +695,9 @@ fn think(ask: &Value, seconds: u64, tell: &mut dyn FnMut(&Told)) -> Result<Value
         whole |= v["done"] == true;
     }
     let _ = child.wait();
+    if let Some(why) = watch.why(model, left) {
+        return Err(why);
+    }
     match bad {
         Some(e) => Err(e),
         None if !whole => Err("Ollama stopped in the middle of its answer".into()),
@@ -686,7 +728,7 @@ pub struct Run {
     pub seconds: u64,
 }
 
-fn now() -> u64 {
+pub(crate) fn now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
@@ -751,23 +793,26 @@ fn knows_den(program: &str) -> bool {
     Command::new(program).args(["mcp", "get", "den"]).stdin(Stdio::null()).output().is_ok_and(|o| o.status.success())
 }
 
+pub fn installed(e: Engine) -> bool {
+    match e {
+        Engine::Zcode => on_path("zcode").or_else(|| on_path("zcode.AppImage")).is_some() || std::env::var_os("HOME").is_some_and(|h| Path::new(&h).join(".local/bin/zcode.AppImage").is_file()),
+        _ => on_path(e.id()).is_some(),
+    }
+}
+
 pub fn status(e: Engine) -> Status {
-    let mut s = Status { id: e.id(), title: e.title(), installed: false, connected: None, models: vec![] };
+    let mut s = Status { id: e.id(), title: e.title(), installed: installed(e), connected: None, models: vec![] };
     match e {
         Engine::Claude | Engine::Codex => {
-            s.installed = on_path(e.id()).is_some();
             s.connected = Some(s.installed && knows_den(e.id()));
         }
         Engine::Zcode => {
-            s.installed = on_path("zcode").or_else(|| on_path("zcode.AppImage")).is_some() || std::env::var_os("HOME").is_some_and(|h| Path::new(&h).join(".local/bin/zcode.AppImage").is_file());
             s.connected = Some(crate::desktop::read(&zcode_config()).is_ok_and(|c| !c.get("mcp").unwrap_or(&Value::Null)["servers"]["den"].is_null()));
         }
         Engine::Hermes => {
-            s.installed = on_path("hermes").is_some();
             s.connected = Some(hermes_has_den());
         }
         Engine::Ollama => {
-            s.installed = on_path("ollama").is_some();
             s.models = local_models().unwrap_or_default().into_iter().filter(|m| m.1).map(|m| m.0).collect();
         }
     }

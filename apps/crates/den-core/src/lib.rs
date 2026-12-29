@@ -4,6 +4,7 @@
 pub mod pad;
 pub mod addons;
 pub mod agents;
+pub mod board;
 pub mod desktop;
 pub mod events;
 pub mod extras;
@@ -24,6 +25,7 @@ pub mod theme_file;
 pub mod tuner;
 pub mod system;
 pub mod walls;
+pub mod when;
 
 use std::path::PathBuf;
 

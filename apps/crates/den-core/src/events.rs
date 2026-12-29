@@ -1,5 +1,6 @@
 //! What happens on the desktop, and things to do when it does.
 
+use crate::when::{self, When};
 use crate::{hypr, runner};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -20,7 +21,7 @@ pub const KINDS: [(&str, &str, &str); 10] = [
     ("monitor-remove", "A screen goes away", "its name"),
     ("power", "The charger goes in or out", "in or out"),
     ("battery", "The battery falls to", "percent, such as 20"),
-    ("time", "It is this time", "14:30"),
+    ("time", "It is this time", "14:30, mon-fri 9:00, every 2h or 2026-12-30 9:00"),
 ];
 
 #[derive(Clone, PartialEq, Debug, Serialize)]
@@ -207,12 +208,25 @@ pub struct Reaction {
 }
 
 impl Reaction {
+    pub fn fresh_id(all: &[Self]) -> String {
+        (1..).map(|n| format!("r{n}")).find(|id| !all.iter().any(|r| r.id == *id)).expect("endless")
+    }
+
+    /// For a new one: a day that is over will not come again.
+    pub fn still_to_come(&self) -> Result<(), String> {
+        let over = self.on == "time" && When::read(&self.about)?.next(when::now()).is_none();
+        if over { Err(format!("{} is over already", self.about.trim())) } else { Ok(()) }
+    }
+
     pub fn check(&self) -> Result<(), String> {
         if !KINDS.iter().any(|k| k.0 == self.on) {
             return Err(format!("there is no event '{}'; there are: {}", self.on, KINDS.map(|k| k.0).join(", ")));
         }
         if matches!(self.on.as_str(), "time" | "battery") && self.about.trim().is_empty() {
             return Err(format!("{} needs to know when", self.on));
+        }
+        if self.on == "time" {
+            When::read(&self.about)?;
         }
         if self.steps.is_empty() { Err("it has nothing to do".into()) } else { Ok(()) }
     }
