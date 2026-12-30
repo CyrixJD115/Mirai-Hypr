@@ -1,13 +1,12 @@
 import QtQuick
 import QtQuick.Shapes
-import Rt
 
 // The theme's emblem in its orbit, lit by the shell's own icon effect.
 Item {
     id: root
     readonly property real core: width / 2
     /// Another theme's, where it is not the active one.
-    property url logo: Rt.state.look?.logo ? "file://" + Rt.state.look.logo : "qrc:/art/mirai.svg"
+    property url logo: Look.o.logo ? "file://" + Look.o.logo : "qrc:/art/mirai.svg"
     property color tone: Look.accent
     component Orbit: ShapePath {
         id: orbit

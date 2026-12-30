@@ -12,10 +12,11 @@ pub enum How {
     Panels,
     Everything,
     About,
+    Home,
     /// Only the old Den has it so far.
     Old,
 }
-use How::{About, Everything, Old, Panels, Part, Rows};
+use How::{About, Everything, Home, Old, Panels, Part, Rows};
 
 pub struct Entry {
     pub name: &'static str,
@@ -28,7 +29,7 @@ const fn e(name: &'static str, glyph: &'static str, how: How) -> Entry {
 }
 
 pub const NAV: [(&str, &[Entry]); 6] = [
-    ("", &[e("Home", "\u{F02DC}", Old), e("Themes", "\u{F03D8}", Part("themes", "What everything wears")), e("Wallpapers", "\u{F087C}", Part("wallpapers", "Behind it all")), e("Looks", "\u{F0211}", Old)]),
+    ("", &[e("Home", "\u{F02DC}", Home), e("Themes", "\u{F03D8}", Part("themes", "What everything wears")), e("Wallpapers", "\u{F087C}", Part("wallpapers", "Behind it all")), e("Looks", "\u{F0211}", Old)]),
     ("Hyprland", &[
         e("Windows", "\u{F05B2}", Rows("windows", "Shape, glass and focus")),
         e("Animations", "\u{F05D8}", Part("animations", "How things move")),
@@ -82,6 +83,8 @@ pub fn all() -> impl Iterator<Item = &'static Entry> {
 /// By its name in the list, or as the catalogue calls it.
 pub fn find(name: &str) -> Option<&'static Entry> {
     let name = name.trim();
+    // Both are panels now; menus and habits still say the old names.
+    let name = if name.eq_ignore_ascii_case("dock") { "Panels" } else { name };
     all().find(|e| e.name.eq_ignore_ascii_case(name)).or_else(|| all().find(|e| shows(e.how) == Some(name)))
 }
 
@@ -91,7 +94,7 @@ pub fn shows(how: How) -> Option<&'static str> {
         Rows(p, _) | Part(p, _) => Some(p),
         Panels => Some("bar"),
         Everything => Some("everything"),
-        About | Old => None,
+        About | Home | Old => None,
     }
 }
 
@@ -113,6 +116,7 @@ mod tests {
         }
         assert_eq!(find("login & LOCK").map(|e| e.name), Some("Login & lock"));
         assert_eq!(find("widgets").map(|e| e.name), Some("Widgets"), "a name in the list comes first");
+        assert_eq!((find("bar").map(|e| e.name), find("dock").map(|e| e.name)), (Some("Panels"), Some("Panels")));
         assert!(find("nowhere").is_none());
     }
 }

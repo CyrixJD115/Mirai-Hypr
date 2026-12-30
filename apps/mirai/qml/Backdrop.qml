@@ -1,50 +1,94 @@
 import QtQuick
-import Rt
 
+// Behind everything: light, dots, and the theme's emblem in its orbit. There is
+// one emblem in the window, and it goes where a page wants it.
 Item {
     id: root
-    property point pointer: Qt.point(-999, -999)
+    property Pulse pulse
+    property point pointer: Qt.point(0, 0)
     property bool near: false
-    // The colours before and after, not those on the way: the shader mixes them.
-    property var was: null
-    property var now: Rt.state.look?.colors ?? null
-    property var kept: null
-    property real t: 1
-    Component.onCompleted: kept = was = now
-    onNowChanged: {
-        if (!kept) kept = was = now;
-        if (JSON.stringify(now) === JSON.stringify(kept)) return;
-        was = kept; kept = now;
-        if (Look.motion) spread.restart(); else t = 1;
+    /// How wide the darker part on the left is.
+    property real side: 0
+    property real charge: 0
+    property real energy: 0
+    /// Where the emblem is to be: its middle, the radius of its core, how strong.
+    property vector4d goal: Qt.vector4d(0, 0, 17, 0.9)
+    /// Goes along with what is scrolled, without delay unless it is `loose`.
+    property real shift: 0
+    property bool loose: false
+    Behavior on shift { enabled: root.loose && Look.motion; Calm { epsilon: 0.2 } }
+
+    /// It comes in from the edge when the window opens.
+    property bool inside: false
+    property bool settled: false
+    property real cx: inside ? goal.x : width
+    property real cy: inside ? goal.y : height * 0.5
+    property real core: inside ? goal.z : 40
+    property real strength: inside ? goal.w : 0
+    Behavior on cx { enabled: root.settled && Look.motion; Calm { epsilon: 0.2 } }
+    Behavior on cy { enabled: root.settled && Look.motion; Calm { epsilon: 0.2 } }
+    Behavior on core { enabled: root.settled && Look.motion; Calm { epsilon: 0.05 } }
+    Behavior on strength { enabled: root.settled && Look.motion; Calm {} }
+    function enter() { settled = true; inside = true }
+
+    // Light that trails behind the pointer.
+    property real px: pointer.x
+    property real py: pointer.y
+    onPointerChanged: if (!Look.motion || !near) { px = pointer.x; py = pointer.y } else trail.running = true
+    FrameAnimation {
+        id: trail
+        running: false
+        onTriggered: {
+            const k = 1 - Math.exp(-Math.min(frameTime, 0.1) * 9), x = root.pointer.x - root.px, y = root.pointer.y - root.py;
+            if (Math.abs(x) + Math.abs(y) < 0.4) { root.px = root.pointer.x; root.py = root.pointer.y; running = false }
+            else { root.px += x * k; root.py += y * k }
+        }
     }
-    NumberAnimation { id: spread; target: root; property: "t"; from: 0; to: 1; duration: Look.wipe }
-    readonly property real eased: t < 0.5 ? 4 * t * t * t : 1 - Math.pow(2 - 2 * t, 3) / 2
 
     Rectangle {
         anchors.fill: parent
+        visible: !Look.effects
         gradient: Gradient { GradientStop { position: 0; color: Look.ink } GradientStop { position: 1; color: Look.bg } }
+    }
+    Image {
+        id: art
+        source: Look.o.logo ? "file://" + Look.o.logo : "qrc:/art/mirai.svg"
+        sourceSize: Qt.size(384, 384)
+        fillMode: Image.PreserveAspectFit
+        mipmap: true
+        visible: false
+        onStatusChanged: if (status === Image.Error) source = "qrc:/art/mirai.svg"
     }
     Loader {
         anchors.fill: parent
-        active: Look.effects && root.kept && root.width > 0
+        active: Look.effects && root.width > 0
         sourceComponent: ShaderEffect {
-            property real wipe: root.t < 1 ? root.eased * (Math.hypot(width, height) + 80) : 1e6
-            property real edge: root.t < 1 ? 0.75 * Math.sqrt(1 - root.t) : 0
+            property real time: root.pulse.scene
             property real near: root.near ? 1 : 0
             Behavior on near { NumberAnimation { duration: Look.slow } }
+            property real fine: Screen.devicePixelRatio
             property vector2d size: Qt.vector2d(width, height)
-            property point pointer: root.pointer
-            property color oldInk: root.was.ink
-            property color oldBg: root.was.bg
-            property color oldAccent: root.was.accent
-            property color oldSecond: root.was.second
-            property color oldLine: root.was.line
-            property color ink: root.kept.ink
-            property color bg: root.kept.bg
-            property color accent: root.kept.accent
-            property color second: root.kept.second
-            property color line: root.kept.line
+            property vector2d pointer: Qt.vector2d(root.px, root.py)
+            property vector4d orbit: Qt.vector4d(root.cx, root.cy + root.shift, root.core, Math.max(0, Math.min(1, root.strength)))
+            property vector4d light: Look.hologram ? Qt.vector4d(Math.max(0.2, Look.o.line ?? 1), Look.o.glow ?? 1, Look.o.grid ? 1 : 0, Look.o.heavy ? 1.35 : 1) : Qt.vector4d(0, 0, 0, 0)
+            readonly property real most: Math.max(1, art.implicitWidth, art.implicitHeight)
+            property vector2d face: Qt.vector2d(Math.max(1, art.implicitWidth) / most, Math.max(1, art.implicitHeight) / most)
+            property real side: root.side
+            property real across: most * fine
+            property real charge: root.charge
+            property real energy: root.energy
+            property var emblem: art
+            property color ink: Look.ink
+            property color bg: Look.bg
+            property color accent: Look.accent
+            property color second: Look.second
+            property color line: Look.line
+            blending: false
             fragmentShader: "qrc:/qml/backdrop.frag.qsb"
         }
+    }
+    Loader { // without a graphics card
+        active: !Look.effects
+        sourceComponent: Emblem { x: root.cx - width / 2; y: root.cy + root.shift - height / 2; width: root.core * 2; height: width; opacity: root.strength }
     }
 }

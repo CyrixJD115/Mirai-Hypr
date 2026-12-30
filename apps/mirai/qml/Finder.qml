@@ -16,7 +16,7 @@ Column {
     function take(hit) {
         if (!hit) return;
         win.over = "";
-        if (hit.wear) win.ask("wear", hit.wear); else win.lead(hit);
+        if (hit.wear) win.wear(hit.wear); else win.lead(hit);
     }
     Component.onCompleted: { look(""); words.input.forceActiveFocus() }
     Keys.onDownPressed: at = at >= hits.length - 1 ? 0 : at + 1
@@ -27,10 +27,11 @@ Column {
         width: parent.width; implicitHeight: 48
         live: true; size: 18; hint: "Search settings, pages and themes"
         input.onTextEdited: root.look(input.text)
-        input.onAccepted: root.take(root.hits[root.at])
+        input.onAccepted: list.itemAt(root.at)?.press(40, 23)
     }
     Item { width: 1; height: 8 }
     Repeater {
+        id: list
         model: root.hits.length
         Tap {
             id: hit

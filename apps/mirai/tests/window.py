@@ -22,20 +22,48 @@ def part(d, id): return next(q for p in d.panels()["panels"] for q in p["parts"]
 def panel(d, id): return next(p for p in d.panels()["panels"] if p["id"] == id)
 def reach(key, inside=0): return f'page.reveal({P}.find("{key}"))', "0"
 
+H = "body.item"
 with Desk(out / "desk") as d:
-    code, log = d.run(program, [say(f'{P}.o.all.length + " " + here.name'), ADOPT, "0", say(f'{P}.o.all.map(p => p.name) + " " + {P}.o.main')])
+    code, log = d.run(program, [say('here.name + " " + Rt.state.live.rings.map(r => r.name)'), "0", "0", "0", say('Rt.state.facts.user + " " + Rt.state.facts.lines.map(l => l[0])'), say('Rt.state.live.rings.slice(1).every((r, i) => Math.round(' + H + '.shown(i + 1) * 100) === Math.round(r.value * 100))'),
+        "page.contentY = 60", say('"n" + Rt.state.live.n'), "0", "0", "0", "0", "0", say('"n" + Rt.state.live.n + " at " + page.contentY')])
+    seen = [int(l.split("SAID n")[1].split()[0]) for l in log.splitlines() if "SAID n" in l]
+    check("begins at Home, with what is known", "SAID Home Processor,Memory,Disk" in log and "SAID fox " in log and "Kernel" in log and "Screens" in log, log)
+    check("rings arrive at the reading", "SAID true" in log, log)
+    check("readings go on, and the page stays where it is", len(seen) == 2 and seen[1] > seen[0] and " at 60" in log, log)
+    check("nothing is wrong in its words", all("SAID" in l for l in log.strip().splitlines()), log)
+
+    code, log = d.run(program, ["0", 'root.go("Windows"); root.go("Alerts"); root.go("Sounds")', "0", "0", say('here.name + " " + nav.here'), say('"n" + Rt.state.live.n'), "0", "0", "0", "0", "0", say('"n" + Rt.state.live.n'),
+        'root.go("Windows"); root.go("Sounds")', "0", "0", say('"back " + here.name + part(9)'), 'Rt.said("to", "bar")', "0", "0", say("here.name"), 'hand.key("Ctrl+1")', "0", "0", say('"key " + here.name')])
+    n = [l.split("SAID n")[1] for l in log.splitlines() if "SAID n" in l]
+    check("of pages asked for quickly only the last comes", "SAID Sounds Sounds" in log, log)
+    check("nothing is read once Home is left", len(n) == 2 and n[0] == n[1], log)
+    check("turning back halfway keeps the page", "SAID back Sounds1" in log, log)
+    check("another start leads to its page", "SAID Panels" in log and "SAID key Home" in log, log)
+
+    ask = 'root.confirm({ title: "Delete it?", text: "Gone.", yes: "Delete", danger: true }).then(a => console.warn("SAID answer " + a))'
+    code, log = d.run(program, ['nav.children[1].forceActiveFocus()', 'hand.key("Tab")', ask, "0", 'hand.key("Return")', "0", say('"over:" + root.over'), ask, "0", 'hand.key("Tab")', 'hand.key("Return")', "0", ask, "0", 'hand.key("Tab")', 'hand.key("Tab")', 'hand.key("Tab")', say('activeFocusItem.objectName'), 'hand.key("Escape")', "0", ask, "0", 'hand.tap("yes")', "0"])
+    check("a question: what is safe is chosen, Tab stays within, Escape is no", [l.split("answer ")[1] for l in log.splitlines() if "answer" in l] == ["false", "true", "false", "true"] and "SAID over:" in log and ("SAID yes" in log or "SAID no" in log), log)
+
+    code, log = d.run(program, ['root.say("One.")', "0", 'root.say("Two.", true); ' + say('"first " + text.text'), "0", "0", say('"then " + text.text')])
+    check("one message goes before the next comes", "SAID first One." in log and "SAID then Two." in log, log)
+
+    code, log = d.run(program, ["0", "0", say(H + '.facts.lines.map(l => l[0])'), say('hand.find("user").width <= body.width')], USER="somebody-with-a-very-long-name-that-goes-on-and-on-and-on", HYPRLAND_INSTANCE_SIGNATURE="")
+    check("without Hyprland and with a very long name", "SAID Machine,System" in log and "Screens" not in log and "SAID true" in log and all("SAID" in l for l in log.strip().splitlines()), log)
+
+with Desk(out / "desk") as d:
+    code, log = d.run(program, [say(f'{P}.o.all.length + " " + here.name'), ADOPT, "0", say(f'{P}.o.all.map(p => p.name) + " " + {P}.o.main')], "Panels")
     check("begins without panels, and makes them of the bar and dock", code == 0 and "SAID 0 Panels" in log and "SAID Bar,Small bar,Dock DP-6" in log, log)
     check("nothing is wrong in its own words", all("SAID" in l for l in log.strip().splitlines()), log)
     old = (d.config / "panels.json").read_text()
 
     code, log = d.run(program, ['hand.tap("panel dock")', "0", 'hand.tap("chip apps")', "0", say(f'{P}.sort.title + "/" + {P}.names'), *reach("mark"),
-        f'hand.tap({P}.find("mark").line, {P}.find("mark").line.width - 60)', "0", say("Rt.state.undo"), 'hand.key("Ctrl+Z")', "0", say('text.text'), 'hand.key("Ctrl+Shift+Z")', "0", say(f'JSON.stringify({P}.part.set)')])
+        f'hand.tap({P}.find("mark").line, {P}.find("mark").line.width - 60)', "0", say("Rt.state.undo"), 'hand.key("Ctrl+Z")', "0", say('text.text'), 'hand.key("Ctrl+Shift+Z")', "0", say(f'JSON.stringify({P}.part.set)')], "Panels")
     check("a part has its own options and those of all parts", "SAID Apps/Apps,Look,Behaviour" in log, log)
     check("a choice, undone and done again", "SAID Undone: Apps in Dock: Open marks" in log or "SAID Undone:" in log, log)
     check("and it is saved", part(d, "apps")["set"].get("mark") == "none", json.dumps(part(d, "apps")) + log)
 
     code, log = d.run(program, ['hand.tap("panel dock")', "0", *reach("thick"), f'const l = {P}.find("thick").line; hand.tap(l, l.width - 18 - 94 - 210 + 202)', "0", "0", *reach("fit"), say(f'{P}.find("length").visible'),
-        f'const l = {P}.find("fit").line; hand.tap(l, l.width - 60)', "0", say(f'{P}.find("length").visible'), *reach("where"), f'const l = {P}.find("where").line; hand.tap(l, l.width - 60)', "0", say(f'JSON.stringify({P}.home.v.where)')])
+        f'const l = {P}.find("fit").line; hand.tap(l, l.width - 60)', "0", say(f'{P}.find("length").visible'), *reach("where"), f'const l = {P}.find("where").line; hand.tap(l, l.width - 60)', "0", say(f'JSON.stringify({P}.home.v.where)')], "Panels")
     v = panel(d, "dock")["set"]
     check("a slider, to its end", v.get("thick") == 128, str(v) + log)
     check("what depends on another option comes and goes", "SAID false" in log and "SAID true" in log and v.get("fit") == "custom", str(v) + log)
@@ -43,13 +71,13 @@ with Desk(out / "desk") as d:
 
     code, log = d.run(program, ["root.height = 1700", 'hand.tap("add")', "0", 'hand.type("weath")', 'hand.tap("add weather")', "0", say(f'{P}.home.parts.length + " " + {P}.o.picked'), 'hand.tap("remove part")', "0", say("text.text"), 'hand.tap("chip clock")', 'hand.drag("chip clock", 0, -84)', "0", "0",
         say(f'{P}.home.parts.map(q => q.key)'), 'hand.tap("chip left")', 'hand.key("Alt+Right")', "0", say(f'{P}.home.parts.slice(0, 3).map(q => q.key)'),
-        'hand.tap("remove part")', "0", 'hand.tap("panel small-bar")', "0", 'hand.tap("chip left-2")', "0", 'hand.tap("remove part")', "0", say("text.text")])
+        'hand.tap("remove part")', "0", 'hand.tap("panel small-bar")', "0", 'hand.tap("chip left-2")', "0", 'hand.tap("remove part")', "0", say("text.text")], "Panels")
     check("a part is added and goes again", "SAID 17 weather" in log and "SAID Weather removed." in log, log)
     check("dragging moves it", "SAID clock,left,codex" in log, log)
     check("so do the arrow keys", "SAID clock,codex,left" in log, log)
     check("the last button of a sidebar stays", [q["id"] for p in d.panels()["panels"] for q in p["parts"] if q["kind"] == "left"] == ["left-2"] and "last button" in log, log)
 
-    code, log = d.run(program, ['hand.tap("screen DP-4")', "0", say(f'{P}.o.main'), 'hand.tap("new")', "0", say(f'{P}.home.name + " " + {P}.home.parts.length'), 'hand.tap("copy panel")', "0", 'hand.tap("remove panel")', "0", say("text.text"), 'hand.tap("edit")', "0", say("text.text")])
+    code, log = d.run(program, ['hand.tap("screen DP-4")', "0", say(f'{P}.o.main'), 'hand.tap("new")', "0", say(f'{P}.home.name + " " + {P}.home.parts.length'), 'hand.tap("copy panel")', "0", 'hand.tap("remove panel")', "0", say("text.text"), 'hand.tap("edit")', "0", say("text.text")], "Panels")
     check("another main screen", "SAID DP-4" in log and d.panels()["main"] == "DP-4", log)
     check("a new panel, a copy and one less", "SAID Panel 0" in log and [p["name"] for p in d.panels()["panels"]].count("Panel") == 1, log)
     check("what the shell refuses is said", "SAID the shell does not run" in log, log)
@@ -58,7 +86,7 @@ with Desk(out / "desk") as d:
     d.env["RT_STEP"] = "900"
     env = d.env | {"QT_QPA_PLATFORM": "offscreen", "QT_QUICK_BACKEND": "software", "RT_SHOT": str(out / "outside.png"), "RT_STEP": "900", "RT_WAIT": "1800",
         "RT_SCRIPT": "\n".join(['page.contentY = 400', f'{P}.children[0].forceActiveFocus()', say(f'{P}.o.all.length + " " + page.contentY'), "0", "0", say(f'{P}.o.all.length + " " + page.contentY + " " + Look.accent')])}
-    p = subprocess.Popen([program], env=env, stderr=subprocess.PIPE, text=True)
+    p = subprocess.Popen([program, "Panels"], env=env, stderr=subprocess.PIPE, text=True)
     time.sleep(3.2)
     (d.config / "new.json").write_text(old); os.replace(d.config / "new.json", d.config / "panels.json")
     (d.config / "hypr-shell.json").write_text(json.dumps(d.desktop() | {"theme": "furarchy-ember"}))
@@ -87,7 +115,7 @@ with Desk(out / "desk") as d:
 
     for how in ({"hologram": False}, {"motion": False}):
         (d.config / "hypr-shell.json").write_text(json.dumps({"theme": "mirai", "tuner": False} | how))
-        code, log = d.run(program, [say("[Look.hologram, Look.motion, Look.opening]"), 'hand.tap("nav Alerts")', "0", say("here.name + part(9)")])
+        code, log = d.run(program, [say("[Look.hologram, Look.motion, Look.opening]"), 'hand.tap("nav Alerts")', "0", "0", say("here.name + part(9)")])
         check(f"with {how}", ("SAID false,true,520" if "hologram" in how else "SAID true,false,0") in log and "SAID Alerts1" in log and log.count("\n") == 2, log)
 print("BAD:", bad)
 sys.exit(bad > 0)

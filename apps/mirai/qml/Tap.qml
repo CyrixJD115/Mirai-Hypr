@@ -8,12 +8,13 @@ Item {
     readonly property bool hot: enabled && (hovered || activeFocus)
     property string hint: ""
     signal clicked()
+    function press(x, y) { Look.spark = mapToItem(null, x, y); Look.sparked = Date.now(); clicked() }
     activeFocusOnTab: enabled
     HoverHandler { id: over; enabled: root.enabled; cursorShape: Qt.PointingHandCursor }
-    TapHandler { id: tap; enabled: root.enabled; gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: root.clicked() }
-    Keys.onSpacePressed: clicked()
-    Keys.onReturnPressed: clicked()
-    Keys.onEnterPressed: clicked()
+    TapHandler { id: tap; enabled: root.enabled; gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: e => root.press(e.position.x, e.position.y) }
+    Keys.onSpacePressed: press(width / 2, height / 2)
+    Keys.onReturnPressed: press(width / 2, height / 2)
+    Keys.onEnterPressed: press(width / 2, height / 2)
     Accessible.role: Accessible.Button
     Accessible.name: hint
     Accessible.onPressAction: clicked()

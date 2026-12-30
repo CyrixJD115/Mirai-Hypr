@@ -17,12 +17,13 @@ Item {
     readonly property real travel: style === "fade" ? 1 : centered ? 1 - Math.pow(1 - Look.ramp(0.42, 1, a), 2.2) : Look.ramp(0.15, 1, a)
     readonly property real near: style === "fade" ? Look.ramp(0, 1, a) : centered ? Look.ramp(0.46, 0.78, a) : Look.ramp(0.16, 0.45, a)
     readonly property bool there: a > 0.001 && width > 2 && height > 2
-    Behavior on lit { NumberAnimation { duration: Look.quick } }
+    Behavior on lit { enabled: Look.motion; Lively {} }
 
     Loader {
         anchors { fill: parent; margins: -14 }
         active: root.there && Look.hologram && Look.effects && !(root.bare && root.a >= 1)
-        opacity: root.style === "fade" ? root.near : 1
+        // Many thin lines at once would be a flash.
+        opacity: root.style === "fade" ? root.near : root.bare && root.height < 40 ? 0.35 : 1
         sourceComponent: ShaderEffect {
             property real margin: 14
             property real open: root.style === "fade" ? 1 : root.a

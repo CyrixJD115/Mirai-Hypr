@@ -6,7 +6,11 @@ import Rt
 // have. Nothing in this window has a colour of its own.
 QtObject {
     id: root
-    readonly property var o: Rt.state.look ?? ({})
+    /// What is worn. The window puts it on, because a wave may have to take a picture first.
+    property var o: Rt.state.look ?? ({})
+    /// Where the last thing was pressed, in the window, and when. A new theme spreads from there.
+    property point spark
+    property real sparked: 0
     readonly property var c: o.colors ?? ({})
 
     readonly property bool motion: o.motion ?? false
@@ -31,16 +35,17 @@ QtObject {
     property color fg: c.fg ?? "#ffffff"
     property color dim: c.dim ?? "#a0a0a0"
     property color line: c.line ?? "#505050"
-    component Turn: ColorAnimation { duration: root.wipe * 0.8; easing.type: Easing.OutQuart }
-    Behavior on accent { Turn {} }
-    Behavior on second { Turn {} }
-    Behavior on danger { Turn {} }
-    Behavior on good { Turn {} }
-    Behavior on bg { Turn {} }
-    Behavior on ink { Turn {} }
-    Behavior on fg { Turn {} }
-    Behavior on dim { Turn {} }
-    Behavior on line { Turn {} }
+    // The wave brings new colours. Without shaders they turn slowly instead.
+    component Turn: Behavior { enabled: !root.effects && root.motion; ColorAnimation { duration: root.wipe * 0.8; easing.type: Easing.OutQuart } }
+    Turn on accent {}
+    Turn on second {}
+    Turn on danger {}
+    Turn on good {}
+    Turn on bg {}
+    Turn on ink {}
+    Turn on fg {}
+    Turn on dim {}
+    Turn on line {}
 
     readonly property string font: "JetBrainsMono Nerd Font"
     readonly property string symbols: "Material Symbols Rounded"

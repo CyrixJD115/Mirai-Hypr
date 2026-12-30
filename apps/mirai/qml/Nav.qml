@@ -5,8 +5,8 @@ import Rt
 Rectangle {
     id: root
     property var win
-    readonly property string here: Rt.state.page?.name ?? ""
-    color: Look.fade(Look.ink, 0.38)
+    readonly property string here: win.target
+    color: Look.fade(Look.ink, Look.effects ? 0 : 0.38) // else the backdrop does it, under the emblem
     width: 208
     // Where each name stands; the pill goes there.
     readonly property var rows: {
@@ -22,7 +22,6 @@ Rectangle {
     function reveal() { if (list.height > 60 && (spot < list.contentY || spot + 33 > list.contentY + list.height)) list.contentY = Math.max(0, Math.min(list.contentHeight - list.height, spot - list.height * 0.6)) }
     onSpotChanged: reveal()
 
-    Emblem { x: root.width - 50 - width / 2; y: 50 - height / 2; width: 34; height: 34 }
     Column {
         x: 28; y: 26; spacing: 4
         Words { text: Rt.state.title.toLowerCase(); font { pixelSize: 30; weight: Font.Light } }
@@ -41,7 +40,7 @@ Rectangle {
         Rectangle {
             width: parent.width; height: 33
             y: root.spot
-            Behavior on y { enabled: Look.motion; SpringAnimation { spring: 4.2; damping: 0.42; epsilon: 0.3 } }
+            Behavior on y { enabled: Look.motion; Lively { epsilon: 0.3 } }
             radius: Look.round(13)
             color: Look.fade(Look.accent, 0.11)
             border { width: 1; color: Look.fade(Look.accent, 0.35) }

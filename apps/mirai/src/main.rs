@@ -2,6 +2,8 @@
 //! Den there was stays beside it until this one can do everything.
 
 mod den;
+mod home;
+mod light;
 mod nav;
 mod panels;
 
@@ -58,6 +60,7 @@ fn save(shared: &Shared, touched: &mpsc::Receiver<()>) {
 }
 
 fn main() -> ExitCode {
+    light::begin();
     let (touched, hear) = mpsc::channel();
     let s = Shared { den: Arc::new(Mutex::new(Den::open())), touched };
     let saver = s.clone();
@@ -68,19 +71,30 @@ fn main() -> ExitCode {
         move |rt: &Handle, args: Value| f(&s, rt, args)
     };
     let (began, last, opened, heard) = (s.clone(), s.clone(), s.clone(), s.clone());
+    let home = Arc::new(home::Home::default());
+    let (rings, facts, watched) = (home.clone(), home.clone(), home);
+    let mut here = false;
 
     rt::App::new(ID, NAME)
         .icon("art/mirai.svg")
         .state("title", NAME)
         .state("nav", nav::list())
-        .begin(move |rt| began.lock().begin(rt))
+        .begin(move |rt| {
+            rings.begin(rt);
+            began.lock().begin(rt);
+        })
         .opened(move |rt, words| {
-            if !words.is_empty() {
-                let words = words.join(" ");
-                match opened.act(rt, |d| d.go(&words)) {
+            let first = !std::mem::replace(&mut here, true);
+            let words = words.join(" ");
+            match nav::find(&words) {
+                _ if words.is_empty() => {}
+                None => rt.emit("say", format!("there is no page \u{201C}{words}\u{201D}")),
+                // There already: the page that is shown leaves before another comes.
+                Some(page) if !first => rt.emit("to", page.name),
+                Some(page) => match opened.act(rt, |d| d.go(page.name)) {
                     Ok(()) => rt.emit("went", ()),
                     Err(e) => rt.emit("say", e.0),
-                }
+                },
             }
         })
         // Another program, or the other Den, changed something.
@@ -122,10 +136,24 @@ fn main() -> ExitCode {
             })?;
             Ok(Value::Null)
         }))
-        .on("wear", with(|s, rt, name| {
-            s.act(rt, |d| d.wear(name.as_str().unwrap_or_default()))?;
-            Ok(Value::Null)
-        }))
+        .on("wear", with(|s, rt, name| Ok(s.act(rt, |d| d.wear(name.as_str().unwrap_or_default()))?.into())))
+        // Home, for as long as it is open.
+        .background("live", move |task, _: Value| {
+            watched.watch(task);
+            Ok(())
+        })
+        .background("facts", move |_, _: Value| {
+            facts.facts();
+            Ok(())
+        })
+        .on("visit", |_, at: String| {
+            if !at.starts_with("https://") {
+                return Err("only addresses in the web".into());
+            }
+            let mut child = light::child("xdg-open").arg(at).spawn()?;
+            thread::spawn(move || child.wait());
+            Ok(())
+        })
         .on("panel", with(|s, rt, op| {
             let op: panels::Op = serde_json::from_value(op)?;
             Ok(s.act(rt, |d| d.arrange(&op))?.into())

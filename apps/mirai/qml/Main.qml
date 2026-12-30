@@ -31,11 +31,38 @@ Window {
     function panel(op, quiet) { return ask("panel", op).then(name => { if (name && !quiet && op.do !== "set") say(name + ".", false, op.do === "remove") }) }
     function remove(id) { panel({ do: "remove", id: id }) }
     property var after: null
+    /// The page that is wanted. The list and the emblem are there at once; what
+    /// is on the old page leaves first, quickly and the other way round.
+    property string target: ""
+    onHereChanged: if (!leaving.running && !sent) target = here.name
+    property bool sent: false
     function go(name, then) {
-        if (name === here.name) { if (then) then(); return }
+        if (name === target) {
+            if (leaving.running || sent) after = then ?? after; else if (then) then();
+            return;
+        }
         after = then ?? null;
-        ask("go", name).then(() => arrive());
+        wave?.hurry();
+        behind.loose = true;
+        target = name;
+        if (sent) return; // goes on to this one from there
+        if (name === here.name) { leaving.stop(); come(); return }
+        if (leaving.running) return;
+        if (Look.opening && !coming.running) clock = span;
+        coming.stop();
+        if (Look.opening && clock > 0) leaving.restart(); else send();
     }
+    function send() {
+        const name = target;
+        sent = true;
+        ask("go", name).then(() => {
+            sent = false;
+            if (target !== name && target !== here.name) { send(); return }
+            target = here.name;
+            arrive();
+        });
+    }
+    function wear(name) { ask("wear", name).then(title => { if (title) say("Wearing " + title + ".", false, true) }) }
     /// To what was found: its page, the row, and a light on it.
     function lead(hit) {
         go(hit.go, () => {
@@ -55,144 +82,243 @@ Window {
     // ---- the page and its arrival: one clock for all of it ----
 
     property real clock: 1e6
-    readonly property real frames: Look.o.fps >= 60 || !Look.o.fps ? 0 : 1000 / Look.o.fps
+    readonly property real span: Look.opening * 1.8
+    readonly property real frames: (Look.o.every ?? true) || !Look.o.fps ? 0 : 1000 / Look.o.fps
     readonly property real beat: frames > 0 && clock < 1e6 ? Math.floor(clock / frames) * frames : clock
     function part(i) { return Look.opening ? Math.max(0, Math.min(1, (beat - Math.min(14, i) * Math.min(32, Look.opening * 0.055)) / Look.opening)) : 1 }
-    NumberAnimation { id: coming; target: root; property: "clock"; from: 0; to: Look.opening * 1.8; duration: to; onFinished: root.clock = 1e6 }
+    NumberAnimation { id: coming; target: root; property: "clock"; to: root.span; onFinished: { root.clock = 1e6; behind.loose = false } }
+    NumberAnimation { id: leaving; target: root; property: "clock"; to: 0; duration: Look.opening * 0.35; easing.type: Easing.InQuad; onFinished: root.send() }
+    function come() {
+        if (!Look.opening) { clock = 1e6; behind.loose = false; return }
+        coming.duration = Math.max(1, span - clock); // as fast from halfway
+        coming.restart();
+    }
     function arrive() {
         page.contentY = 0;
-        if (Look.opening) coming.restart(); else clock = 1e6;
+        clock = 0;
+        come();
         if (after) { const then = after; after = null; Qt.callLater(then) }
     }
     Connections {
         target: Rt
         function onSaid(name, data) {
             if (name === "went") root.arrive();
+            else if (name === "to") root.go(data);
             else if (name === "say") root.say(data, true);
         }
     }
-    Component.onCompleted: arrive()
-
-    Backdrop { anchors.fill: parent; pointer: mouse.point.position; near: mouse.hovered }
-    HoverHandler { id: mouse }
-    Nav { id: nav; height: parent.height; win: root }
-    Rectangle { x: nav.width; width: 1; height: parent.height; color: Look.fade(Look.line, 0.35) }
-
-    Flickable {
-        id: page
-        objectName: "page"
-        anchors { left: nav.right; leftMargin: 1; right: parent.right; top: parent.top; bottom: parent.bottom }
-        contentWidth: width; contentHeight: column.height + 108
-        boundsBehavior: Flickable.StopAtBounds
-        acceptedButtons: Qt.NoButton // the wheel and fingers scroll; the mouse works the controls
-        clip: true
-        function reveal(item) {
-            const y = item.mapToItem(contentItem, 0, 0).y;
-            slip.to = Math.max(0, Math.min(contentHeight - height, y - height * 0.35));
-            if (Look.motion) slip.restart(); else contentY = slip.to;
-        }
-        NumberAnimation { id: slip; target: page; property: "contentY"; duration: Look.slow; easing.type: Easing.OutCubic }
-        // What is reached with Tab must be in sight.
-        Connections {
-            target: root
-            function onActiveFocusItemChanged() {
-                const it = root.activeFocusItem;
-                if (!it || it.focusReason !== Qt.TabFocusReason && it.focusReason !== Qt.BacktabFocusReason) return;
-                for (let p = it; p; p = p.parent) if (p === page.contentItem) {
-                    const y = it.mapToItem(page.contentItem, 0, 0).y;
-                    if (y < page.contentY + 20 || y + it.height > page.contentY + page.height - 20) page.reveal(it);
-                    return;
-                }
-            }
-        }
-        Column {
-            id: column
-            x: 46; y: 38
-            width: Math.min(980, page.width - 92)
-            spacing: 22
-            Frame {
-                bare: true
-                a: root.part(0)
-                width: parent.width; height: head.height
-                Column {
-                    id: head
-                    width: parent.width; spacing: 10
-                    Words { caps: true; text: root.here.name; color: Look.second }
-                    Words { width: parent.width; text: root.here.large; wrapMode: Text.WordWrap; font { pixelSize: 32; weight: Font.Light } }
-                }
-                DragHandler { target: null; onActiveChanged: if (active) root.startSystemMove() }
-            }
-            Loader {
-                id: body
-                width: parent.width
-                sourceComponent: root.here.kind === "panels" ? panels : root.here.kind === "about" ? about : root.here.kind ? rows : null
-                Component { id: rows; Rows { win: root } }
-                Component { id: panels; PanelsPage { win: root } }
-                Component { id: about; About { win: root } }
-            }
-        }
-    }
-    Rectangle { // how far down
-        readonly property real part: page.height / Math.max(1, page.contentHeight)
-        anchors { right: parent.right; rightMargin: 3 }
-        visible: part < 1
-        width: 6; height: Math.max(40, page.height * part); radius: 3
-        y: (page.height - height) * page.contentY / Math.max(1, page.contentHeight - page.height)
-        color: Look.fade(Look.line, rail.containsMouse || rail.pressed || page.moving ? 0.9 : 0.35)
-        Behavior on color { ColorAnimation { duration: Look.quick } }
-        MouseArea { id: rail; anchors { fill: parent; margins: -4 } hoverEnabled: true; preventStealing: true; property real from; onPressed: m => from = m.y; onPositionChanged: m => { if (pressed) page.contentY = Math.max(0, Math.min(page.contentHeight - page.height, page.contentY + (m.y - from) * page.contentHeight / page.height)) } }
-    }
-    Press { anchors { right: parent.right; top: parent.top; margins: 12 } glyph: "\u{F0156}"; Accessible.name: "Close"; onClicked: root.close() }
+    Component.onCompleted: { behind.enter(); arrive() }
 
     // ---- over the page ----
 
-    property string over: ""        // find, past
+    property string over: ""        // find, past, ask
     property string last: ""
-    onOverChanged: { if (over) last = over; else body.forceActiveFocus() }
+    property Item before: null
+    onOverChanged: {
+        if (over) { if (!last) before = activeFocusItem; last = over }
+        else { (before ?? body).forceActiveFocus(); last = "" }
+        if (over !== "ask") answer(false);
+    }
+    /// Asks before something that cannot be undone: { title, text, yes, no, danger }. Promises an answer.
+    property var question: null
+    property var asker: null
+    function confirm(q) { answer(false); return new Promise(done => { question = q; asker = done; over = "ask" }) }
+    function answer(yes) {
+        const done = asker;
+        asker = null;
+        if (over === "ask") over = "";
+        if (done) done(yes);
+    }
+    // Tab goes round within it.
+    onActiveFocusItemChanged: {
+        if (!over || !activeFocusItem || !inside.item) return;
+        const mine = it => { for (let p = it; p; p = p.parent) if (p === modal) return true; return false };
+        const from = activeFocusItem;
+        if (mine(from)) return;
+        const first = inside.item.nextItemInFocusChain(true);
+        if (!mine(first)) return;
+        let to = first;
+        if (from.focusReason === Qt.BacktabFocusReason) for (let it = first; it && mine(it); it = it.nextItemInFocusChain(true)) { to = it; if (it.nextItemInFocusChain(true) === first) break }
+        to.forceActiveFocus(Qt.TabFocusReason);
+    }
+
+    // ---- another theme goes over all of it as one wave ----
+
+    readonly property var wanted: Rt.state.look
+    property Wave wave: null
+    onWantedChanged: {
+        const same = ["colors", "logo", "bits"].every(k => JSON.stringify(Look.o[k]) === JSON.stringify(wanted[k]));
+        if (wave && !wave.begun) return; // puts on what there is by then
+        if (same || !wanted.motion || !Look.motion || !Look.effects || !root.visible) { Look.o = wanted; return }
+        const before = wave;
+        // What is halfway belongs to the picture of what was there.
+        if (before) before.parent = stage;
+        const at = Date.now() - Look.sparked < 1500 ? Look.spark : mouse.hovered ? mouse.point.position : Qt.point(behind.cx, behind.cy + behind.shift);
+        const next = wave = waves.createObject(root.contentItem, { from: stage, origin: at });
+        next.taken.connect(() => { before?.destroy(); Look.o = root.wanted });
+    }
+    Component { id: waves; Wave { z: 9 } }
+
+    // ---- where the emblem is ----
+
+    readonly property bool atHome: target === "Home"
+    /// No room beside Home: the emblem stands beside the name, and scrolls with it.
+    readonly property bool tight: width - 208 < 890
+    readonly property vector4d orbit: {
+        if (!atHome) return Qt.vector4d(158, 50, 17, 0.9);
+        if (tight) return Qt.vector4d(208 + Math.min(46 + 572, width - 208 - 46) - 62, 100, 40, 1);
+        const room = width - 208, core = Math.max(70, Math.min(210, height * 0.19, room * 0.145));
+        return Qt.vector4d(width - Math.max(core * 1.05, Math.min(core * 2.4, (room - 640) * 0.5)), height * 0.5, core, 1);
+    }
+    /// The load of the processor, on the ring around it.
+    property real charge: 0
+    readonly property alias pulse: pulse
+    Pulse { id: pulse; wanted: root.active && (root.atHome || root.here.kind === "home") }
+
     Item {
-        id: modal
+        id: stage
         anchors.fill: parent
-        property real a: root.over ? 1 : 0
-        Behavior on a { NumberAnimation { duration: root.over ? Look.opening * 0.7 : Look.opening * 0.35 } }
-        visible: a > 0
-        Rectangle { anchors.fill: parent; color: Look.fade(Look.ink, 0.72 * modal.a) }
-        MouseArea { anchors.fill: parent; hoverEnabled: true; onClicked: root.over = ""; onWheel: {} }
-        Frame {
-            a: modal.a; solid: 0.94
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: Math.max(40, (parent.height - height) * 0.42)
-            width: Math.min(root.last === "past" ? 620 : 520, parent.width - 40); height: inside.height + 48
-            MouseArea { anchors.fill: parent }
-            Loader { id: inside; x: 24; y: 24; width: parent.width - 48; active: modal.visible; sourceComponent: root.last === "past" ? past : finder }
-            Component { id: finder; Finder { win: root } }
-            Component { id: past; Past { win: root } }
+
+        Backdrop {
+            id: behind
+            anchors.fill: parent
+            pulse: pulse; pointer: mouse.point.position; near: mouse.hovered; side: nav.width; goal: root.orbit; charge: root.charge
+            shift: root.atHome && root.tight ? -page.contentY : 0
+            energy: root.wave?.begun ? (1 - root.wave.t) * 0.9 : 0
+        }
+        HoverHandler { id: mouse }
+        Nav { id: nav; height: parent.height; win: root }
+        Rectangle { x: nav.width; width: 1; height: parent.height; color: Look.fade(Look.line, 0.35) }
+
+        Flickable {
+            id: page
+            objectName: "page"
+            anchors { left: nav.right; leftMargin: 1; right: parent.right; top: parent.top; bottom: parent.bottom }
+            contentWidth: width; contentHeight: column.height + 108
+            boundsBehavior: Flickable.StopAtBounds
+            acceptedButtons: Qt.NoButton // the wheel and fingers scroll; the mouse works the controls
+            clip: true
+            onContentYChanged: root.wave?.hurry()
+            function reveal(item) {
+                const y = item.mapToItem(contentItem, 0, 0).y;
+                slip.to = Math.max(0, Math.min(contentHeight - height, y - height * 0.35));
+                if (Look.motion) slip.restart(); else contentY = slip.to;
+            }
+            NumberAnimation { id: slip; target: page; property: "contentY"; duration: Look.slow; easing.type: Easing.OutCubic }
+            // What is reached with Tab must be in sight.
+            Connections {
+                target: root
+                function onActiveFocusItemChanged() {
+                    const it = root.activeFocusItem;
+                    if (!it || it.focusReason !== Qt.TabFocusReason && it.focusReason !== Qt.BacktabFocusReason) return;
+                    for (let p = it; p; p = p.parent) if (p === page.contentItem) {
+                        const y = it.mapToItem(page.contentItem, 0, 0).y;
+                        if (y < page.contentY + 20 || y + it.height > page.contentY + page.height - 20) page.reveal(it);
+                        return;
+                    }
+                }
+            }
+            Column {
+                id: column
+                x: 46; y: 38
+                width: Math.min(980, page.width - 92)
+                spacing: 22
+                Frame {
+                    visible: root.here.kind !== "home"
+                    bare: true
+                    a: root.part(0)
+                    width: parent.width; height: head.height
+                    Column {
+                        id: head
+                        width: parent.width; spacing: 10
+                        Words { caps: true; text: root.here.name; color: Look.second }
+                        Words { width: parent.width; text: root.here.large; wrapMode: Text.WordWrap; font { pixelSize: 32; weight: Font.Light } }
+                    }
+                    DragHandler { target: null; onActiveChanged: if (active) root.startSystemMove() }
+                }
+                Loader {
+                    id: body
+                    width: parent.width
+                    sourceComponent: root.here.kind === "panels" ? panels : root.here.kind === "about" ? about : root.here.kind === "home" ? home : root.here.kind ? rows : null
+                    Component { id: rows; Rows { win: root } }
+                    Component { id: panels; PanelsPage { win: root } }
+                    Component { id: about; About { win: root } }
+                    Component { id: home; Home { win: root } }
+                }
+            }
+        }
+        Rectangle { // how far down
+            readonly property real part: page.height / Math.max(1, page.contentHeight)
+            anchors { right: parent.right; rightMargin: 3 }
+            visible: part < 1
+            width: 6; height: Math.max(40, page.height * part); radius: 3
+            y: (page.height - height) * page.contentY / Math.max(1, page.contentHeight - page.height)
+            color: Look.fade(Look.line, rail.containsMouse || rail.pressed || page.moving ? 0.9 : 0.35)
+            Behavior on color { ColorAnimation { duration: Look.quick } }
+            MouseArea { id: rail; anchors { fill: parent; margins: -4 } hoverEnabled: true; preventStealing: true; property real from; onPressed: m => from = m.y; onPositionChanged: m => { if (pressed) page.contentY = Math.max(0, Math.min(page.contentHeight - page.height, page.contentY + (m.y - from) * page.contentHeight / page.height)) } }
+        }
+        Press { anchors { right: parent.right; top: parent.top; margins: 12 } glyph: "\u{F0156}"; Accessible.name: "Close"; onClicked: root.close() }
+
+        Item {
+            id: modal
+            anchors.fill: parent
+            // Stays while it closes.
+            property string what: ""
+            Connections { target: root; function onOverChanged() { if (root.over) modal.what = root.over } }
+            property real a: root.over ? 1 : 0
+            Behavior on a { NumberAnimation { duration: root.over ? Look.opening * 0.7 : Look.opening * 0.35 } }
+            visible: a > 0
+            Rectangle { anchors.fill: parent; color: Look.fade(Look.ink, 0.72 * modal.a) }
+            MouseArea { anchors.fill: parent; hoverEnabled: true; onClicked: root.over = ""; onWheel: {} }
+            Frame {
+                a: modal.a; solid: 0.94
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: Math.max(40, (parent.height - height) * 0.42)
+                width: Math.min(modal.what === "past" ? 620 : modal.what === "ask" ? 440 : 520, parent.width - 40); height: inside.height + 48
+                MouseArea { anchors.fill: parent }
+                Loader { id: inside; x: 24; y: 24; width: parent.width - 48; active: modal.visible; sourceComponent: modal.what === "past" ? past : modal.what === "ask" ? asked : finder }
+                Component { id: finder; Finder { win: root } }
+                Component { id: past; Past { win: root } }
+                Component { id: asked; Ask { win: root } }
+            }
+        }
+        Frame { // what happened
+            id: toast
+            property string words: ""
+            property bool bad: false
+            property bool undo: false
+            property bool shown: false
+            a: shown ? 1 : 0
+            Behavior on a { NumberAnimation { duration: Look.opening * (toast.shown ? 0.7 : 0.35) } }
+            onAChanged: if (a === 0 && next) { const n = next; next = null; root.say(...n) }
+            property var next: null
+            visible: a > 0
+            small: true; solid: 0.97; tone: bad ? Look.danger : Look.accent
+            anchors { right: parent.right; bottom: parent.bottom; margins: 26 }
+            width: line.width + (undo ? 30 : 44); height: Math.max(44, line.height + 20)
+            Row {
+                id: line
+                x: 22; anchors.verticalCenter: parent.verticalCenter; spacing: 18
+                Words { id: text; objectName: "toast"; width: Math.min(implicitWidth, 440); wrapMode: Text.WordWrap; anchors.verticalCenter: parent.verticalCenter; text: toast.words; color: toast.bad ? Look.danger : Look.fg }
+                Press { visible: toast.undo; words: "Undo"; tone: "main"; onClicked: { toast.shown = false; root.step(true) } }
+            }
+            TapHandler { onTapped: toast.shown = false }
+            Timer { id: rest; interval: 5000; onTriggered: toast.shown = false }
         }
     }
-    Frame { // what happened
-        id: toast
-        property string words: ""
-        property bool bad: false
-        property bool undo: false
-        property bool shown: false
-        a: shown ? 1 : 0
-        Behavior on a { NumberAnimation { duration: Look.opening * 0.7 } }
-        visible: a > 0
-        small: true; solid: 0.97; tone: bad ? Look.danger : Look.accent
-        anchors { right: parent.right; bottom: parent.bottom; margins: 26 }
-        width: line.width + (undo ? 30 : 44); height: Math.max(44, line.height + 20)
-        Row {
-            id: line
-            x: 22; anchors.verticalCenter: parent.verticalCenter; spacing: 18
-            Words { id: text; objectName: "toast"; width: Math.min(implicitWidth, 440); wrapMode: Text.WordWrap; anchors.verticalCenter: parent.verticalCenter; text: toast.words; color: toast.bad ? Look.danger : Look.fg }
-            Press { visible: toast.undo; words: "Undo"; tone: "main"; onClicked: { toast.shown = false; root.step(true) } }
-        }
-        Timer { id: rest; interval: 5000; onTriggered: toast.shown = false }
+
+    function say(words, bad, undo) {
+        // One goes before another comes, instead of changing under the reader's eyes.
+        if (toast.a > 0 && toast.words !== words && Look.opening) { toast.next = [words, bad, undo]; toast.shown = false; return }
+        toast.next = null;
+        toast.words = words; toast.bad = !!bad; toast.undo = !!undo; toast.shown = true; rest.restart();
     }
-    function say(words, bad, undo) { toast.words = words; toast.bad = !!bad; toast.undo = !!undo; toast.shown = true; rest.restart() }
 
     Shortcut { sequences: ["Ctrl+K", "Ctrl+F"]; onActivated: root.over = root.over === "find" ? "" : "find" }
     Shortcut { sequence: "Ctrl+H"; onActivated: root.over = root.over === "past" ? "" : "past" }
     Shortcut { sequence: "Ctrl+Z"; onActivated: root.step(true) }
     Shortcut { sequences: ["Ctrl+Shift+Z", "Ctrl+Y"]; onActivated: root.step(false) }
+    Shortcut { sequence: "Ctrl+1"; onActivated: root.go("Home") }
+    Shortcut { sequence: "Ctrl+2"; onActivated: root.go("Themes") }
     Shortcut { sequence: "Escape"; enabled: root.over !== "" || toast.shown; onActivated: { if (root.over) root.over = ""; else toast.shown = false } }
 }

@@ -1,6 +1,6 @@
 """A made-up desktop for one run: a home, screens that a stand-in for Hyprland
 tells of, and nothing of the user's. `Desk(folder).run(...)`."""
-import json, os, pathlib, shutil, socketserver, subprocess, threading
+import json, os, pathlib, shutil, socketserver, subprocess, threading, time
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 SCREENS = [("DP-4", 0, 1920, 1080), ("DP-6", 1920, 2560, 1440), ("HDMI-A-1", 4480, 1920, 1080)]
@@ -35,12 +35,30 @@ class Desk:
         # Of the user's session only what finds programs and fonts.
         self.env = {k: v for k, v in os.environ.items() if k in ("PATH", "LANG", "LD_LIBRARY_PATH")} | {
             "HOME": str(home), "XDG_CONFIG_HOME": str(home / ".config"), "XDG_STATE_HOME": str(home / ".local/state"), "XDG_DATA_HOME": str(home / ".local/share"),
-            "XDG_CACHE_HOME": str(home / ".cache"), "XDG_RUNTIME_DIR": str(self.run_dir), "HYPRLAND_INSTANCE_SIGNATURE": "test", "FURARCHY_SHELL": str(ROOT / "shell"), "FURARCHY_QUIET": "1"}
+            "XDG_CACHE_HOME": str(home / ".cache"), "XDG_RUNTIME_DIR": str(self.run_dir), "HYPRLAND_INSTANCE_SIGNATURE": "test", "FURARCHY_SHELL": str(ROOT / "shell"), "FURARCHY_QUIET": "1", "USER": "fox"}
 
+    own = ()
     def __enter__(self): return self
     def __exit__(self, *_):
+        for p in self.own: p.terminate(); p.wait()
         self.server.shutdown(); self.server.server_close()
         shutil.rmtree(self.run_dir, ignore_errors=True)
+
+    def screen(self, w, h):
+        """A private KWin that shows nothing. Closes with the desk; what runs in it takes `self.env`."""
+        self.env |= {"KWIN_WAYLAND_NO_PERMISSION_CHECKS": "1", "KWIN_SCREENSHOT_NO_PERMISSION_CHECKS": "1"}
+        # The chip that is awake, as on the desktop.
+        mesa = "/usr/share/glvnd/egl_vendor.d/50_mesa.json"
+        if any(pathlib.Path(p).read_text().strip() in ("0x8086", "0x1002") for p in pathlib.Path("/sys/class/drm").glob("card*/device/vendor")) and os.path.exists(mesa): self.env["__EGL_VENDOR_LIBRARY_FILENAMES"] = mesa
+        quiet = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+        bus = subprocess.Popen(["dbus-daemon", "--session", "--print-address", "--nofork"], env=self.env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        self.env["DBUS_SESSION_BUS_ADDRESS"] = bus.stdout.readline().strip()
+        self.own = [subprocess.Popen(["kwin_wayland", "--virtual", "--width", str(w), "--height", str(h), "--no-lockscreen", "--no-global-shortcuts", "--socket", "wl"], env=self.env, **quiet), bus]
+        while not (self.run_dir / "wl").exists():
+            if self.own[0].poll() is not None: raise RuntimeError("KWin did not start")
+            time.sleep(.1)
+        time.sleep(1)
+        self.env |= {"WAYLAND_DISPLAY": "wl", "QT_QPA_PLATFORM": "wayland", "QT_WAYLAND_DISABLE_WINDOWDECORATION": "1"}
 
     def panels(self): return json.loads((self.config / "panels.json").read_text())
     def desktop(self): return json.loads((self.config / "hypr-shell.json").read_text())

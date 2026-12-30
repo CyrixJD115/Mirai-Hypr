@@ -134,7 +134,7 @@ Column {
                 spacing: 4
                 Repeater {
                     model: root.o.links.length
-                    Press { required property int index; words: root.o.links[index].name; glyph: "\u{F02A4}"; onClicked: Qt.openUrlExternally(root.o.links[index].at) }
+                    Press { required property int index; words: root.o.links[index].name; glyph: "\u{F02A4}"; onClicked: Rt.call("visit", root.o.links[index].at) }
                 }
             }
         }

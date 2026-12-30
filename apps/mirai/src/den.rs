@@ -1,6 +1,7 @@
 //! What the window shows, made from the settings. The window keeps nothing of
 //! its own that is worth saving.
 
+use crate::light;
 use crate::nav::{self, Entry, How};
 use den_core::settings::catalog::places;
 use den_core::settings::panels::Catalog;
@@ -9,7 +10,7 @@ use den_core::{packs, theme};
 use rt::Handle;
 use serde_json::{Map, Value, json};
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
 pub struct Den {
     pub store: Store,
@@ -32,7 +33,7 @@ impl Den {
     pub fn open() -> Self {
         let mut store = Store::open();
         store.aside = true;
-        Self { store, page: nav::find("Panels").expect("in the list"), filter: String::new(), picked: String::new(), catalog: Catalog::read() }
+        Self { store, page: nav::find("Home").expect("in the list"), filter: String::new(), picked: String::new(), catalog: Catalog::read() }
     }
 
     pub fn begin(&mut self, rt: &Handle) {
@@ -90,6 +91,7 @@ impl Den {
             How::Part(_, large) => (large, "part"),
             How::Panels => ("At the edges of your screens", "panels"),
             How::Everything => ("All of Hyprland", "everything"),
+            How::Home => ("", "home"),
             How::About => ("From Furarchy to the future", "about"),
             How::Old => (self.page.name, "old"),
         };
@@ -121,19 +123,24 @@ impl Den {
         let colors = pack.as_ref().map(|p| theme::Palette::from_colors(&p.colors)).unwrap_or_default();
         let get = |k: &str| self.store.get(&format!("desktop:{k}"));
         let num = |k: &str, or: f64| get(k).as_f64().unwrap_or(or);
-        let fps = den_core::tuner::app_fps(&self.store, &den_core::tuner::levels());
+        let live = den_core::tuner::levels();
+        let fps = den_core::tuner::app_fps(&self.store, &live);
+        // In the order Home shows them.
+        let bits = ["accent", "blue", "magenta", "red", "orange", "yellow", "green", "foreground", "dark_foreground", "muted"];
+        let bits: Vec<&String> = pack.iter().flat_map(|p| bits.iter().filter_map(|b| p.colors.get(*b))).collect();
         let speed = num("motionSpeed", 1.0).clamp(0.25, 3.0);
         json!({
             "colors": colors, "theme": pack.as_ref().map(|p| p.title.as_str()).unwrap_or_default(), "logo": pack.as_ref().map(|p| p.logo.as_str()).unwrap_or_default(),
             "hologram": get("hologram") == true, "heavy": get("holoFrame") == "heavy", "grid": get("holoDots") == true,
             "glow": num("holoGlow", 1.0), "line": num("holoLine", 1.0), "reveal": get("holoReveal"),
-            "motion": get("motion") != false && fps > 0.0, "fps": fps, "duration": num("holoDuration", 520.0).clamp(120.0, 1200.0) / speed, "speed": speed,
+            "bits": bits, "motion": get("motion") != false && fps > 0.0, "fps": fps, "every": f64::from(fps) >= live.hz(), "duration": num("holoDuration", 520.0).clamp(120.0, 1200.0) / speed, "speed": speed,
         })
     }
 
-    pub fn wear(&mut self, name: &str) -> Result<(), String> {
+    /// Says what it is called.
+    pub fn wear(&mut self, name: &str) -> Result<String, String> {
         let pack = packs::resolve(&theme::folders(), name).ok_or_else(|| format!("there is no theme '{name}'"))?;
-        self.store.choose_theme(&pack, None)
+        self.store.choose_theme(&pack, None).map(|()| pack.title)
     }
 
     /// Newest first.
@@ -185,7 +192,7 @@ pub fn number(v: f64, step: f64, unit: &str) -> String {
 /// The Den there was: the one beside this program, or the one in PATH.
 pub fn old(args: &[&str], wait: bool) -> Result<(), String> {
     let beside = std::env::current_exe().ok().map(|p| p.with_file_name("den")).filter(|p| p.is_file());
-    let mut c = Command::new(beside.unwrap_or_else(|| "den".into()));
+    let mut c = light::child(beside.unwrap_or_else(|| "den".into()));
     c.args(args).stdin(Stdio::null()).stdout(Stdio::null());
     let gone = |e: std::io::Error| format!("the old Den does not start: {e}");
     if wait {
