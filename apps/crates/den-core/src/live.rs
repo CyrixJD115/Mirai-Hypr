@@ -285,7 +285,8 @@ impl Eye {
         }
         r.fans = self.fans.iter().filter_map(number).collect();
         r.disk_heat = self.drive.as_ref().and_then(number).unwrap_or(0.0) / 1000.0;
-        let bat = |f: &str| number(Path::new("/sys/class/power_supply/BAT0").join(f)).unwrap_or(0.0) / 1e6;
+        let place = crate::machine::battery().unwrap_or_default();
+        let bat = |f: &str| number(place.join(f)).unwrap_or(0.0) / 1e6;
         r.watts = bat("power_now");
         r.health = bat("energy_full") / bat("energy_full_design").max(0.001);
         let missing = if r.all.charging { bat("energy_full") - bat("energy_now") } else { bat("energy_now") };

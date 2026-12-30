@@ -623,8 +623,7 @@ impl Den {
                         past.drain(..past.len().saturating_sub(HISTORY));
                     };
                     push(&mut self.cpu_past, l.cpu as f32);
-                    // On a curve, so that small traffic shows beside large.
-                    push(&mut self.net_past, (((l.down + l.up) / 1e3 + 1.0).log10() / 5.0) as f32);
+                    push(&mut self.net_past, l.traffic() as f32);
                 }
                 self.live = Some(l);
                 self.sampled = Instant::now();

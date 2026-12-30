@@ -2,7 +2,7 @@
 
 use serde::Serialize;
 use std::fs::read_to_string;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Instant;
 
@@ -90,6 +90,53 @@ pub struct Live {
     pub uptime: u64,
 }
 
+impl Live {
+    /// Traffic from 0 to 1, on a curve, so that a little shows beside a lot.
+    pub fn traffic(&self) -> f64 {
+        (((self.down + self.up) / 1e3 + 1.0).log10() / 5.0).clamp(0.0, 1.0)
+    }
+}
+
+pub fn bytes(n: u64) -> String {
+    let n = n as f64 / (1u64 << 30) as f64;
+    if n >= 1024.0 { format!("{:.1} TiB", n / 1024.0) } else if n >= 64.0 { format!("{n:.0} GiB") } else { format!("{n:.1} GiB") }
+}
+
+pub fn rate(n: f64) -> String {
+    if n >= 1e6 { format!("{:.1} MB/s", n / 1e6) } else { format!("{:.0} kB/s", n / 1e3) }
+}
+
+pub fn span(s: u64) -> String {
+    let (d, h, m) = (s / 86400, s / 3600 % 24, s / 60 % 60);
+    if d > 0 { format!("{d}d {h}h {m}m") } else if h > 0 { format!("{h}h {m}m") } else { format!("{m}m") }
+}
+
+/// Without the maker's marketing.
+fn plain(cpu: &str) -> String {
+    let words = cpu.replace("(R)", "").replace("(TM)", "");
+    let skip = |w: &&str| !["Gen", "CPU", "Processor"].contains(w) && !(w.ends_with("th") && w.starts_with(|c: char| c.is_ascii_digit()));
+    words.split('@').next().unwrap_or_default().split_whitespace().filter(skip).collect::<Vec<_>>().join(" ")
+}
+
+impl Facts {
+    /// Line by line, without what is not known. More of the same kind has no name again.
+    pub fn lines(&self) -> Vec<(&'static str, String)> {
+        let mut all = vec![
+            ("Machine", self.model.clone()),
+            ("System", self.system.clone()),
+            ("Kernel", self.kernel.clone()),
+            ("Desktop", self.desktop.clone()),
+            ("Processor", format!("{} · {} threads", plain(&self.cpu), self.cores)),
+        ];
+        let named = |name, of: &[String]| of.iter().enumerate().map(|(i, v)| (if i == 0 { name } else { "" }, v.clone())).collect::<Vec<_>>();
+        all.extend(named("Graphics", &self.gpus));
+        all.extend(named("Screens", &self.screens));
+        all.push(("Packages", if self.packages == 0 { String::new() } else { self.packages.to_string() }));
+        all.retain(|(_, v)| !v.is_empty());
+        all
+    }
+}
+
 /// Rates need two looks, so keep one of these.
 #[derive(Default)]
 pub struct Watcher {
@@ -118,10 +165,20 @@ pub fn heat() -> f64 {
     cpu.filter_map(|p| line(&p.join("temp").to_string_lossy()).parse::<f64>().ok()).fold(0.0, f64::max) / 1000.0
 }
 
-fn disk(path: &str) -> Option<(u64, u64)> {
-    let text = output("df", &["-B1", "--output=size,avail", path]);
-    let mut n = text.lines().nth(1)?.split_whitespace().filter_map(|n| n.parse().ok());
-    Some((n.next()?, n.next()?))
+/// Size and what is free for us, asked of the kernel: every two seconds is too
+/// often to start a program for it.
+fn disk(path: &std::ffi::CStr) -> Option<(u64, u64)> {
+    // SAFETY: plain numbers, for which nothing but zeros is fine.
+    let mut s: libc::statvfs = unsafe { std::mem::zeroed() };
+    // SAFETY: the path ends with a zero, and `s` outlives the call.
+    (unsafe { libc::statvfs(path.as_ptr(), &mut s) } == 0).then(|| (s.f_blocks as u64 * s.f_frsize as u64, s.f_bavail as u64 * s.f_frsize as u64))
+}
+
+/// The first one there is. Some computers call it BAT1.
+pub fn battery() -> Option<PathBuf> {
+    let mut all: Vec<_> = std::fs::read_dir("/sys/class/power_supply").ok()?.flatten().map(|e| e.path()).filter(|p| p.file_name().is_some_and(|n| n.as_encoded_bytes().starts_with(b"BAT"))).collect();
+    all.sort();
+    all.into_iter().next()
 }
 
 impl Watcher {
@@ -149,11 +206,13 @@ impl Watcher {
             (l.down, l.up) = (down.saturating_sub(d) as f64 / s, up.saturating_sub(u) as f64 / s);
         }
         self.net = Some((Instant::now(), down, up));
-        if let Some((size, free)) = disk("/") {
+        if let Some((size, free)) = disk(c"/") {
             (l.disk, l.disk_free) = (1.0 - free as f64 / size.max(1) as f64, free);
         }
-        l.battery = line("/sys/class/power_supply/BAT0/capacity").parse::<f64>().ok().map(|p| p / 100.0);
-        l.charging = line("/sys/class/power_supply/BAT0/status") != "Discharging";
+        if let Some(b) = battery() {
+            l.battery = line(&b.join("capacity").to_string_lossy()).parse::<f64>().ok().map(|p| p / 100.0);
+            l.charging = line(&b.join("status").to_string_lossy()) != "Discharging";
+        }
         l.uptime = line("/proc/uptime").split('.').next().and_then(|s| s.parse().ok()).unwrap_or(0);
         l
     }
@@ -172,11 +231,33 @@ mod tests {
     }
 
     #[test]
+    fn words() {
+        assert_eq!(plain("12th Gen Intel(R) Core(TM) i5-12450H"), "Intel Core i5-12450H");
+        assert_eq!(plain("AMD Ryzen 9 7940HS w/ Radeon 780M Graphics"), "AMD Ryzen 9 7940HS w/ Radeon 780M Graphics");
+        assert_eq!((span(59), span(3700), span(90061)), ("0m".into(), "1h 1m".into(), "1d 1h 1m".into()));
+        assert_eq!((bytes(1 << 30), bytes(1 << 41)), ("1.0 GiB".into(), "2.0 TiB".into()));
+        assert_eq!((rate(2_500.0), rate(3_240_000.0)), ("2 kB/s".into(), "3.2 MB/s".into()));
+    }
+
+    #[test]
+    fn says_only_what_is_known() {
+        let f = Facts { user: "fox".into(), host: "den".into(), model: String::new(), system: "Arch Linux".into(), kernel: "7.1".into(), desktop: String::new(), cpu: "X".into(), cores: 4, gpus: vec!["A".into(), "B".into()], screens: vec![], packages: 0 };
+        assert_eq!(f.lines(), [("System", "Arch Linux".into()), ("Kernel", "7.1".into()), ("Processor", "X · 4 threads".into()), ("Graphics", "A".into()), ("", "B".into())]);
+    }
+
+    #[test]
+    fn little_traffic_shows() {
+        let l = |down| Live { down, ..Live::default() }.traffic();
+        assert!(l(0.0) == 0.0 && l(5e3) > 0.1 && l(1e6) > l(1e5) && l(1e12) == 1.0);
+    }
+
+    #[test]
     fn looks_at_this_computer() {
         let mut w = Watcher::default();
         w.look();
         std::thread::sleep(std::time::Duration::from_millis(120));
         let l = w.look();
+        assert!(l.disk > 0.0 && l.disk < 1.0 && l.disk_free > 0, "{l:?}");
         assert!((0.0..=1.0).contains(&l.cpu) && l.memory > 0.0 && l.memory < 1.0 && l.uptime > 0, "{l:?}");
     }
 }

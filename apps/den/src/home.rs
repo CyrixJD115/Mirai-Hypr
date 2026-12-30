@@ -2,33 +2,13 @@
 
 use fur_ui::holo::Panel;
 use crate::app::{Den, HISTORY, Message, SAMPLE};
+use den_core::machine::{bytes, rate, span};
 use fur_ui::gauge::{Ring, Trace};
 use fur_ui::motion::progress;
 use fur_ui::widgets::{El, arrive, caps, gap, label, rule, scroll, thin};
 use fur_ui::{Skin, fade, hex};
 use iced::widget::{column, container, mouse_area, row, space, stack};
 use iced::{Border, Center, Fill, Padding};
-
-fn bytes(n: u64) -> String {
-    let n = n as f64 / (1u64 << 30) as f64;
-    if n >= 1024.0 { format!("{:.1} TiB", n / 1024.0) } else if n >= 64.0 { format!("{n:.0} GiB") } else { format!("{n:.1} GiB") }
-}
-
-fn rate(n: f64) -> String {
-    if n >= 1e6 { format!("{:.1} MB/s", n / 1e6) } else { format!("{:.0} kB/s", n / 1e3) }
-}
-
-fn span(s: u64) -> String {
-    let (d, h, m) = (s / 86400, s / 3600 % 24, s / 60 % 60);
-    if d > 0 { format!("{d}d {h}h {m}m") } else if h > 0 { format!("{h}h {m}m") } else { format!("{m}m") }
-}
-
-/// Without the maker's marketing.
-fn plain(cpu: &str) -> String {
-    let words = cpu.replace("(R)", "").replace("(TM)", "");
-    let skip = |w: &&str| !["Gen", "CPU", "Processor"].contains(w) && !(w.ends_with("th") && w.starts_with(|c: char| c.is_ascii_digit()));
-    words.split('@').next().unwrap_or_default().split_whitespace().filter(skip).collect::<Vec<_>>().join(" ")
-}
 
 fn gauge<'a>(k: Skin, name: &str, shown: f32, small: String, danger: bool) -> El<'a, Message> {
     let ring = Ring { value: shown, size: 116.0, width: 3.6, segments: 32, skin: k, danger };
@@ -81,16 +61,7 @@ pub fn view(den: &Den) -> El<'_, Message> {
     }
 
     if let Some(f) = facts {
-        let mut rows = vec![
-            ("Machine", f.model.clone()),
-            ("System", f.system.clone()),
-            ("Kernel", f.kernel.clone()),
-            ("Desktop", f.desktop.clone()),
-            ("Processor", format!("{} · {} threads", plain(&f.cpu), f.cores)),
-        ];
-        rows.extend(f.gpus.iter().enumerate().map(|(i, g)| (if i == 0 { "Graphics" } else { "" }, g.clone())));
-        rows.extend(f.screens.iter().enumerate().map(|(i, s)| (if i == 0 { "Screens" } else { "" }, s.clone())));
-        rows.push(("Packages", f.packages.to_string()));
+        let mut rows = f.lines();
         rows.push(("Up", den.live.as_ref().map(|l| span(l.uptime)).unwrap_or_default()));
         rows.push(("Theme", den.worn().map(|p| p.title.clone()).unwrap_or_default()));
         for (key, value) in rows.into_iter().filter(|(_, v)| !v.is_empty()) {
@@ -112,17 +83,4 @@ pub fn view(den: &Den) -> El<'_, Message> {
     }
 
     scroll(den.skin(), container(page).padding(Padding { top: 38.0, bottom: 38.0, left: 46.0, right: 46.0 }).width(Fill))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn words() {
-        assert_eq!(plain("12th Gen Intel(R) Core(TM) i5-12450H"), "Intel Core i5-12450H");
-        assert_eq!(plain("AMD Ryzen 9 7940HS w/ Radeon 780M Graphics"), "AMD Ryzen 9 7940HS w/ Radeon 780M Graphics");
-        assert_eq!((span(59), span(3700), span(90061)), ("0m".into(), "1h 1m".into(), "1d 1h 1m".into()));
-        assert_eq!((bytes(1 << 30), bytes(1 << 41)), ("1.0 GiB".into(), "2.0 TiB".into()));
-    }
 }
