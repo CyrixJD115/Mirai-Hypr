@@ -48,7 +48,7 @@ inspection. Detect the active output and hardware again on every test machine.
   Defer prompts during play. Follow [Arch's full upgrade guidance](https://wiki.archlinux.org/title/System_maintenance#Partial_upgrades_are_unsupported)
   and review Flatpak updates separately. Let the player start installation.
 - [ ] Run Den tests and `tests/shell.sh <output-dir>` before a live trial.
-  After Hyprland updates, [rebuild Vortex](../README.md#vortex-plugin) and run
+  After Hyprland updates, [rebuild Vortex](DEVELOPING.md#vortex-plugin) and run
   `tests/nested.sh <output-dir>` in a separate output directory.
 - [ ] Compare the same scene, settings and power source before and after an update.
   Record median FPS and 99th-percentile frame time with and without Gamescope.

@@ -20,7 +20,7 @@ Avoid a second opacity animation. The shader and the clip both follow `travel`.
 The window plugin adds Iris, Fold, Circuit and Veil. Den's Animations page has a
 short-lived test window for checking the installed effect. The new Pulse and Sweep
 event sets use Servo and Drone ambience respectively when ambience follows the
-selected set. The [README](../README.md) covers the Codex dashboard, bar and
+selected set. [Usage](AI-USAGE.md) covers the Codex dashboard, bar and
 widget, plus commands to test everything in private sessions.
 
 ## Motion language, seen frame by frame
@@ -85,7 +85,7 @@ the two lock-clock settings stay out; the merged dock and file-picker settings s
 
 ## Room, music and the game bar (2026-12-26)
 - The island hangs below the bar and folds to a line over windows (`shell:island.tuck`); the middle of the bar has equal
-  sides, a gap that can be set (`shell:bar.gap`) and a switch for each part.
+  sides, a gap that can be set and a switch for each part. Since then the bar is [a panel](PANELS.md).
 - The music: silence at the ends of MP3 layers is cut, 12 ms overlap, the place is remembered in `$XDG_RUNTIME_DIR`.
   `den ambience` takes `mix`, `seek` and `tell` lines and says where it is.
 - Imported sounds are brought to one loudness; they were 15 to 20 dB too quiet beside the music.
