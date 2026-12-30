@@ -195,7 +195,7 @@ fn discord_css(c: &Colors) -> String {
 }
 
 /// Programs that only follow when the user says so.
-fn dress_others(home: &Path, c: &Colors) {
+fn dress_others(home: &Path, pack: &Pack, c: &Colors) {
     let all = desktop::read(&desktop::file()).unwrap_or_default();
     let on = |k: &str| all.get(k) == Some(&Value::Bool(true));
     let keep = |file: PathBuf, text: String| {
@@ -232,6 +232,10 @@ fn dress_others(home: &Path, c: &Colors) {
         scheme(name);
     } else if ours {
         scheme(std::fs::read_to_string(memory).ok().as_deref().map(str::trim).filter(|s| !s.is_empty()).unwrap_or("BreezeDark"));
+    }
+    let holo = all.get("hologram") != Some(&Value::Bool(false));
+    if let Err(e) = crate::fetch::dress(pack, on("dressFetch"), holo) {
+        eprintln!("den: fastfetch: {e}");
     }
     if on("dressDiscord") {
         for d in ["vesktop", "Vencord"].map(|d| crate::config_dir().join(d)).into_iter().filter(|d| d.is_dir()) {
@@ -303,7 +307,7 @@ pub fn dress_programs(pack: &Pack) {
     quiet("pkill", &["-USR1", "-x", "kitty"]); // both mean "read your settings again"
     quiet("pkill", &["-USR2", "-x", "btop"]);
     quiet("pkill", &["-USR2", "-x", "ghostty"]);
-    dress_others(&home, &colors);
+    dress_others(&home, pack, &colors);
 }
 
 fn mix(a: &str, b: &str, t: f64) -> String {

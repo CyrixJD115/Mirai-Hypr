@@ -116,6 +116,7 @@ Everything also works in a terminal:
 ```sh
 den search blur          # find a setting
 den theme synth          # change the theme
+den fetch                # fastfetch, with the theme's logo in letters
 den panel list           # panels and their parts
 den undo                 # take the last change back
 ```

@@ -8,6 +8,7 @@ pub mod board;
 pub mod desktop;
 pub mod events;
 pub mod extras;
+pub mod fetch;
 pub mod gaming;
 pub mod greet;
 pub mod hypr;

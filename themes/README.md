@@ -22,8 +22,8 @@ background independently of frames, icons, movement and accessibility settings.
    to choose the first picture in the picker. **Use cover colours** samples
    a palette from that picture. You can still adjust individual colours.
 4. Choose a logo and a wallpaper effect. A transparent square PNG with a
-   simple silhouette works well, even at panel size. Without a logo, the
-   desktop uses the Mirai emblem.
+   simple silhouette works well, even at panel size and in letters, for
+   `den fetch`. Without a logo, the desktop uses the Mirai emblem.
 5. **Save and apply** installs the theme for your account. To share it,
    click **Export**, choose a parent folder and send the whole new folder.
    The recipient opens **Import JSON** and selects `theme.mirai.json`.

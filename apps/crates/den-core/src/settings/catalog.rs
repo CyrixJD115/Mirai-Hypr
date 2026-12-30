@@ -402,6 +402,7 @@ fn shell(l: &mut List) {
     l.num("desktop:termHarmony", "Terminal colours lean to the accent", "", (0.0, 1.0, 0.05), "").deep().words("harmony harmonize");
     l.num("desktop:termHarmonyMost", "By no more than", "", (0.0, 180.0, 5.0), "°").deep().words("harmonize threshold");
     l.num("desktop:termBoost", "Clearer letters in terminals", "", (0.0, 1.0, 0.05), "").deep().words("foreground boost contrast");
+    l.switch("desktop:dressFetch", "Fastfetch", "The theme's logo in letters, and its colours. Off brings back your own.").words("neofetch terminal ascii logo system info");
     l.switch("desktop:dressDiscord", "Discord", "Writes the theme Den; choose it once in Vesktop or Vencord").words("vesktop vencord");
     l.at("themes", "Letters");
     for (key, title) in [("main", "Everything"), ("title", "Titles"), ("numbers", "Numbers"), ("reading", "Long texts"), ("monospace", "Code"), ("expressive", "Decoration"), ("iconNerd", "Icons")] {

@@ -43,6 +43,7 @@ den: control the Mirai desktop
   den theme list|next|NAME [PACK_WALLPAPER]
   den theme template|prompt
   den theme check FILE | import FILE | export NAME NEW_DIRECTORY
+  den fetch [THEME] [OPTIONS…]    fastfetch in the theme's look, its logo in letters
   den wall FILE|LINK [SCREEN] | next | own (the theme's)
   den wall find mine|wallhaven|e926|motion WORDS
   den look save NAME | list | NAME    the whole desktop at once
@@ -116,6 +117,11 @@ fn main() -> ExitCode {
             Ok(()) => ExitCode::SUCCESS,
             Err(e) => { eprintln!("den: {e}"); ExitCode::FAILURE }
         };
+    }
+    let mut fetch = std::env::args_os().skip(1);
+    if fetch.next().is_some_and(|a| a == "fetch") {
+        eprintln!("den: {}", den_core::fetch::run(&fetch.collect::<Vec<_>>()));
+        return ExitCode::FAILURE;
     }
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     let json = args.iter().position(|a| a == "--json").map(|i| args.remove(i)).is_some();

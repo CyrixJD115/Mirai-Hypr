@@ -135,7 +135,7 @@ fn shell_default(id: &str) -> Value {
     match id {
         "desktop:clock24" | "desktop:motion" | "desktop:ambient" | "desktop:parallax" => json!(true),
         "desktop:ambientBehindWindows" | "desktop:launcherGrid" => json!(false),
-        "desktop:colorsFromWallpaper" | "desktop:dressGtk" | "desktop:dressKde" | "desktop:dressDiscord" => json!(false),
+        "desktop:colorsFromWallpaper" | "desktop:dressGtk" | "desktop:dressKde" | "desktop:dressDiscord" | "desktop:dressFetch" => json!(false),
         "desktop:rotate" | "desktop:idleLock" | "desktop:idleScreen" | "desktop:idleSleep" => json!(0),
         "desktop:lockSleep" | "desktop:lockColors" | "desktop:dailyBackup" | "desktop:gameMode" | "desktop:lights" => json!(false),
         "desktop:gameApps" | "desktop:gameIgnore" | "desktop:gameMonitor" => json!(""),

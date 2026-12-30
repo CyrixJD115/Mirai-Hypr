@@ -76,6 +76,24 @@ Fyzen's [Icone](https://github.com/CyrixJD115/Fyzen-Explorer/blob/main/qml/views
 shared Qt shader to themed icons. Original-colour mode, explicit file icon
 assignments and the icon chooser retain the source image.
 
+## Fastfetch
+
+`den fetch` shows the machine in the theme's look, `den fetch ember` in another
+one's. More words go to fastfetch itself, and `-c FILE` uses a look of your own.
+With **Den → Themes → Fastfetch** (`den set desktop:dressFetch true`) plain
+`fastfetch` follows every theme too. Your own `config.jsonc` is kept beside it and
+comes back when you switch that off.
+
+[fetch.rs](../apps/crates/den-core/src/fetch.rs) draws the pack's `logo.png` with
+letters each time, so personal themes need nothing extra. For each spot it takes the
+letter whose ink lies most like the picture does there, tries where the grid fits
+best, and leaves out what has the colour of the background and lines too thin for a
+letter. Bold shapes with clear gaps come out best. `assets/glyphs.py` beside it
+measures the letters again, should they ever need another font.
+
+It fits the logo to the width of the terminal, and puts it on top in a narrow one.
+Hologram off gives flat lines. A file or `NO_COLOR` gets plain text.
+
 ## Rebuild Qt effects
 
 The shell loads Qt shader bundles directly. Fyzen packages a matching copy
@@ -118,6 +136,7 @@ tests/theme-style.sh build/style-check
 - `theme-style.sh` checks the shader copies, switches through the built-ins
   and a personal theme, and compares the same rendered logo with Hologram
   on and off. Inspect `imported.png`, `soft-picker.png` and `fine.png`.
+- `tests/fetch.sh build/fetch-check` photographs `den fetch` for every theme.
 - Run `python3 -I tests/reveal.py build/reveal-check` to verify the pixel
   bounds of all four transitions. This check uses NumPy and Pillow.
 - For panels run `tests/panels.sh build/panels-check` and `tests/panels-edit.sh build/edit-check`;
