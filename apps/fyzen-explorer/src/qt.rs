@@ -18,10 +18,17 @@ mod ffi {
     }
 }
 
-pub use ffi::{is_cancelled as cancelled, launch};
+pub use ffi::launch;
+
+// Inside the administrator helper the window is on the other end of a socket.
+pub fn cancelled() -> bool {
+    crate::admin::cancelled().unwrap_or_else(ffi::is_cancelled)
+}
 
 pub fn partial(result: Value) {
-    ffi::send_partial(&result.to_string())
+    if !crate::admin::partial(&result) {
+        ffi::send_partial(&result.to_string())
+    }
 }
 pub fn mime(path: &str) -> (String, String, String, String) {
     let mut iter = ffi::mime_info(path).into_iter();
@@ -29,6 +36,10 @@ pub fn mime(path: &str) -> (String, String, String, String) {
     (next(), next(), next(), next())
 }
 pub fn image_size(path: &str) -> (i32, i32) {
+    // Image plugins have no business running as root.
+    if crate::admin::elevated() {
+        return (0, 0);
+    }
     match ffi::dimensions(path).as_slice() {
         [w, h] => (*w, *h),
         _ => (0, 0),

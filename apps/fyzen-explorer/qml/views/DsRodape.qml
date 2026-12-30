@@ -111,8 +111,9 @@ Item {
     Rectangle {
         anchors.bottom: parent.bottom; anchors.bottomMargin: 2
         x: 14; width: parent.width - 120; height: 8
-        color: Tema.alfa(Tema.destaque, 0.85)
-        Text { textFormat: Text.PlainText; x: 6; anchors.verticalCenter: parent.verticalCenter; text: "FYZEN EXPLORER // " + (r.aba ? r.aba.codigo : "") + " // FILESYSTEM"; font.family: Tema.fMono; font.pixelSize: 6; color: Tema.escuro }
+        color: Tema.alfa(arquivos.admin ? Tema.alerta : Tema.destaque, 0.85)
+        Behavior on color { ColorAnimation { duration: Tema.padrao } }
+        Text { textFormat: Text.PlainText; x: 6; anchors.verticalCenter: parent.verticalCenter; text: "FYZEN EXPLORER // " + (r.aba ? r.aba.codigo : "") + (arquivos.admin ? " // ROOT" : " // FILESYSTEM"); font.family: Tema.fMono; font.pixelSize: 6; color: Tema.escuro }
     }
     CodigoBarras { anchors.right: parent.right; anchors.rightMargin: 14; anchors.bottom: parent.bottom; anchors.bottomMargin: 1; width: 90; height: 10; texto: "FYZEN EXPLORER" + (r.aba ? r.aba.codigo : "") }
 }

@@ -68,10 +68,15 @@ fn diagnostic(mut errors: File, status: std::process::ExitStatus) -> io::Result<
     errors.rewind()?;
     let mut message = Vec::new();
     errors.take(1024).read_to_end(&mut message)?;
-    Ok(err(format!(
-        "{status}: {}",
-        String::from_utf8_lossy(&message).trim()
-    )))
+    let message = String::from_utf8_lossy(&message);
+    let kind = match message.contains("Permission denied") {
+        true => io::ErrorKind::PermissionDenied,
+        false => io::ErrorKind::Other,
+    };
+    Ok(io::Error::new(
+        kind,
+        format!("{status}: {}", message.trim()),
+    ))
 }
 /// A bounded, read-only listing for the preview worker. bsdtar escapes control
 /// characters in names. Never feed these display strings back to an extractor.
@@ -168,9 +173,15 @@ pub(super) fn contents(path: &Path) -> io::Result<Value> {
     }
     Ok(json!({"entries":entries,"packed":packed,"unpacked":size_text(total),"truncated":truncated}))
 }
+fn parent_of(path: &Path) -> io::Result<&Path> {
+    path.parent().ok_or_else(|| err("Missing output directory"))
+}
 fn execute(w: &Worker, cmd: &mut Command) -> io::Result<()> {
     let errors = tempfile::tempfile()?;
-    let mut child = cmd.stderr(errors.try_clone()?).spawn()?;
+    let mut child = cmd
+        .env("LC_ALL", "C.UTF-8")
+        .stderr(errors.try_clone()?)
+        .spawn()?;
     loop {
         if let Err(e) = w.check() {
             let _ = child.kill();
@@ -256,10 +267,7 @@ pub(super) fn run(w: &mut Worker, j: &Job) -> io::Result<()> {
         }
         target = free(&target);
         w.current(&target);
-        let dir = target
-            .parent()
-            .ok_or_else(|| err("Missing output directory"))?
-            .canonicalize()?;
+        let dir = parent_of(&target)?.canonicalize()?;
         let mut base = parent;
         for src in &j.paths {
             if src.is_dir() && dir.starts_with(src.canonicalize()?) {
@@ -279,6 +287,7 @@ pub(super) fn run(w: &mut Worker, j: &Job) -> io::Result<()> {
         w.publish(true);
         execute(w, &mut cmd)?;
         w.check()?;
+        owner::hand_over(w, &output, parent_of(&target)?)?;
         rename_new(&output, &target)?;
         w.record(&target, None)?;
     } else {
@@ -312,7 +321,7 @@ pub(super) fn run(w: &mut Worker, j: &Job) -> io::Result<()> {
                 return Err(err("Choose an existing destination folder"));
             }
         } else {
-            fs::create_dir_all(dir)?;
+            make_dirs(dir)?;
         }
         let stage = tempfile::tempdir_in(dir)?;
         if let Some(program) = single(ext) {
@@ -335,6 +344,7 @@ pub(super) fn run(w: &mut Worker, j: &Job) -> io::Result<()> {
         w.publish(true);
         execute(w, &mut cmd)?;
         validate_tree(w, stage.path(), existing)?;
+        owner::hand_over(w, stage.path(), dir)?;
         w.check()?;
         if existing {
             for entry in fs::read_dir(stage.path())? {

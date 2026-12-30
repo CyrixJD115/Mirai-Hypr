@@ -158,6 +158,7 @@ Modal {
                 }
                 Row {
                     spacing: 10
+                    // The octal mode, what applies it, and whose the file is.
                     Text { textFormat: Text.PlainText; anchors.verticalCenter: parent.verticalCenter; text: mpr.octal; font.family: Tema.fMono; font.pixelSize: 13; color: Tema.secundaria }
                     Botao {
                         text: Ds.t("prop.aplicar"); tamanho: 11
@@ -167,6 +168,10 @@ Modal {
                             const e = arquivos.alterarPermissoes(mpr.caminho, mpr.octal)
                             if (e) Ds.janela.avisar("erro", e); else arquivos.propriedades(mpr.caminho)
                         }
+                    }
+                    Botao {
+                        text: Ds.t("admin.posse"); tamanho: 11; tipo: "sutil"; habilitado: !!mpr.p
+                        onClicado: Ds.janela.tomarPosse([mpr.caminho])
                     }
                 }
             }

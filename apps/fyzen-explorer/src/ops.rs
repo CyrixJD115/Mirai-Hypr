@@ -23,12 +23,14 @@ use std::{
 mod archive;
 mod batch;
 mod metadata;
+mod owner;
 #[cfg(test)]
 mod tests;
 mod trash;
 mod worker;
 pub use archive::compactadores;
 pub use metadata::groups;
+pub use owner::describe;
 use trash::Trash;
 pub use trash::{trash_count, trash_dirs, trash_items};
 
@@ -66,6 +68,23 @@ fn err(s: impl ToString) -> io::Error {
 fn rename_new(src: &Path, dst: &Path) -> io::Result<()> {
     renameat_with(CWD, src, CWD, dst, RenameFlags::NOREPLACE)?;
     Ok(())
+}
+/// create_dir_all, for folders that belong to whoever owns the ones around them.
+fn make_dirs(path: &Path) -> io::Result<()> {
+    if !crate::admin::elevated() || path.is_dir() {
+        return fs::create_dir_all(path);
+    }
+    if let Some(parent) = path.parent() {
+        make_dirs(parent)?
+    }
+    fs::create_dir(path)?;
+    crate::admin::adopt(path);
+    Ok(())
+}
+fn now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |t| t.as_millis() as u64)
 }
 fn random_id() -> io::Result<String> {
     let mut bytes = [0; 16];
@@ -136,12 +155,16 @@ enum Change {
     },
     Trashed(PathBuf, Stamp),
     Mode(PathBuf, Stamp, u32),
+    /// Owner, group and permissions as they were.
+    Owner(PathBuf, Stamp, u32, u32, u32),
     Attr(PathBuf, Stamp, &'static str, Option<Vec<u8>>),
 }
 struct Undo {
     kind: &'static str,
     label: String,
     changes: Vec<Change>,
+    /// Set when it is remembered. Tells which of two queues was used last.
+    when: u64,
 }
 impl Undo {
     fn describe(&self, prefix: &str) -> String {
@@ -198,7 +221,59 @@ impl Drop for Ops {
         }
     }
 }
+const JOBS: &[&str] = &[
+    "copiar",
+    "mover",
+    "duplicar",
+    "link",
+    "lixeira",
+    "restaurar",
+    "compactar",
+    "extrair",
+    "renomearLote",
+    "desfazer",
+    "alterarPermissoesLote",
+    "assumirPosse",
+];
+/// Whether Ops::call answers a method.
+pub fn known(method: &str) -> bool {
+    const OTHERS: &[&str] = &[
+        "novaPasta",
+        "novoArquivo",
+        "novoLink",
+        "novoDeModelo",
+        "renomear",
+        "prepararApagar",
+        "prepararEsvaziar",
+        "apagarPermanentemente",
+        "esvaziarLixeira",
+        "confirmar",
+        "cancelar",
+        "resolverConflito",
+        "limparConcluidas",
+        "previaRenomearLote",
+        "archiveContents",
+        "definirTags",
+        "adicionarTag",
+        "removerTag",
+        "definirComentario",
+        "definirAvaliacao",
+        "alterarGrupo",
+        "alterarPermissoes",
+    ];
+    JOBS.contains(&method) || OTHERS.contains(&method)
+}
 impl Ops {
+    pub fn number_from(&mut self, first: u64) {
+        self.next = first
+    }
+    /// Let the window offer to repeat something with administrator rights.
+    /// The helper that has them has nothing left to offer.
+    fn denied(&mut self, method: &str, args: &Value) {
+        if !crate::admin::elevated() {
+            self.events.push(json!(["negado", method, args]))
+        }
+    }
     fn start_next(&mut self) {
         if self.active.is_some() {
             return;
@@ -222,7 +297,8 @@ impl Ops {
         });
         self.dirty = true;
     }
-    fn remember(&mut self, entry: Undo) {
+    fn remember(&mut self, mut entry: Undo) {
+        entry.when = now();
         self.undo.push_back(entry);
         if self.undo.len() > 30 {
             self.undo.pop_front();
@@ -233,7 +309,7 @@ impl Ops {
         let Some(u) = self.undo.back() else {
             return json!({"pode":false,"rotulo":"","texto":"","efeito":""});
         };
-        json!({"pode":true,"rotulo":u.label,"texto":tr("op.desfazer").replace("{rotulo}",&u.label),
+        json!({"pode":true,"quando":u.when,"rotulo":u.label,"texto":tr("op.desfazer").replace("{rotulo}",&u.label),
             "efeito":u.describe("efeito.")})
     }
     pub fn poll(&mut self) -> Vec<Value> {
@@ -255,9 +331,13 @@ impl Ops {
                 self.dirty = true;
                 match message {
                     Message::Update(v) => a.status = v,
-                    Message::Done(status, undo, event) => {
+                    Message::Done(mut status, undo, event) => {
+                        let denied = status["negado"].take();
                         self.history.push_back(status);
                         self.events.push(event);
+                        if let Some(method) = denied["metodo"].as_str() {
+                            self.denied(method, &denied["args"])
+                        }
                         self.events.push(json!(["refresh"]));
                         if let Some(entry) = undo {
                             self.remember(entry)
@@ -298,12 +378,15 @@ impl Ops {
     pub fn call(&mut self, method: &str, args: &Value) -> Option<Result<Value, String>> {
         let result = match method {
             "novaPasta" | "novoArquivo" | "novoLink" | "novoDeModelo" => self.create(method, args),
-            "renomear" => Ok(json!(
-                self.rename(args)
-                    .err()
-                    .map(|e| e.to_string())
-                    .unwrap_or_default()
-            )),
+            "renomear" => Ok(json!(match self.rename(args) {
+                Ok(()) => String::new(),
+                Err(e) => {
+                    if e.kind() == io::ErrorKind::PermissionDenied {
+                        self.denied(method, args)
+                    }
+                    e.to_string()
+                }
+            })),
             "prepararApagar" | "prepararEsvaziar" => self.prepare(method, &args[0]),
             "apagarPermanentemente" | "esvaziarLixeira" | "confirmar" => {
                 let token = strval(&args[0]);
@@ -335,24 +418,23 @@ impl Ops {
             "definirTags" | "adicionarTag" | "removerTag" | "definirComentario"
             | "definirAvaliacao" => Ok(self.change_tags(method, args)),
             "alterarGrupo" => {
-                let result = metadata::group(args);
+                let (result, denied) = metadata::group(args);
                 self.events.push(json!(["refresh"]));
+                if denied {
+                    self.denied(method, args)
+                }
                 Ok(result)
             }
             "alterarPermissoes" => Ok(self.mode(args)),
-            "copiar"
-            | "mover"
-            | "duplicar"
-            | "link"
-            | "lixeira"
-            | "restaurar"
-            | "compactar"
-            | "extrair"
-            | "renomearLote"
-            | "desfazer"
-            | "alterarPermissoesLote" => Ok(json!(self.enqueue(method, args, None))),
+            _ if JOBS.contains(&method) => Ok(json!(self.enqueue(method, args, None))),
             _ => return None,
         };
+        if method.starts_with("nov")
+            && let Err(e) = &result
+            && e.kind() == io::ErrorKind::PermissionDenied
+        {
+            self.denied(method, args)
+        }
 
         Some(result.map_err(|e| e.to_string()))
     }
@@ -416,6 +498,7 @@ impl Ops {
                 }
                 kind = "permissoes";
             }
+            "assumirPosse" => kind = "posse",
             "compactar" => {
                 if archive::format(strval(&args[2])).is_none()
                     || compactadores()["zip"] != true
@@ -450,7 +533,7 @@ impl Ops {
                 .replace("{destino}", name(dst))
         };
         self.next += 1;
-        let status = json!({"id":self.next,"tipo":kind,"rotulo":label,"estado":"fila","progresso":0.0,
+        let status = json!({"id":self.next,"tipo":kind,"rotulo":label,"quando":now(),"estado":"fila","progresso":0.0,
             "feitos":0,"total":list.len(),"bytesTexto":"","velocidade":"","atual":"","erro":"",
             "conflito":{},"desfazivel":false,"criados":[]});
         self.pending.push_back(Job {
@@ -528,6 +611,7 @@ impl Ops {
         })?;
         self.remember(Undo {
             kind: "movidos",
+            when: 0,
             label: tr("op.renomear").replace("{nome}", name(p)),
             changes: vec![Change::Moved {
                 from: p.into(),
@@ -590,8 +674,10 @@ impl Ops {
                 File::create_new(&dst)?;
             }
         }
+        crate::admin::adopt(&dst);
         self.remember(Undo {
             kind: "criados",
+            when: 0,
             label: tr("op.criar").replace("{nome}", name(&dst)),
             changes: vec![Change::Created(
                 dst.clone(),

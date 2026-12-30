@@ -54,6 +54,7 @@ Modal {
                 text: Ds.t("prop.aplicar"); tamanho: 11; tipo: "primario"; habilitado: mudanca.texto.trim() !== ""
                 onClicado: { const id = arquivos.alterarPermissoesLote(mv.lista, mudanca.texto.trim(), recursivo.marcado); if (id < 0) Ds.janela.avisar("erro", Ds.t("pv.permInvalida")) }
             }
+            Botao { text: Ds.t("admin.posse"); tamanho: 11; tipo: "sutil"; onClicado: Ds.janela.tomarPosse(Array.from(mv.lista)) }
             Item { width: 1; height: 6 }
             Rotulo { text: Ds.t("pv.grupoTitulo"); tamanho: 13; color: Tema.destaque }
             Flow {

@@ -14,6 +14,8 @@ Item {
     signal pedirPasta(string inicial)
     signal pastaEscolhida(string proposito, string caminho)
     signal confirmacaoNecessaria(string acao, var mapa)
+    // Something needs rights this user does not have: metodo, args, aba.
+    signal acessoNegado(var pedido)
     signal abasMudou()
     signal operacoesMudou()
 
@@ -444,6 +446,7 @@ Item {
             case "operacaoTerminou": operacaoTerminou(event[1], event[2], event[3], event[4]); break
             case "notificar": notificar(event[1], event[2]); break
             case "itemCriado": itemCriado(event[1]); break
+            case "negado": acessoNegado({ metodo: event[1], args: event[2] }); break
             case "tags":
                 const merged = (prefs.tags || []).concat(event[1])
                 prefs.tags = merged.filter((t,i) => merged.indexOf(t) === i).slice(-200)
@@ -465,6 +468,76 @@ Item {
         const result = Native.call(method, args)
         drain()
         return result
+    }
+
+    // Administrator access. polkit asks for the password and starts a helper
+    // without a window. While admin is on, all reading and every operation go
+    // through it. Otherwise only what asAdmin is told to do.
+    property bool admin: false
+    property bool adminUnlocked: false
+    property bool adminAsking: false
+    property real adminUsed: 0
+    readonly property int adminIdle: 5 * 60 * 1000
+    function unlockAdmin(then) {
+        adminUsed = Date.now()
+        if (adminUnlocked) { then(); return }
+        if (adminAsking) return
+        adminAsking = true
+        start("admin.start", [], result => {
+            adminAsking = false
+            if (!result) return
+            adminUnlocked = true
+            adminUsed = Date.now()
+            then()
+        })
+    }
+    function setAdmin(on, then) {
+        if (on === admin) { if (then) then(); return }
+        if (on) {
+            unlockAdmin(() => {
+                admin = !!Native.call("admin.mode", [true])
+                if (then) then()
+                rereadPanes()
+            })
+        } else if (ocupado) notificar("aviso", "Finish or cancel the running operations before you leave admin mode.")
+        else lockAdmin()
+    }
+    function lockAdmin() {
+        const was = admin
+        Native.call("admin.stop", [])
+        admin = adminUnlocked = false
+        drain()
+        if (was) rereadPanes()
+    }
+    function rereadPanes() { for (const pane of panes()) if (!pane.modoBusca) pane.recarregar() }
+    function asAdmin(method, args) {
+        adminUsed = Date.now()
+        const result = Native.call("admin.run", [method, args])
+        drain()
+        return result
+    }
+    // Do over what was refused. The answer of a quick change is its error.
+    function retryAsAdmin(method, args) {
+        if (method === "apagar") {
+            const ticket = asAdmin("prepararApagar", args)
+            if (ticket && ticket.ficha) asAdmin("apagarPermanentemente", [ticket.ficha])
+            return
+        }
+        const result = asAdmin(method, args)
+        if (typeof result === "string" && result && !method.startsWith("nov")) notificar("erro", result)
+    }
+    function takeOwnership(paths, recursive, open) {
+        unlockAdmin(() => asAdmin("assumirPosse", [paths, recursive, open]))
+    }
+    Timer {
+        interval: 1000; repeat: true; running: app.adminUnlocked
+        onTriggered: {
+            if (!Native.call("admin.state", [])) {
+                app.lockAdmin()
+                app.notificar("aviso", app.tr("admin.perdido"))
+            } else if (app.ocupado) app.adminUsed = Date.now()
+            else if (!app.admin && Date.now() - app.adminUsed > app.adminIdle) app.lockAdmin()
+        }
     }
     function copiar(paths, dest) { return action("copiar", [paths, dest]) }
     function mover(paths, dest) { return action("mover", [paths, dest]) }

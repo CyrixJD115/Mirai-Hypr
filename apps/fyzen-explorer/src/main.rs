@@ -1,5 +1,6 @@
 //! Fyzen Explorer for Linux. Rust owns file operations, scans and desktop integration.
 //! Qt hosts the embedded CyberKDE views and dispatches their commands here.
+mod admin;
 mod browser;
 mod desktop;
 mod items;
@@ -23,6 +24,9 @@ thread_local! {
     static QUEUE: RefCell<ops::Ops> = RefCell::default();
 }
 fn call(method: &str, args: &Value) -> Result<Value, String> {
+    admin::route(method, args).unwrap_or_else(|| local(method, args))
+}
+fn local(method: &str, args: &Value) -> Result<Value, String> {
     if let Some(reply) = browser::call(method, args) {
         return reply;
     }
@@ -31,6 +35,11 @@ fn call(method: &str, args: &Value) -> Result<Value, String> {
     }
     match method {
         "poll" => Ok(QUEUE.with_borrow_mut(|ops| Value::Array(ops.poll()))),
+        "posse" => {
+            let paths = args[0].as_array().into_iter().flatten();
+            let paths: Vec<_> = paths.filter_map(Value::as_str).map(PathBuf::from).collect();
+            Ok(ops::describe(&paths))
+        }
         "groups" => Ok(json!(ops::groups())),
         "compactadores" => Ok(ops::compactadores()),
         "catalog" => Ok(settings::catalog().clone()),
@@ -86,7 +95,7 @@ fn virtual_folder(input: &str) -> Option<&'static str> {
     }
 }
 
-fn local(input: &str) -> Option<PathBuf> {
+fn local_path(input: &str) -> Option<PathBuf> {
     if input.contains("://") && !input.starts_with("file:") && !input.starts_with('/') {
         return None;
     }
@@ -115,7 +124,9 @@ fn group_paths(paths: &Value, select_items: bool) -> Value {
             groups.insert(special.to_owned(), json!([]));
             continue;
         }
-        let Some(path) = local(raw) else { continue };
+        let Some(path) = local_path(raw) else {
+            continue;
+        };
         let Ok(metadata) = path.symlink_metadata() else {
             continue;
         };
@@ -215,7 +226,7 @@ fn options(mut args: impl Iterator<Item = String>) -> Result<Option<Value>, Stri
             opt if opt.starts_with('-') => return Err(format!("Unknown option {arg}")),
             _ if virtual_folder(&arg).is_some() => paths.push(arg),
             _ => paths.push(
-                local(&arg)
+                local_path(&arg)
                     .ok_or_else(|| format!("Invalid local path {arg}"))?
                     .to_string_lossy()
                     .into_owned(),
@@ -243,6 +254,9 @@ fn main() -> ExitCode {
         .skip(1)
         .map(|s| s.into_string())
         .collect::<Result<Vec<_>, _>>();
+    if matches!(args.as_deref(), Ok([only]) if only == admin::FLAG) {
+        return admin::helper();
+    }
     let result = args
         .map_err(|_| "Non-UTF-8 arguments cannot be represented in QML".to_string())
         .and_then(|a| options(a.into_iter()));

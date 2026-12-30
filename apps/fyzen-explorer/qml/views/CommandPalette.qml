@@ -64,6 +64,9 @@ Modal {
                 add("Extract to…", "", () => w.archiveDialog.extractTo(paths))
             }
         }
+        add(a.admin ? "Leave admin mode" : "Turn on admin mode", "admin", w.alternarAdmin)
+        const owned = tab.selecionados.length ? Array.from(tab.selecionados) : a.folder(tab) ? [tab.caminho] : []
+        if (owned.length) add("Take ownership…", "", () => w.tomarPosse(owned), "Files and folders of root or of an old account")
         add("Show properties", "propriedades", w.propriedades)
         add("Switch to stacks", "visaoPilhas", () => tab.visao = "pilhas")
         add("Switch to list", "visaoLista", () => tab.visao = "lista")

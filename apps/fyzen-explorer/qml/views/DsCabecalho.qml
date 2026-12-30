@@ -70,6 +70,7 @@ Item {
             property string label
             property string key
             property bool selected: false
+            property color tone: Tema.destaque
             signal clicked()
             width: title.width + 20; height: 23
             Accessible.role: Accessible.Button
@@ -79,13 +80,13 @@ Item {
             Behavior on scale { NumberAnimation { duration: Tema.micro } }
             Rectangle {
                 anchors.fill: parent; radius: 4
-                color: button.selected ? Tema.selecao : over.hovered ? Tema.hover : "transparent"
+                color: button.selected ? Tema.alfa(button.tone, 0.2) : over.hovered ? Tema.hover : "transparent"
                 Behavior on color { ColorAnimation { duration: Tema.rapido } }
             }
             Row {
                 id: title; anchors.centerIn: parent; spacing: 7
-                Rotulo { text: button.label; tamanho: 12; color: over.hovered || button.selected ? Tema.destaque : Tema.texto2 }
-                Codigo { visible: c.width > 1170; text: button.key; tamanho: 9; anchors.verticalCenter: parent.verticalCenter; color: Tema.destaque }
+                Rotulo { text: button.label; tamanho: 12; color: over.hovered || button.selected ? button.tone : Tema.texto2 }
+                Codigo { visible: c.width > 1170; text: button.key; tamanho: 9; anchors.verticalCenter: parent.verticalCenter; color: button.tone }
             }
             HoverHandler { id: over; cursorShape: Qt.PointingHandCursor }
             TapHandler { id: tap; onTapped: button.clicked() }
@@ -93,6 +94,15 @@ Item {
         HeaderAction { label: "Commands"; key: arquivos.atalhos.commands; onClicked: Ds.janela.openCommands() }
         HeaderAction { label: "Terminal"; key: arquivos.atalhos.terminal; selected: !!Ds.janela && Ds.janela.terminalOpen; onClicked: Ds.janela.toggleTerminal() }
         HeaderAction { label: "Settings"; key: arquivos.atalhos.settings; onClicked: Ds.janela.openSettings() }
+        HeaderAction {
+            objectName: "adminMode"
+            // Unlocked means that the next request for root needs no password.
+            label: arquivos.adminAsking ? "Waiting for password" : arquivos.admin ? "Admin on" : arquivos.adminUnlocked ? "Admin ready" : "Admin"
+            key: arquivos.atalhos.admin
+            tone: Tema.alerta
+            selected: arquivos.admin || arquivos.adminUnlocked || arquivos.adminAsking
+            onClicked: Ds.janela.alternarAdmin()
+        }
     }
     Row {
         anchors.right: fechar.left; anchors.rightMargin: 5; anchors.verticalCenter: parent.verticalCenter

@@ -158,6 +158,7 @@ Controls Basic, Dialogs and Multimedia. Python is only used by tests.
 | Select several items | Drag around them, Ctrl+drag to add |
 | Show hidden files, group types | Ctrl+H, Ctrl+G |
 | Trash, permanently delete, undo a supported operation | Delete, Shift+Delete, Ctrl+Z |
+| Turn admin mode on or off | Ctrl+Alt+A |
 
 The queue shows progress, conflicts and cancellation controls. Closing a
 window with active operations keeps it open so a transfer can be finished or
@@ -232,6 +233,34 @@ show or hide it, and **Ctrl+Up** or **Ctrl+Down** to move it. Choose **Save**
 to keep changes. **Settings → Edit menus** also lets you reset a menu.
 Availability, permissions and confirmation prompts still apply to renamed
 actions. Individual service commands come from the desktop.
+
+### Files of root and of other owners
+
+A backup, a container or a command run with `sudo` can leave files that you may
+not change, even inside a folder of your own. When something is refused, Fyzen
+says so and offers three ways on.
+
+- **Do it as administrator** repeats only the refused part as root.
+- **Take ownership…** makes the files yours, with everything inside and the
+  right to read and change them if you leave those boxes ticked. It first counts
+  whose files they are. **Ctrl+Z** gives them back while the helper runs. It is also under
+  **Administrator** in the context menu and in the properties.
+- **Admin mode** shows and changes everything as root until you leave it. Press
+  **Ctrl+Alt+A** or **Admin** in the header. The pane turns to the warning
+  colour for as long as it is on.
+
+The window itself never runs as root. `pkexec` asks for your password through
+the desktop's polkit agent, and starts Fyzen a second time as a helper without a
+window that only knows file operations. It ends with the window or with admin
+mode. After a single task it stays ready for five minutes, shown as **Admin
+ready**, so that the next one needs no password.
+
+What root creates or copies belongs to the owner of the folder it is put in, and
+what it deletes goes to your trash. Fyzen does not change the owner of system
+folders such as `/etc` and `/usr`, or of another account's home. Files are still
+opened by your own programs with your own rights, and there are no thumbnails of
+pictures you may not read. A folder that is closed to you is not watched for
+changes, so press **F5** there.
 
 ## Archives
 
@@ -351,7 +380,8 @@ directory for thumbnails.
 Rust handles directory reads, search, file operations, metadata and desktop
 commands. The Qt adapter hosts the GUI, the item model, image providers,
 filesystem watches, clipboard, D-Bus and the worker pool. This is a
-user-space application and runs with the permissions of its caller.
+user-space application and runs with the permissions of its caller. Only the
+helper of admin mode, in `src/admin.rs`, runs as root.
 
 - XDG places, bookmarks, recent documents, templates, application associations
   and supported KDE service menus use local desktop files. Opening files uses
@@ -391,6 +421,7 @@ tests/selection.sh "$bin"
 tests/live.sh "$bin"
 tests/racks.sh "$bin"
 tests/archive.sh "$bin"
+tests/admin.sh "$bin"
 tests/native.sh "$bin"
 python3 tests/scroll.py "$bin"
 tests/terminal.sh
@@ -407,6 +438,9 @@ The selection test drags, renames and closes with real mouse events in all
 four views, and records which terminal the menu starts.
 It also presses Enter in the built-in terminal and refreshes the folder with
 animations on, and fails if anything on screen flashes or starts over.
+The admin test needs user namespaces, an entry in `/etc/subuid` and a C compiler.
+It makes a private world with its own root, a user and a stand-in for `pkexec`,
+and checks who owns every file afterwards. It never asks for a password.
 The live test creates, renames and deletes files from a shell behind each view
 and checks every frame: only new files are written in, only deleted ones break
 up, and everything ends up in its place.

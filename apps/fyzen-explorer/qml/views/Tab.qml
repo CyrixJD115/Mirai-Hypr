@@ -19,6 +19,7 @@ QtObject {
     readonly property bool atualizacao: caminho !== "" && _lido === caminho
     property string _lido: ""
     property string erro: ""
+    readonly property bool negado: erro !== "" && erro === owner.textos["erro.semPermissao"]
     property string livre: ""
     property string contagem: ""
     property var grupos: []
@@ -145,7 +146,11 @@ QtObject {
         return Native.call("tab.location", [path, caminho, check])
     }
     function _visit(place, direction, focus, fromHistory) {
-        if (!place || place.erro) return place ? place.erro : ""
+        if (!place || place.erro) {
+            if (place && place.negado && !owner.admin)
+                owner.acessoNegado({ metodo: "abrir", args: [place.pedido], aba: tab })
+            return place ? place.erro : ""
+        }
         _cancel()
         _applying = true
         _focus = focus || place.focus || []
@@ -193,8 +198,8 @@ QtObject {
     function abrirIndice(i) {
         const it = item(i)
         if (!it.ehPasta) return
-        const message = _visit(_location(it.caminho, true), "entrar")
-        if (message) owner.notificar("erro", message)
+        const place = _location(it.caminho, true), message = _visit(place, "entrar")
+        if (message && !place.negado) owner.notificar("erro", message)
     }
     function ativar(i) {
         const it = item(i)

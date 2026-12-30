@@ -20,8 +20,12 @@ FocusScope {
         focus: true
         Keys.onPressed: (e) => { if (pv.ativo && pv.visao && Ds.janela.tecla(e)) e.accepted = true }
     }
+    // Everything done here is done as root, so the whole pane says so.
+    readonly property color tom: arquivos.admin ? Tema.alerta : dividido && !ativo ? Tema.secundaria : Tema.destaque
+    property color moldura: tom
+    Behavior on moldura { ColorAnimation { duration: Tema.padrao } }
     DenFrame {
-        tone: pv.dividido && !pv.ativo ? Tema.secundaria : Tema.destaque
+        tone: pv.moldura
         focusLight: pv.ativo ? (pv.dividido ? 1 : 0.55) : 0
     }
     Chanfro {
@@ -29,7 +33,7 @@ FocusScope {
         anchors.fill: parent
         corte: Tema.chanfroG
         preenchimento: Tema.alfa(Tema.painel, 0.35)
-        borda: Tema.alfa(pv.dividido && pv.ativo ? Tema.secundaria : Tema.destaque, areaFoco.activeFocus || (pv.dividido && pv.ativo) ? 0.65 : 0.3)
+        borda: Tema.alfa(arquivos.admin ? pv.moldura : pv.dividido && pv.ativo ? Tema.secundaria : Tema.destaque, areaFoco.activeFocus || (pv.dividido && pv.ativo) ? 0.65 : 0.3)
         espessura: pv.dividido && pv.ativo ? 2 : 1
     }
     Row {
@@ -39,7 +43,7 @@ FocusScope {
         clip: Tema.desktop
         spacing: 12
         Codigo { visible: pv.dividido; text: (pv.lado === "esquerdo" ? "◧ " : "◨ ") + Ds.t("div." + pv.lado); tamanho: 9; color: pv.ativo ? Tema.secundaria : Tema.texto3 }
-        Codigo { text: "MODEL LINE"; tamanho: 9; color: Tema.destaque }
+        Codigo { text: arquivos.admin ? "ADMIN MODE // ROOT" : "MODEL LINE"; tamanho: 9; color: arquivos.admin ? pv.moldura : Tema.destaque }
         Codigo { text: pv.aba ? pv.aba.codigo.slice(2) + "A" : ""; tamanho: 9; color: Tema.destaque }
         Codigo { visible: pv.dividido && !!pv.aba; text: pv.aba ? pv.aba.titulo : ""; tamanho: 9; color: Tema.texto2 }
         Codigo { visible: !!pv.aba && pv.aba.filtro !== ""; text: "FILTER // " + (pv.aba ? pv.aba.filtro : ""); tamanho: 9; color: Tema.secundaria }
@@ -56,7 +60,7 @@ FocusScope {
         elide: Tema.desktop ? Text.ElideRight : Text.ElideLeft
         width: Math.min(implicitWidth, pv.width * (Tema.desktop ? 0.70 : 0.55))
     }
-    Rectangle { x: 16; y: 24; width: parent.width - 32; height: 1; color: Tema.alfa(Tema.destaque, 0.6) }
+    Rectangle { x: 16; y: 24; width: parent.width - 32; height: 1; color: Tema.alfa(arquivos.admin ? pv.moldura : Tema.destaque, 0.6) }
 
     Item {
         id: faixaLixo
@@ -113,6 +117,12 @@ FocusScope {
                 text: pv.aba && pv.aba.erro ? Ds.t("erro.leitura") : pv.aba && pv.aba.filtro ? Ds.t("vazio.filtro", { f: pv.aba.filtro }) : Ds.t("vazio.pasta")
             }
             Text { textFormat: Text.PlainText; visible: !!pv.aba && !!pv.aba.erro; anchors.horizontalCenter: parent.horizontalCenter; text: pv.aba ? pv.aba.erro : ""; font.family: Tema.fTexto; font.pixelSize: 13; color: Tema.texto2 }
+            Botao {
+                visible: !!pv.aba && pv.aba.negado && !arquivos.admin
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: Ds.t("admin.abrir"); cor: Tema.alerta; tamanho: 12
+                onClicado: arquivos.setAdmin(true)
+            }
             Text { textFormat: Text.PlainText; visible: !!pv.aba && !pv.aba.erro && !pv.aba.filtro && !pv.aba.ehLixeira && !pv.aba.ehRecentes; anchors.horizontalCenter: parent.horizontalCenter; text: Ds.t("vazio.acoes"); font.family: Tema.fTexto; font.pixelSize: 13; color: Tema.texto2 }
         }
     }

@@ -17,12 +17,12 @@ Modal {
     readonly property var templates: ({
         file: ["open", "openWith", "preview", "terminal", "builtinTerminal", "cut", "copy", "paste", "duplicate",
                "copyPath", "copyTo", "moveTo", "copyAcross", "moveAcross", "rename", "link", "trash",
-               "delete", "compress", "extractHere", "extractNamed", "extractTo", "email", "services", "undo", "fileIcon", "properties"],
+               "delete", "compress", "extractHere", "extractNamed", "extractTo", "email", "services", "undo", "fileIcon", "admin", "properties"],
         folder: ["open", "newTab", "newWindow", "terminal", "builtinTerminal", "cut", "copy", "paste", "duplicate",
                  "copyPath", "copyTo", "moveTo", "copyAcross", "moveAcross", "rename", "link", "trash",
-                 "delete", "compress", "email", "services", "undo", "addPlace", "folderIcon", "properties"],
+                 "delete", "compress", "email", "services", "undo", "addPlace", "folderIcon", "admin", "properties"],
         background: ["create", "paste", "undo", "selectAll", "invert", "pattern", "hidden", "group",
-                     "split", "refresh", "terminal", "builtinTerminal", "newWindow", "properties"]
+                     "split", "refresh", "terminal", "builtinTerminal", "newWindow", "admin", "properties"]
     })
     readonly property var names: ({
         open: "menu.abrir", openWith: "menu.abrirCom", preview: "menu.previa", newTab: "menu.novaAba",
@@ -32,7 +32,7 @@ Modal {
         rename: "menu.renomear", link: "novo.linkAqui", trash: "menu.lixeira", delete: "menu.apagar",
         compress: "menu.compactar", extractHere: "menu.extrairAqui", extractNamed: "archive.named", extractTo: "menu.extrairPara",
         email: "menu.email", services: "menu.acoes", undo: "desf.rotulo", addPlace: "menu.addLocal",
-        properties: "menu.propriedades", create: "novo.menu", selectAll: "menu.selTudo", invert: "menu.inverter",
+        admin: "admin.menu", properties: "menu.propriedades", create: "novo.menu", selectAll: "menu.selTudo", invert: "menu.inverter",
         pattern: "menu.selPadrao", hidden: "menu.ocultos", group: "menu.agrupar", split: "menu.dividir",
         refresh: "menu.recarregar"
     })

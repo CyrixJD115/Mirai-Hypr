@@ -73,6 +73,9 @@ fn breadcrumb(path: &Path, name: &str) -> Value {
     json!({"nome": name, "caminho": path, "codigo": &path_code(path)[6..]})
 }
 
+fn locked(path: &Path) -> Value {
+    json!({"erro":tr("erro.semPermissao"),"negado":true,"pedido":path})
+}
 fn location(input: &str, base: &str, check: bool) -> Value {
     let Some(mut path) = resolve(input, base) else {
         return json!({"erro":tr("erro.naoExiste")});
@@ -104,7 +107,7 @@ fn location(input: &str, base: &str, check: bool) -> Value {
         match path.metadata() {
             Ok(info) if info.is_dir() => {
                 if access(&path, Access::READ_OK | Access::EXEC_OK).is_err() {
-                    return json!({"erro":tr("erro.semPermissao")});
+                    return locked(&path);
                 }
             }
             Ok(_) => {
@@ -112,7 +115,7 @@ fn location(input: &str, base: &str, check: bool) -> Value {
                 path.pop();
             }
             Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
-                return json!({"erro":tr("erro.semPermissao")});
+                return locked(&path);
             }
             Err(_) => return json!({"erro":tr("erro.naoExiste")}),
         }

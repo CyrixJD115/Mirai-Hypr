@@ -1,9 +1,9 @@
 //! Freedesktop Trash. Never fall back to unlink when a drive has no usable bin.
 //! Each name is reserved by creating its .trashinfo with O_EXCL before the rename.
 use super::*;
+use crate::admin;
 use chrono::Local;
 use percent_encoding::{AsciiSet, CONTROLS, percent_decode_str, utf8_percent_encode};
-use rustix::process::getuid;
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 
 const ENCODE: &AsciiSet = &CONTROLS
@@ -32,7 +32,7 @@ pub(super) struct Bin {
 }
 fn private(dir: &Path) -> bool {
     dir.symlink_metadata()
-        .is_ok_and(|m| m.is_dir() && m.uid() == getuid().as_raw())
+        .is_ok_and(|m| m.is_dir() && m.uid() == admin::user().0)
 }
 fn mounts() -> Vec<PathBuf> {
     fs::read_to_string("/proc/mounts")
@@ -53,7 +53,7 @@ fn mounts() -> Vec<PathBuf> {
         .collect()
 }
 fn candidates(root: &Path) -> Vec<PathBuf> {
-    let id = getuid().as_raw();
+    let id = admin::user().0;
     let mut paths = vec![];
     let shared = root.join(".Trash");
     if shared
@@ -102,6 +102,7 @@ impl Trash {
             return Err(err("Invalid trash location"));
         }
         let dev = path.symlink_metadata()?.dev();
+        let mut denied = false;
         let home = self.home_bin();
         if home.ensure().is_ok() && home.base.metadata()?.dev() == dev {
             return home.send(&path);
@@ -120,12 +121,18 @@ impl Trash {
                     base,
                     root: Some(root.clone()),
                 };
-                if bin.ensure().is_ok() && bin.base.metadata()?.dev() == dev {
-                    return bin.send(&path);
+                match bin.ensure() {
+                    Ok(()) if bin.base.metadata()?.dev() == dev => return bin.send(&path),
+                    Err(e) => denied |= e.kind() == io::ErrorKind::PermissionDenied,
+                    Ok(()) => {}
                 }
             }
         }
-        Err(err("No writable trash on this filesystem"))
+        let kind = match denied {
+            true => io::ErrorKind::PermissionDenied,
+            false => io::ErrorKind::Other,
+        };
+        Err(io::Error::new(kind, "No writable trash on this filesystem"))
     }
     pub fn restore(&self, path: &Path) -> io::Result<PathBuf> {
         let bin = self
@@ -137,7 +144,7 @@ impl Trash {
         let Some(parent) = origin.parent().filter(|_| valid_path(&origin)) else {
             return Err(err(tr("erro.semInfoLixeira")));
         };
-        fs::create_dir_all(parent)?;
+        make_dirs(parent)?;
         let dst = free(&origin);
         rename_new(path, &dst)?;
         let _ = fs::remove_file(bin.ticket(path));
@@ -149,15 +156,24 @@ impl Bin {
         if !self.base.is_absolute() {
             return Err(err("Invalid trash directory"));
         }
+        if let Some(parent) = self.base.parent().filter(|_| admin::elevated()) {
+            make_dirs(parent)?
+        }
         for p in [
             &self.base,
             &self.base.join("info"),
             &self.base.join("files"),
         ] {
+            let missing = !exists(p);
             fs::DirBuilder::new()
                 .recursive(true)
                 .mode(0o700)
                 .create(p)?;
+            // An administrator still uses the trash of the person who asks.
+            if missing && admin::elevated() {
+                let (uid, gid) = admin::user();
+                std::os::unix::fs::lchown(p, Some(uid), Some(gid))?
+            }
             if !private(p) {
                 return Err(err("Trash must be an owned directory"));
             }
@@ -241,6 +257,10 @@ impl Bin {
                 }
                 Err(e) => return Err(e),
             };
+            if admin::elevated() {
+                let (uid, gid) = admin::user();
+                std::os::unix::fs::fchown(&f, Some(uid), Some(gid))?
+            }
             if let Err(e) = f
                 .write_all(text.as_bytes())
                 .and_then(|_| f.sync_data())

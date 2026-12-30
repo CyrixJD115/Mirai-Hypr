@@ -860,3 +860,105 @@ fn erasing_a_folder_reports_what_is_gone_and_stays_inside() {
     assert!(!exists(&dir));
     assert_eq!(fs::read_to_string(outside.join("keep")).unwrap(), "keep");
 }
+
+fn refused(ops: &mut Ops) -> Vec<Value> {
+    let start = Instant::now();
+    let mut events = vec![];
+    loop {
+        events.extend(ops.poll());
+        if ops.active.is_none() {
+            break events.into_iter().filter(|e| e[0] == "negado").collect();
+        }
+        assert!(start.elapsed() < Duration::from_secs(5));
+        thread::sleep(Duration::from_millis(3));
+    }
+}
+#[test]
+fn what_is_refused_can_be_done_over() {
+    if nix::unistd::geteuid().is_root() {
+        return;
+    }
+    let (d, mut ops) = fixture();
+    let closed = d.path().join("closed");
+    let mine = d.path().join("mine");
+    fs::create_dir_all(closed.join("inside")).unwrap();
+    fs::write(closed.join("inside/file"), "x").unwrap();
+    fs::write(&mine, "y").unwrap();
+    let mode = |p: &Path, m| fs::set_permissions(p, fs::Permissions::from_mode(m)).unwrap();
+    mode(&closed, 0o555);
+
+    // Only the part that was refused, and with no ticket in it.
+    let ticket = call(&mut ops, "prepararApagar", json!([[closed, mine]]));
+    call(&mut ops, "apagarPermanentemente", json!([ticket["ficha"]]));
+    assert_eq!(refused(&mut ops), [json!(["negado", "apagar", [[closed]]])]);
+    assert!(!mine.exists() && closed.join("inside").exists());
+
+    fs::write(&mine, "y").unwrap();
+    call(&mut ops, "copiar", json!([[mine], closed]));
+    assert_eq!(
+        refused(&mut ops),
+        [json!(["negado", "copiar", [[mine], closed]])]
+    );
+    // Quick changes report it too, next to their own answer.
+    let folder = json!([closed, "new"]);
+    assert!(ops.call("novaPasta", &folder).unwrap().is_err());
+    assert_eq!(refused(&mut ops), [json!(["negado", "novaPasta", folder])]);
+    let name = json!([closed.join("inside"), "other"]);
+    assert_ne!(call(&mut ops, "renomear", name.clone()), "");
+    assert_eq!(refused(&mut ops), [json!(["negado", "renomear", name])]);
+    // Other failures are nothing an administrator could help with.
+    assert_ne!(
+        call(&mut ops, "renomear", json!([d.path().join("no"), "x"])),
+        ""
+    );
+    assert!(refused(&mut ops).is_empty());
+    mode(&closed, 0o755);
+}
+#[test]
+fn ownership_of_own_files_opens_them_and_undoes() {
+    let (d, mut ops) = fixture();
+    let dir = d.path().join("dir");
+    fs::create_dir(&dir).unwrap();
+    let (file, tool) = (dir.join("file"), dir.join("tool"));
+    for (p, mode) in [(&file, 0o040), (&tool, 0o4555)] {
+        fs::write(p, "").unwrap();
+        fs::set_permissions(p, fs::Permissions::from_mode(mode)).unwrap();
+    }
+    let mode = |p: &Path| p.metadata().unwrap().mode() & 0o7777;
+    run(&mut ops, "assumirPosse", json!([[dir], false, true]));
+    assert_eq!(mode(&file), 0o040, "not without what is inside");
+    run(&mut ops, "assumirPosse", json!([[dir], true, true]));
+    assert_eq!((mode(&file), mode(&tool)), (0o640, 0o755));
+    run(&mut ops, "desfazer", json!([]));
+    assert_eq!((mode(&file), mode(&tool)), (0o040, 0o4555));
+}
+#[test]
+fn the_system_keeps_its_owner() {
+    for p in [
+        "/etc",
+        "/etc/sudoers",
+        "/usr/bin/sudo",
+        "/bin/sh",
+        "/home",
+        "/mnt",
+        "/run/media",
+        "/run/media/someone",
+        "/var/lib/pacman",
+        "/boot",
+    ] {
+        assert!(owner::protected(Path::new(p)), "{p}");
+    }
+    let (d, _) = fixture();
+    symlink("/etc", d.path().join("innocent")).unwrap();
+    assert!(owner::protected(&d.path().join("innocent/passwd")));
+    // The link itself may change hands.
+    assert!(!owner::protected(&d.path().join("innocent")));
+    for p in [
+        "/mnt/drive",
+        "/run/media/someone/USB",
+        "/srv/files",
+        "/opt/game",
+    ] {
+        assert!(!owner::protected(Path::new(p)), "{p}");
+    }
+}

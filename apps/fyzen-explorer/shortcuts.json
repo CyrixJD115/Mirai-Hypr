@@ -48,5 +48,6 @@
   "home": ["home", "Alt+Home"],
   "preview": ["previa", "Space"],
   "copyPath": ["copiarCaminho", "Ctrl+Alt+C"],
+  "admin": ["admin", "Ctrl+Alt+A"],
   "groupTypes": ["agruparTipos", "Ctrl+G"]
 }

@@ -39,6 +39,7 @@ Window {
                                         || preferences.aberto || commands.aberto || menuEditor.aberto || endShell.aberto
                                         || browserPrefs.aberto || iconChooser.aberto
                                         || disco.aberto || entrada.aberto || lote.aberto || propVarias.aberto || apps.aberto || atalhosTela.aberto
+                                        || acesso.aberto || posse.aberto
     function passarVarredura() { varredura.passar() }
     function replayReveal() { conteudo.play() }
     property alias contextMenu: menu
@@ -47,6 +48,8 @@ Window {
     property alias settingsDialog: preferences
     property alias browserSettings: browserPrefs
     property alias iconPicker: iconChooser
+    property alias accessDialog: acesso
+    property alias ownershipDialog: posse
     property alias commandPalette: commands
     property alias terminalPanel: terminal
     property alias detailsPanel: painelLog
@@ -154,10 +157,13 @@ Window {
         function onNotificar(nivel, texto) { avisos.mostrar(nivel, texto, "", false) }
         function onPedirPropriedades(caminho) { props.mostrar(caminho) }
         function onConfirmacaoNecessaria(acao, mapa) { disco.pedir(acao, mapa) }
+        function onAcessoNegado(pedido) { acesso.pedir(pedido) }
+        function onAdminChanged() { if (Tema.full) janela.passarVarredura() }
         function onItemCriado(caminho) { janela._renomearNovo = caminho }
         function onOperacaoTerminou(id, estado, texto, criados) {
             avisos.mostrar(estado === "ok" ? "ok" : estado === "cancelada" ? "info" : "erro", texto + " · " + Ds.t("op." + estado),
                            "op" + id, estado === "ok")
+            if (props.aberto && (arquivos.operacoes || []).some(o => o.id === id && ["posse", "permissoes"].includes(o.tipo))) arquivos.propriedades(props.caminho)
             if (estado === "ok") { if (criados && criados.length) janela.selecionarCriados(criados); else janela.procurarNovos() }
         }
         function onOperacoesMudou() {
@@ -334,6 +340,17 @@ Window {
         else props.mostrar(s.length ? s[0] : aba.caminho)
     }
     function abrirFila() { fila.abrir() }
+    function alternarAdmin() {
+        arquivos.setAdmin(!arquivos.admin)
+    }
+    function tomarPosse(caminhos) { if (caminhos.length) posse.pedir(caminhos) }
+    function itemAdmin(caminhos, pasta) {
+        const m = []
+        if (caminhos.length) m.push({ texto: Ds.t("admin.posse"), acao: () => tomarPosse(caminhos) })
+        if (pasta && !arquivos.admin) m.push({ texto: Ds.t("admin.abrir"), acao: () => arquivos.setAdmin(true, () => aba.irPara(pasta)) })
+        m.push({ texto: Ds.t(arquivos.admin ? "admin.desligar" : "admin.ligar"), atalho: at("admin"), acao: () => alternarAdmin() })
+        return { key: "admin", texto: Ds.t("admin.menu"), sub: m }
+    }
 
     property bool allowShellClose: false
     property bool exitReady: false
@@ -444,7 +461,7 @@ Window {
         if (aba.ehLixeira) {
             if (s.length) m.push({ texto: Ds.t("menu.restaurar"), acao: () => arquivos.restaurar(s) },
                                  { texto: Ds.t("menu.apagar"), atalho: at("apagar"), perigo: true, acao: () => apagarDefinitivo() }, { sep: true })
-            m.push(itemDesfazer(), { texto: Ds.t("menu.esvaziar"), perigo: true, acao: () => esvaziar() })
+            m.push(itemDesfazer(), { texto: Ds.t("menu.esvaziar"), perigo: true, acao: () => esvaziar() }, { sep: true }, itemAdmin(Array.from(s), ""))
         } else if (it) {
             const compactado = isArchive(it)
             m.push({ key: "open", texto: Ds.t("menu.abrir"), atalho: "Enter", acao: () => compactado ? archive.preview(it.caminho) : aba.ativar(i) })
@@ -494,7 +511,8 @@ Window {
             if (it.ehPasta && !varios) m.push({ key: "addPlace", texto: Ds.t("menu.addLocal"), acao: () => arquivos.adicionarLocal(it.caminho) })
             if (!opcoes.classic && !varios && arquivos.iconKey(it.caminho, it.ehPasta))
                 m.push({ key: it.ehPasta ? "folderIcon" : "fileIcon", texto: it.ehPasta ? "Change folder icon…" : "Change file type icon…", acao: () => iconChooser.show(it) })
-            m.push({ key: "properties", texto: Ds.t("menu.propriedades"), atalho: at("propriedades"), acao: () => propriedades() })
+            m.push(itemAdmin(Array.from(s), it.ehPasta && !varios ? it.caminho : ""),
+                   { key: "properties", texto: Ds.t("menu.propriedades"), atalho: at("propriedades"), acao: () => propriedades() })
         } else {
             m.push({ key: "create", texto: Ds.t("novo.menu"), sub: subCriarNovo() },
                    { key: "paste", texto: Ds.t("menu.colar"), atalho: at("colar"), desabilitado: !arquivos.area || !arquivos.area.quantidade, acao: () => colar(aba.caminho) },
@@ -511,6 +529,7 @@ Window {
                    { sep: true },
                    ...terminalItems(aba.caminho),
                    { key: "newWindow", texto: Ds.t("menu.novaJanela"), atalho: at("novaJanela"), acao: () => arquivos.novaJanela(aba.caminho) },
+                   itemAdmin(arquivos.folder(aba) ? [aba.caminho] : [], ""),
                    { key: "properties", texto: Ds.t("menu.propriedades"), atalho: at("propriedades"), acao: () => props.mostrar(aba.caminho) })
         }
         menu.abrir(m, ponto, aba.ehLixeira ? "" : !it ? "background" : it.ehPasta ? "folder" : "file")
@@ -631,6 +650,7 @@ Window {
     Atalho { acao: "reopenTab"; onActivated: arquivos.reopenTab() }
     Atalho { acao: "settings"; onActivated: janela.openSettings() }
     Atalho { acao: "commands"; onActivated: janela.openCommands() }
+    Atalho { acao: "admin"; onActivated: janela.alternarAdmin() }
     Atalho { acao: "recarregar"; onActivated: aba.recarregar() }
     Atalho { acao: "locais"; onActivated: janela.locaisVisiveis = !janela.locaisVisiveis }
     Atalho { acao: "painelLog"; onActivated: janela.logVisivel = !janela.logVisivel }
@@ -908,6 +928,8 @@ Window {
         ArchiveDialog { id: archive; onAbertoChanged: if (!aberto) { stopPreview(); janela.focarArea() } }
         ModalPropVarias { id: propVarias; onAbertoChanged: if (!aberto) janela.focarArea() }
         ModalApps { id: apps; onAbertoChanged: if (!aberto) janela.focarArea() }
+        ModalPosse { id: posse; onAbertoChanged: if (!aberto) janela.focarArea() }
+        ModalAcesso { id: acesso; onAbertoChanged: if (!aberto) janela.focarArea() }
         ModalAtalhos { id: atalhosTela; onAbertoChanged: if (!aberto) janela.focarArea() }
     }
 

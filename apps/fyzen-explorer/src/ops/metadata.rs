@@ -16,22 +16,29 @@ pub fn groups() -> Vec<String> {
     names.dedup();
     names
 }
-pub(super) fn group(args: &Value) -> Value {
+/// The message, and whether it was for want of permission.
+pub(super) fn group(args: &Value) -> (Value, bool) {
     let Some(g) = Group::from_name(strval(&args[1]))
         .ok()
         .flatten()
-        .filter(|g| g.gid == getgid() || getgroups().unwrap_or_default().contains(&g.gid))
+        .filter(|g| {
+            crate::admin::elevated()
+                || g.gid == getgid()
+                || getgroups().unwrap_or_default().contains(&g.gid)
+        })
     else {
-        return json!(tr("erro.grupo"));
+        return (json!(tr("erro.grupo")), false);
     };
-    let errors = paths(&args[0])
+    let errors: Vec<_> = paths(&args[0])
         .iter()
-        .filter(|p| std::os::unix::fs::lchown(p, None, Some(g.gid.as_raw())).is_err())
-        .count();
-    if errors == 0 {
-        json!("")
+        .filter_map(|p| std::os::unix::fs::lchown(p, None, Some(g.gid.as_raw())).err())
+        .collect();
+    let denied = |e: &io::Error| e.kind() == io::ErrorKind::PermissionDenied;
+    if errors.is_empty() {
+        (json!(""), false)
     } else {
-        json!(tr("erro.algunsItens").replace("{n}", &errors.to_string()))
+        let text = tr("erro.algunsItens").replace("{n}", &errors.len().to_string());
+        (json!(text), errors.iter().any(denied))
     }
 }
 pub(super) fn apply_mode(mut mode: u32, rule: &str, directory: bool) -> Option<u32> {
@@ -213,6 +220,7 @@ impl Ops {
             Ok(Some(change)) => {
                 self.remember(Undo {
                     kind: "permissoes",
+                    when: 0,
                     label: tr("op.permissoes").replace("{nome}", name(p)),
                     changes: vec![change],
                 });
@@ -220,7 +228,12 @@ impl Ops {
                 json!("")
             }
             Ok(None) => json!(""),
-            Err(e) => json!(e.to_string()),
+            Err(e) => {
+                if e.kind() == io::ErrorKind::PermissionDenied {
+                    self.denied("alterarPermissoes", args)
+                }
+                json!(e.to_string())
+            }
         }
     }
     pub(super) fn change_tags(&mut self, method: &str, args: &Value) -> Value {
@@ -231,16 +244,21 @@ impl Ops {
         };
         let mut changes = vec![];
         let mut errors = 0;
+        let mut denied = false;
         let mut known = vec![];
         for p in paths(&args[0]) {
             match write_tag(&p, method, &args[1], key, &mut known) {
                 Ok(change) => changes.push(change),
-                Err(_) => errors += 1,
+                Err(e) => {
+                    errors += 1;
+                    denied |= e.kind() == io::ErrorKind::PermissionDenied
+                }
             }
         }
         if !changes.is_empty() {
             self.remember(Undo {
                 kind: "tags",
+                when: 0,
                 label: tr(label).into(),
                 changes,
             });
@@ -249,8 +267,13 @@ impl Ops {
             }
             self.events.push(json!(["refresh"]));
         }
+        if denied {
+            self.denied(method, args)
+        }
         if errors == 0 {
             json!("")
+        } else if denied {
+            json!(tr("erro.algunsItens").replace("{n}", &errors.to_string()))
         } else {
             json!(tr("erro.semXattr").replace("{n}", &errors.to_string()))
         }

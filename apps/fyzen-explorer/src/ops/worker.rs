@@ -20,6 +20,8 @@ pub(super) struct Worker {
     written: u64,
     failures: usize,
     error: String,
+    /// What failed for want of permission.
+    denied: Vec<PathBuf>,
     live: Option<Live>,
 }
 /// The item on screen that is being written or erased right now, so that the
@@ -54,6 +56,7 @@ pub(super) fn run(
         written: 0,
         failures: 0,
         error: String::new(),
+        denied: vec![],
         live: None,
     };
     worker.status["estado"] = json!("rodando");
@@ -70,9 +73,12 @@ impl Worker {
             Ok(())
         }
     }
-    pub fn failed(&mut self, p: &Path, e: impl ToString) {
+    pub fn failed(&mut self, p: &Path, e: io::Error) {
         if self.failures == 0 {
-            self.error = format!("{}: {}", name(p), e.to_string())
+            self.error = format!("{}: {e}", name(p))
+        }
+        if e.kind() == io::ErrorKind::PermissionDenied {
+            self.denied.push(p.into())
         }
         self.failures += 1;
     }
@@ -145,10 +151,42 @@ impl Worker {
         });
         Ok(())
     }
+    /// How to do the refused part of a job over, as a call with its arguments.
+    fn again(&self, job: &Job, result: &io::Result<()>) -> Value {
+        let refused = matches!(result, Err(e) if e.kind() == io::ErrorKind::PermissionDenied);
+        if self.check().is_err() || job.kind == "desfazer" || !refused && self.denied.is_empty() {
+            return Value::Null;
+        }
+        let mut args = job.args.clone();
+        let method = match job.kind.as_str() {
+            "permissoes" => "alterarPermissoesLote",
+            "posse" => "assumirPosse",
+            // A new confirmation comes with the administrator's own ticket.
+            "apagar" | "esvaziar" => "apagar",
+            other => other,
+        };
+        let each = [
+            "copiar",
+            "mover",
+            "duplicar",
+            "link",
+            "lixeira",
+            "restaurar",
+            "apagar",
+        ];
+        if method == "apagar" {
+            args = json!([job.paths])
+        }
+        if each.contains(&method) && !refused {
+            args[0] = json!(self.denied)
+        }
+        json!({"metodo":method,"args":args})
+    }
     fn finish(mut self, job: Job, result: io::Result<()>) {
         self.live = None;
         self.progress();
         let mut msg = strval(&self.status["rotulo"]).to_owned();
+        self.status["negado"] = self.again(&job, &result);
         let state = if self.check().is_err() {
             "cancelada"
         } else if let Err(e) = result {
@@ -176,10 +214,12 @@ impl Worker {
                 "lixeira" => "lixeira",
                 "restaurar" => "restaurados",
                 "permissoes" => "permissoes",
+                "posse" => "posse",
                 _ => "criados",
             };
             Some(Undo {
                 kind,
+                when: 0,
                 label: strval(&self.status["rotulo"]).into(),
                 changes: self.changes,
             })
@@ -207,6 +247,7 @@ impl Worker {
             "copiar" | "mover" | "duplicar" => self.transfer(j),
             "apagar" | "esvaziar" => self.delete(&j.delete),
             "permissoes" => metadata::modes(self, &j.paths, arg, j.args[2] == true),
+            "posse" => owner::take(self, &j.paths, j.args[1] == true, j.args[2] == true),
             "renomearLote" => batch::apply(self, &j.paths, &j.args[1]),
             "desfazer" => self.undo(j.undo.as_ref().ok_or_else(|| err("Empty undo history"))?),
             "compactar" | "extrair" => archive::run(self, j),
@@ -228,7 +269,10 @@ impl Worker {
                             .and_then(|dst| self.record(&dst, None)),
                         "link" if Path::new(arg).is_absolute() => {
                             let dst = free(&Path::new(arg).join(name(p)));
-                            symlink(p, &dst).and_then(|_| self.record(&dst, None))
+                            symlink(p, &dst).and_then(|_| {
+                                crate::admin::adopt(&dst);
+                                self.record(&dst, None)
+                            })
                         }
                         _ => Err(err("Invalid operation")),
                     };
@@ -317,11 +361,11 @@ impl Worker {
                 if let Change::Moved { from, to, stamp } = change {
                     if to.symlink_metadata().is_ok_and(|m| stamp.same(&m)) {
                         if let Some(parent) = from.parent() {
-                            fs::create_dir_all(parent)?
+                            make_dirs(parent)?
                         }
                         plan.push((to.clone(), from.clone()));
                     } else {
-                        self.failed(to, tr("erro.desfazerSumiu"))
+                        self.failed(to, err(tr("erro.desfazerSumiu")))
                     }
                 }
             }
@@ -333,6 +377,7 @@ impl Worker {
                 Change::Created(p, s)
                 | Change::Trashed(p, s)
                 | Change::Mode(p, s, _)
+                | Change::Owner(p, s, ..)
                 | Change::Attr(p, s, ..) => (p, s),
                 Change::Moved { .. } => continue,
             };
@@ -348,6 +393,9 @@ impl Worker {
                     Change::Created(..) => self.trash.send(p).map(drop),
                     Change::Trashed(..) => self.trash.restore(p).map(drop),
                     Change::Mode(_, stamp, mode) => metadata::set_mode(p, *mode, stamp),
+                    Change::Owner(_, stamp, uid, gid, mode) => {
+                        owner::restore(p, stamp, *uid, *gid, *mode)
+                    }
                     Change::Attr(_, _, k, old) => metadata::attr(p, k, old.as_deref()),
                     Change::Moved { .. } => Ok(()),
                 }
@@ -436,7 +484,7 @@ impl Worker {
                 return Err(err("The selected folder has a non-UTF-8 path"));
             }
             if dst.starts_with(&src) && dst != src {
-                self.failed(&src, tr("erro.dentroDeSi"));
+                self.failed(&src, err(tr("erro.dentroDeSi")));
                 continue;
             }
             match self.count_tree(&src) {
@@ -575,6 +623,7 @@ impl Worker {
                     self.trash.send(dst)?;
                 }
                 fs::create_dir(dst)?;
+                own(dst, copied.is_some().then_some(&meta));
             }
             self.advance(1, 0);
             let parent_id = Stamp::new(&dst.symlink_metadata()?);
@@ -621,6 +670,7 @@ impl Worker {
                 self.trash.send(dst)?;
             }
             symlink(value, dst)?;
+            own(dst, copied.is_some().then_some(&meta));
             self.advance(1, meta.len());
         } else if meta.is_file() {
             let mut input = File::options()
@@ -645,6 +695,8 @@ impl Worker {
             if Stamp::new(&meta) != Stamp::new(&input.metadata()?) {
                 return Err(err("Source changed"));
             }
+            // The owner first: a new one clears the bits that preserve sets.
+            own(tmp.path(), copied.is_some().then_some(&meta));
             preserve(tmp.as_file(), &meta, src)?;
             tmp.as_file().sync_all()?;
             self.check()?;
@@ -716,6 +768,16 @@ fn replace(tmp: tempfile::NamedTempFile, dst: &Path, approved: &Stamp) -> io::Re
         return Err(e);
     }
     tmp.close()
+}
+/// What root moves to another drive keeps its owner, as a rename would. What it
+/// copies belongs to the owner of the folder it lands in.
+fn own(dst: &Path, moved: Option<&Metadata>) {
+    match moved.filter(|_| crate::admin::elevated()) {
+        Some(m) => {
+            let _ = std::os::unix::fs::lchown(dst, Some(m.uid()), Some(m.gid()));
+        }
+        None => crate::admin::adopt(dst),
+    }
 }
 fn preserve(dst: &File, m: &Metadata, src: &Path) -> io::Result<()> {
     use xattr::FileExt;
