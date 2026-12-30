@@ -27,7 +27,8 @@ DESKTOP = ("hyprland>=0.57", "quickshell>=0.3", "qt6-5compat", "kirigami",
 # Mirai runs without these. Each brings something to life that is there already.
 EXTRAS = ("libnotify", "playerctl", "pipewire", "wireplumber", "pipewire-pulse", "brightnessctl", "ddcutil",
           "bluez-utils", "hyprpicker", "hyprsunset", "imagemagick", "cava", "wtype", "fd", "tesseract",
-          "tesseract-data-eng", "xdg-desktop-portal-hyprland", "cmake", "squashfs-tools", "bubblewrap", "fastfetch")
+          "tesseract-data-eng", "xdg-desktop-portal-hyprland", "cmake", "squashfs-tools", "bubblewrap", "fastfetch",
+          "libappimage")
 AGENTS = {"claude": "Claude Code", "codex": "Codex", "opencode": "opencode"}
 
 

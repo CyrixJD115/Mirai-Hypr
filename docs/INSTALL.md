@@ -79,7 +79,8 @@ install the missing requirements and run `--check` again. No AUR helper is used.
   [package lists](../installer/mirai.py) are shared by check and install.
 - The extras are programs Mirai uses when they are there: sound and media
   control, brightness, Bluetooth, the colour picker, screen text and file search.
-  `--check` lists the missing ones and does not fail because of them.
+  `--check` lists the missing ones and does not fail because of them. Fyzen shows
+  the icons of AppImages by itself. `libappimage` only helps with rare, old ones.
 - The first locked Cargo build downloads crates and can take a while. Keep
   `apps/target` for incremental rebuilds or set `CARGO_TARGET_DIR`. The installer
   reads Cargo's reported executables, so custom build paths work. In colour, one

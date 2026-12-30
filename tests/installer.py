@@ -162,6 +162,7 @@ class Installer(unittest.TestCase):
         self.assertNotIn("sudo ", self.log())
         # What is optional is mentioned, and stops nothing.
         self.assertIn("Ready. No changes made.", self.cli("--check", MISSING="playerctl"))
+        self.assertIn("libappimage (--extras)", self.cli("--check", MISSING="libappimage"))
         self.cli("--desktop", "--yes", MISSING="playerctl", ok=True)
         self.assertNotIn("sudo ", self.log())
         self.cli("--apps-only", "--all", ok=False)
