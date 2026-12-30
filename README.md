@@ -49,7 +49,7 @@ And five apps that follow the theme:
 
 | App | |
 | --- | --- |
-| **[Fyzen Explorer](apps/fyzen-explorer/README.md)** | Files in stacks, lists, grids or server racks, with a terminal and an admin mode |
+| **[Fyzen Explorer](https://github.com/CyrixJD115/Fyzen-Explorer)** | Files in stacks, lists, grids or server racks, with a terminal and an admin mode |
 | **Den** | The control centre |
 | **[Skulk](docs/SKULK.md)** | Your connections on a globe that zooms down to the streets |
 | **Pawprint** | Takes screenshots, marks them up and frames them |

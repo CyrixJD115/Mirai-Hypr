@@ -92,9 +92,9 @@ def agents_here():
 
 
 def toolchain(desktop):
-    tools = ["cargo", "rustc", "qmake6", "pkg-config", "g++"]
+    tools = ["git", "cargo", "rustc", "qmake6", "pkg-config", "g++"]
     if desktop:
-        tools.extend(["git", "Hyprland", "qs"])
+        tools.extend(["Hyprland", "qs"])
     missing = [name for name in tools if not shutil.which(name)]
     if missing:
         raise ValueError("Missing from PATH: " + ", ".join(missing))
@@ -215,10 +215,9 @@ def run():
     if not args.autostart:
         keys.remove("hyprland.lua")
     expected = deploy.snapshot(paths, keys)
-    files = payload.launchers(paths)
-    if expected["skulkd.service"] not in (None, files["skulkd.service"].signature):
+    custom_service = expected["skulkd.service"] not in (None, payload.skulkd().signature)
+    if custom_service:
         ui.row("Preserve", "Existing custom skulkd.service", MINT)
-        del files["skulkd.service"]
     if args.autostart:
         # Take a fresh copy after snapshotting so edits while answering are preserved.
         startup = payload.startup(config)
@@ -250,6 +249,8 @@ def run():
         toolchain(desktop)
         ui.row("Packages", "Dependencies ready. No package changes.", MINT)
     sources = payload.sources() if desktop and shutil.which("git") else None
+    if (not missing or shutil.which("git")) and payload.fyzen_wanted():
+        ui.row("Fyzen", "Fetched from its own repository for the build.")
     if args.check:
         ui.row("Result", "Ready. No changes made.", MINT)
         return
@@ -267,6 +268,11 @@ def run():
                 raise ValueError("Dependencies still missing after pacman. Run --check.")
             toolchain(desktop)
         ui.heading("Build  /  locked release workspace")
+        if payload.fyzen_wanted():
+            payload.fetch_fyzen(ui)
+        files = payload.launchers(paths)
+        if custom_service:
+            del files["skulkd.service"]
         files.update(payload.build(ui, state))
         if desktop:
             ui.heading("Verify desktop files")

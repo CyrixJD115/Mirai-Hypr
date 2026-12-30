@@ -27,7 +27,9 @@ scripts. See the [app plan](APP-PLAN.md) and [what is planned](ROADMAP.md).
   one shader pass). It follows the desktop's theme and stands still when the window is not in use.
 - `den/`: the control app (Super+,) and the `den` command. The shell needs it: it lists and applies themes.
 - `pawprint/`: takes a picture of the screen, marks it up and frames it. `paint.rs` has all drawing.
-- [Fyzen Explorer](../apps/fyzen-explorer/README.md) browses files in stacks, lists, grids or server racks.
+- [Fyzen Explorer](https://github.com/CyrixJD115/Fyzen-Explorer) browses files in stacks, lists, grids or server racks. It has
+  a repository of its own and is a submodule in `apps/fyzen-explorer`: change it there, then
+  see [below](#take-a-newer-fyzen-explorer).
   Run `apps/fyzen-explorer/install.sh` to install it separately, then `fyzen-explorer .`
   to open the current folder. Add `--hyprland-default` to the installer to make it
   the folder handler in Hyprland only. Add `--hyprland-portal` for native file
@@ -190,3 +192,17 @@ The shell tests disable the regular helper connection by default. To inspect
 synthetic readings without enabling actions, set
 `FURARCHY_CODEX_PREVIEW=$PWD/tests/codex-preview.json` for a shell test. The fixture
 comes from the Codex Usage preview.
+
+## Take a newer Fyzen Explorer
+
+The workspace needs the submodule: `git submodule update --init apps/fyzen-explorer`.
+The installer does that by itself, but leaves one alone that is on a branch. To move to a
+newer version, take it and let Cargo note what it needs:
+
+```sh
+git -C apps/fyzen-explorer fetch --tags
+git -C apps/fyzen-explorer checkout --detach origin/main
+cargo update --manifest-path apps/Cargo.toml --package fyzen-explorer
+cargo build --release --locked --manifest-path apps/Cargo.toml
+git add apps/fyzen-explorer apps/Cargo.lock
+```

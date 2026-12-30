@@ -120,8 +120,8 @@ first, then by filename. A local image of the same name takes priority over
 a shipped image. A local `colors.toml` overrides the shipped palette.
 Personal videos and per-monitor pictures are available in **Den → Wallpapers**.
 
-For a new built-in pack, copy the palette to
-`apps/fyzen-explorer/assets/themes/<id>/` and register it in `palettes.rs`.
+For a new built-in pack, copy the palette to `assets/themes/<id>/` in
+[Fyzen's repository](https://github.com/CyrixJD115/Fyzen-Explorer) and register it in `palettes.rs` there.
 Fyzen and Skulk embed these colours for use outside the checkout. Add the
 choice to the settings in Den and Fyzen. The den-core tests check the
 embedded palettes and verify that the built-in collections use distinct art.

@@ -1,3 +1,6 @@
 [submodule "apps/rt"]
 	path = apps/rt
 	url = https://github.com/CyrixJD115/Rt.git
+[submodule "apps/fyzen-explorer"]
+	path = apps/fyzen-explorer
+	url = https://github.com/CyrixJD115/Fyzen-Explorer.git

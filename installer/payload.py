@@ -21,6 +21,7 @@ ENTRIES = {
     "lupus-guard": ("Lupus Guard", "Offline 2FA codes", "System;Security;", "2fa;totp;otp;code;authenticator;mfa;"),
     "pawprint": ("Pawprint", "Take a picture of the screen and mark it up", "Graphics;", "screenshot;capture;annotate;ocr;snip;"),
 }
+FYZEN = "apps/fyzen-explorer"
 NATIVE = {"fyzen-explorer": "org.furarchy.FyzenExplorer", "skulk": "org.furarchy.Skulk"}
 STARTER = b"-- Mirai starter for a new Hyprland profile."
 START = b"""-- BEGIN Mirai-Hypr
@@ -74,6 +75,32 @@ def startup(path):
     return File(old.content + b"\n\n" + START, old.mode)
 
 
+def fyzen_wanted():
+    """Whether the build needs Fyzen Explorer from its repository, a submodule here.
+
+    One on a branch is being worked on and stays as it is.
+    """
+    here = ROOT / FYZEN
+    if not (ROOT / ".git").exists():
+        if (here / "Cargo.toml").is_file():
+            return False
+        raise ValueError("Use a git clone, so the installer can fetch Fyzen Explorer.")
+    if not (here / ".git").exists():
+        return True
+    git = lambda at, *words: subprocess.run(["git", "-C", str(at), *words], stdout=subprocess.PIPE, text=True)
+    if git(here, "symbolic-ref", "-q", "HEAD").returncode == 0:
+        return False
+    recorded = git(ROOT, "ls-files", "-s", "--", FYZEN).stdout.split()
+    return len(recorded) > 1 and git(here, "rev-parse", "HEAD").stdout.strip() != recorded[1]
+
+
+def fetch_fyzen(ui):
+    command = ["git", "-C", str(ROOT), "submodule", "update", "--quiet", "--init", "--depth", "1", "--", FYZEN]
+    if subprocess.run(command).returncode:
+        raise ValueError(f"Could not fetch Fyzen Explorer. Try: {shlex.join(command)}")
+    ui.row("Fetched", "Fyzen Explorer")
+
+
 def build(ui, state):
     """Cargo's own words when it is redirected or plain. Otherwise one line, and a log."""
     binaries = {}
@@ -121,8 +148,13 @@ def desktop_exec(path):
     return ("env -- " if "%" in s else "") + '"' + quoted + '"'
 
 
+def skulkd():
+    return File((APPS / "skulk/skulkd.service").read_bytes())
+
+
 def launchers(paths):
-    files = {"skulkd.service": File((APPS / "skulk/skulkd.service").read_bytes())}
+    """Those of Fyzen come with its submodule, so fetch that first."""
+    files = {"skulkd.service": skulkd()}
     for name, (title, description, categories, keywords) in ENTRIES.items():
         files[name + ".png"] = File((APPS / name / "icon.png").read_bytes())
         files[name + ".desktop"] = File((

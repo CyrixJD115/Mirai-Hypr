@@ -11,7 +11,7 @@ import sys
 from tempfile import TemporaryDirectory
 import termios
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.dont_write_bytecode = True
@@ -201,6 +201,59 @@ class Installer(unittest.TestCase):
         self.assertIn("another", get(ok=False))
         self.assertIn("pacman -Syu --needed", get(ok=False, PATH=str(self.no_git())))
         self.assertNotIn("sudo ", self.log() if (self.base / "commands").exists() else "")
+
+    def test_fyzen_comes_from_its_repository(self):
+        theirs, ours, home = (self.base / name for name in ("fyzen", "mirai", "clone"))
+        env = {f"GIT_CONFIG_{k}": v for k, v in dict(COUNT="1", KEY_0="protocol.file.allow", VALUE_0="always").items()}
+        env |= {f"GIT_{who}_{what}": "t@t" for who in ("AUTHOR", "COMMITTER") for what in ("NAME", "EMAIL")}
+        git = lambda at, *a: subprocess.run(["git", "-C", str(at), *a], check=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True).stdout.strip()
+        def release(words):
+            (theirs / "Cargo.toml").write_text(words)
+            git(theirs, "add", "-A")
+            git(theirs, "commit", "-qm", words)
+        with patch.dict(os.environ, env), patch.object(payload, "ROOT", home):
+            for at in (theirs, ours):
+                at.mkdir()
+                git(at, "init", "-qb", "main")
+            release("first")
+            git(ours, "submodule", "add", "-q", theirs.as_uri(), payload.FYZEN)
+            git(ours, "commit", "-qm", "first")
+            self.assertRaisesRegex(ValueError, "git clone", payload.fyzen_wanted)
+            git(self.base, "clone", "-q", ours.as_uri(), str(home))
+            here, ui = home / payload.FYZEN, MagicMock()
+            self.assertTrue(payload.fyzen_wanted())
+            payload.fetch_fyzen(ui)
+            self.assertFalse(payload.fyzen_wanted())
+            self.assertEqual((here / "Cargo.toml").read_text(), "first")
+            release("second")
+            git(ours / payload.FYZEN, "pull", "-q")
+            git(ours, "commit", "-qam", "second")
+            git(home, "pull", "-q", "--ff-only")
+            self.assertTrue(payload.fyzen_wanted())
+            # Edits of the user stop it, and one who works on a branch is left alone.
+            (here / "Cargo.toml").write_text("mine")
+            self.assertRaisesRegex(ValueError, "Could not fetch", payload.fetch_fyzen, ui)
+            self.assertEqual((here / "Cargo.toml").read_text(), "mine")
+            git(here, "checkout", "-q", ".")
+            git(here, "checkout", "-qb", "work")
+            self.assertFalse(payload.fyzen_wanted())
+            git(here, "checkout", "-q", "--detach")
+            payload.fetch_fyzen(ui)
+            self.assertFalse(payload.fyzen_wanted())
+            self.assertEqual((here / "Cargo.toml").read_text(), "second")
+
+    def test_plan_of_a_fresh_clone(self):
+        # Nothing of Fyzen is there yet, and looking does not fetch it.
+        clone = self.base / "clone"
+        subprocess.run(["git", "clone", "-q", "--depth", "1", ROOT.as_uri(), str(clone)], check=True)
+        for path in (ROOT / "installer").glob("*.py"):
+            (clone / "installer" / path.name).write_bytes(path.read_bytes())
+        for option in ("--check", "--dry-run"):
+            done = subprocess.run([clone / "install.sh", "--desktop", option], env=self.env, stdin=subprocess.DEVNULL,
+                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=40)
+            self.assertEqual(done.returncode, 0, done.stdout)
+            self.assertIn("from its own repository", done.stdout)
+        self.assertEqual(list((clone / payload.FYZEN).iterdir()), [])
 
     def no_git(self):
         bare = self.base / "bare"

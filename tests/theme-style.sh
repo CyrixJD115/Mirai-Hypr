@@ -8,7 +8,8 @@ if [[ -z ${INNER:-} ]]; then
     test ! -e "$out"
     test -x apps/target/release/den
     command -v magick >/dev/null
-    for file in holo.frag holo.frag.qsb icon.frag icon.frag.qsb; do
+    # Built, Fyzen's have more in them, for macOS and Windows.
+    for file in holo.frag icon.frag; do
         cmp "shell/shaders/$file" "apps/fyzen-explorer/assets/shaders/$file"
     done
     export HOME="$out/profile"

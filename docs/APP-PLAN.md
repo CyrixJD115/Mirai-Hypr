@@ -10,7 +10,7 @@ offered was chosen. Ryoku (GPL-3) is a reference for ideas only.
 **2026-12-28**: the owner plans **Rt**, a Rust crate of their own that makes QML the main
 interface of the apps, in place of Iced. It lives in https://github.com/CyrixJD115/Rt and is a
 submodule in `apps/rt`. Keep logic in crates without a window and add no new Iced screens. Fyzen
-Explorer stays an app of its own.
+Explorer stays an app of its own, and since 2026-12-29 a submodule too, in `apps/fyzen-explorer`.
 
 ## Shape
 

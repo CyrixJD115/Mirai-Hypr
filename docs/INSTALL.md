@@ -90,7 +90,7 @@ install the missing requirements and run `--check` again. No AUR helper is used.
   `plugins/*/CMakeLists.txt`. Rebuild plugins after changing Hyprland versions.
 - Audio, portal, Bluetooth and network services stay under your control. The
   installer leaves the display manager, login theme, MIME defaults, file
-  chooser portals and capture permissions alone. See [Fyzen](../apps/fyzen-explorer/README.md)
+  chooser portals and capture permissions alone. See [Fyzen](https://github.com/CyrixJD115/Fyzen-Explorer)
   and [Skulk](SKULK.md) for optional integration.
 
 ## Start and personalize

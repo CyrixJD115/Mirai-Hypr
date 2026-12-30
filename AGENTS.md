@@ -64,7 +64,9 @@ and reveal timing across built-in, personal and AI-assisted themes. Read
   before adding a tool: each one is weighed, and what can run a command is `Run`.
 - `apps/rt` is a submodule with [its own repository](https://github.com/CyrixJD115/Rt)
   and lock file, outside the workspace. Change it there. Nothing of Mirai belongs in
-  it. Fyzen Explorer is an app of its own and does not depend on it. New windows are
+  it. `apps/fyzen-explorer` is one too, with [its repository](https://github.com/CyrixJD115/Fyzen-Explorer): change it there,
+  then follow [these steps](docs/DEVELOPING.md#take-a-newer-fyzen-explorer). The installer
+  fetches it and builds it in the workspace. It does not depend on Rt. New windows are
   written with Rt or Qt Quick, not Iced.
 
 ## Working and checking

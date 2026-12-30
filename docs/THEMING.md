@@ -38,8 +38,8 @@ its own colours, even when a different theme is active.
   [ThemeTile](../shell/parts/ThemeTile.qml) draws the smaller frames on
   picker cards and selection highlights. A tile inherits its parent's reveal.
 - Use the [Rust panel implementation](../apps/crates/fur-ui/src/holo.rs)
-  for Den controls. [DenFrame](../apps/fyzen-explorer/qml/components/DenFrame.qml)
-  and [DenReveal](../apps/fyzen-explorer/qml/components/DenReveal.qml)
+  for Den controls. [DenFrame](https://github.com/CyrixJD115/Fyzen-Explorer/blob/main/qml/components/DenFrame.qml)
+  and [DenReveal](https://github.com/CyrixJD115/Fyzen-Explorer/blob/main/qml/components/DenReveal.qml)
   handle the equivalent surfaces in Fyzen.
 - **Hologram off** uses the soft surfaces. **Motion off** keeps the selected
   style and skips the transition. With **Glow** at zero, the outline and
@@ -72,27 +72,28 @@ themed text renderer. Leave photos and notification attachments unfiltered.
 
 In Den, small emblems use the shared panel frame. Den and Lupus Guard
 light the larger orbit emblem in [scene.wgsl](../apps/crates/fur-ui/src/scene.wgsl).
-Fyzen's [Icone](../apps/fyzen-explorer/qml/views/Icone.qml) applies the
+Fyzen's [Icone](https://github.com/CyrixJD115/Fyzen-Explorer/blob/main/qml/views/Icone.qml) applies the
 shared Qt shader to themed icons. Original-colour mode, explicit file icon
 assignments and the icon chooser retain the source image.
 
 ## Rebuild Qt effects
 
 The shell loads Qt shader bundles directly. Fyzen packages a matching copy
-so it can run independently. From the root, after editing a shader, run
+so it can run independently. It is a repository of its own, so that copy needs a
+commit there. From the root, after editing a shader, run
 
 ```sh
 for effect in holo icon; do
     src="shell/shaders/$effect.frag"
     /usr/lib/qt6/bin/qsb --glsl "100 es,120,150,300 es" -o "$src.qsb" "$src"
-    cp "$src" "$src.qsb" apps/fyzen-explorer/assets/shaders/
+    cp "$src" apps/fyzen-explorer/assets/shaders/
 done
+apps/fyzen-explorer/packaging/make-shaders.sh # also for macOS and Windows
 ```
 
 Fyzen has effects of its own beside those copies: `digital` writes files in and
 breaks them up, `corredor` and `rack` draw the hall and the racks of its Racks
-view. Edit them in `apps/fyzen-explorer/assets/shaders` and build them with the
-same `qsb` options. Each has a plain counterpart in QML for Hologram off and
+view. Edit them in its repository and build them with `packaging/make-shaders.sh`. Each has a plain counterpart in QML for Hologram off and
 for drawing without a GPU.
 
 Use the `qsb` from your Qt 6 installation. Keep the uniform names and types

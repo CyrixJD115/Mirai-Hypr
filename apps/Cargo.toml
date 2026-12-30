@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = ["crates/*", "lupus-guard", "den", "pawprint", "fyzen-explorer", "skulk"]
+# fyzen-explorer is a submodule. It has a lock file of its own, but here ours counts.
 # Rt is a project of its own with its own lock file. Apps here use it by path.
 exclude = ["rt", "mirai"]
 

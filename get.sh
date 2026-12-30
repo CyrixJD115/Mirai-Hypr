@@ -35,7 +35,8 @@ main() {
 
     if [[ -e $home ]]; then
         [[ -e $home/.git && $(git -C "$home" remote get-url origin 2>/dev/null) == "$repo" ]] || stop "There is another folder at $home. Move it away first."
-        [[ -z $(git -C "$home" status --porcelain) ]] || stop "There are changes of your own in $home. Commit or remove them first."
+        # The installer looks after Fyzen Explorer, a submodule.
+        [[ -z $(git -C "$home" status --porcelain --ignore-submodules=all) ]] || stop "There are changes of your own in $home. Commit or remove them first."
         printf '\n  Looking for what is new…\n'
         git -C "$home" pull --quiet --ff-only || stop "Could not update $home."
     else

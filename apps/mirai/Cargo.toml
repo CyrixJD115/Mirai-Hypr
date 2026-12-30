@@ -1,5 +1,5 @@
-# A workspace of its own: the installer builds the one above from a clone without
-# submodules, and this needs apps/rt.
+# A workspace of its own: the installer builds the one above and fetches only the
+# submodule for that, Fyzen Explorer. This needs apps/rt.
 [workspace]
 
 [package]
