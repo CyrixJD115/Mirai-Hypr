@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Mirai
+GenericName=Desktop Settings
+Comment=Panels and settings of the Mirai desktop
+Exec=mirai-den
+Icon=org.mirai.Den
+Terminal=false
+Categories=Settings;DesktopSettings;Qt;
+Keywords=panel;bar;dock;taskbar;settings;den;mirai;furarchy;
+StartupWMClass=org.mirai.Den

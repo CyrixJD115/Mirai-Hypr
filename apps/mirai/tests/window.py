@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Uses the real window as a person would, on a made-up desktop without a
+screen. usage: tests/window.py PROGRAM OUT"""
+import json, os, pathlib, shutil, subprocess, sys, time
+sys.path.insert(0, os.path.dirname(__file__))
+from desk import Desk
+
+out = pathlib.Path(sys.argv[2]).resolve(); out.mkdir(parents=True, exist_ok=True)
+bin_ = out / "bin"; shutil.rmtree(bin_, ignore_errors=True); bin_.mkdir()
+program = bin_ / "mirai-den"; shutil.copy(sys.argv[1], program)
+# The old Den, which only notes what it was asked.
+(bin_ / "den").write_text(f'#!/bin/sh\necho "$*" >>{out}/den.log\n[ "$1" = panel ] && {{ echo "den: the shell does not run" >&2; exit 1; }}\nexit 0\n'); (bin_ / "den").chmod(0o755)
+bad = 0
+def check(what, good, more=""):
+    global bad
+    bad += not good
+    print("ok  " if good else "BAD ", what, "" if good else more)
+def say(x): return f'console.warn("SAID " + ({x}))'
+ADOPT = 'hand.tap("adopt")'
+P = "body.item"
+def part(d, id): return next(q for p in d.panels()["panels"] for q in p["parts"] if q["id"] == id)
+def panel(d, id): return next(p for p in d.panels()["panels"] if p["id"] == id)
+def reach(key, inside=0): return f'page.reveal({P}.find("{key}"))', "0"
+
+with Desk(out / "desk") as d:
+    code, log = d.run(program, [say(f'{P}.o.all.length + " " + here.name'), ADOPT, "0", say(f'{P}.o.all.map(p => p.name) + " " + {P}.o.main')])
+    check("begins without panels, and makes them of the bar and dock", code == 0 and "SAID 0 Panels" in log and "SAID Bar,Small bar,Dock DP-6" in log, log)
+    check("nothing is wrong in its own words", all("SAID" in l for l in log.strip().splitlines()), log)
+    old = (d.config / "panels.json").read_text()
+
+    code, log = d.run(program, ['hand.tap("panel dock")', "0", 'hand.tap("chip apps")', "0", say(f'{P}.sort.title + "/" + {P}.names'), *reach("mark"),
+        f'hand.tap({P}.find("mark").line, {P}.find("mark").line.width - 60)', "0", say("Rt.state.undo"), 'hand.key("Ctrl+Z")', "0", say('text.text'), 'hand.key("Ctrl+Shift+Z")', "0", say(f'JSON.stringify({P}.part.set)')])
+    check("a part has its own options and those of all parts", "SAID Apps/Apps,Look,Behaviour" in log, log)
+    check("a choice, undone and done again", "SAID Undone: Apps in Dock: Open marks" in log or "SAID Undone:" in log, log)
+    check("and it is saved", part(d, "apps")["set"].get("mark") == "none", json.dumps(part(d, "apps")) + log)
+
+    code, log = d.run(program, ['hand.tap("panel dock")', "0", *reach("thick"), f'const l = {P}.find("thick").line; hand.tap(l, l.width - 18 - 94 - 210 + 202)', "0", "0", *reach("fit"), say(f'{P}.find("length").visible'),
+        f'const l = {P}.find("fit").line; hand.tap(l, l.width - 60)', "0", say(f'{P}.find("length").visible'), *reach("where"), f'const l = {P}.find("where").line; hand.tap(l, l.width - 60)', "0", say(f'JSON.stringify({P}.home.v.where)')])
+    v = panel(d, "dock")["set"]
+    check("a slider, to its end", v.get("thick") == 128, str(v) + log)
+    check("what depends on another option comes and goes", "SAID false" in log and "SAID true" in log and v.get("fit") == "custom", str(v) + log)
+    check("screens can be chosen", v.get("where") == "chosen", str(v) + log)
+
+    code, log = d.run(program, ["root.height = 1700", 'hand.tap("add")', "0", 'hand.type("weath")', 'hand.tap("add weather")', "0", say(f'{P}.home.parts.length + " " + {P}.o.picked'), 'hand.tap("remove part")', "0", say("text.text"), 'hand.tap("chip clock")', 'hand.drag("chip clock", 0, -84)', "0", "0",
+        say(f'{P}.home.parts.map(q => q.key)'), 'hand.tap("chip left")', 'hand.key("Alt+Right")', "0", say(f'{P}.home.parts.slice(0, 3).map(q => q.key)'),
+        'hand.tap("remove part")', "0", 'hand.tap("panel small-bar")', "0", 'hand.tap("chip left-2")', "0", 'hand.tap("remove part")', "0", say("text.text")])
+    check("a part is added and goes again", "SAID 17 weather" in log and "SAID Weather removed." in log, log)
+    check("dragging moves it", "SAID clock,left,codex" in log, log)
+    check("so do the arrow keys", "SAID clock,codex,left" in log, log)
+    check("the last button of a sidebar stays", [q["id"] for p in d.panels()["panels"] for q in p["parts"] if q["kind"] == "left"] == ["left-2"] and "last button" in log, log)
+
+    code, log = d.run(program, ['hand.tap("screen DP-4")', "0", say(f'{P}.o.main'), 'hand.tap("new")', "0", say(f'{P}.home.name + " " + {P}.home.parts.length'), 'hand.tap("copy panel")', "0", 'hand.tap("remove panel")', "0", say("text.text"), 'hand.tap("edit")', "0", say("text.text")])
+    check("another main screen", "SAID DP-4" in log and d.panels()["main"] == "DP-4", log)
+    check("a new panel, a copy and one less", "SAID Panel 0" in log and [p["name"] for p in d.panels()["panels"]].count("Panel") == 1, log)
+    check("what the shell refuses is said", "SAID the shell does not run" in log, log)
+
+    # Another program changes the panels while the window is open.
+    d.env["RT_STEP"] = "900"
+    env = d.env | {"QT_QPA_PLATFORM": "offscreen", "QT_QUICK_BACKEND": "software", "RT_SHOT": str(out / "outside.png"), "RT_STEP": "900", "RT_WAIT": "1800",
+        "RT_SCRIPT": "\n".join(['page.contentY = 400', f'{P}.children[0].forceActiveFocus()', say(f'{P}.o.all.length + " " + page.contentY'), "0", "0", say(f'{P}.o.all.length + " " + page.contentY + " " + Look.accent')])}
+    p = subprocess.Popen([program], env=env, stderr=subprocess.PIPE, text=True)
+    time.sleep(3.2)
+    (d.config / "new.json").write_text(old); os.replace(d.config / "new.json", d.config / "panels.json")
+    (d.config / "hypr-shell.json").write_text(json.dumps(d.desktop() | {"theme": "furarchy-ember"}))
+    log = p.communicate(timeout=60)[1]
+    check("changes from outside show, and the page stays where it is", "SAID 4 400" in log and "SAID 3 400" in log, log)
+    check("so does another theme", "#ff" in log.lower().rsplit("said", 1)[-1], log)
+
+with Desk(out / "desk") as d:
+    code, log = d.run(program, [say("here.name"), *(f'page.reveal({P}.find("desktop:holoGlow"))', "0"), f'const l = {P}.find("desktop:holoGlow").line; hand.tap(l, l.width - 18 - 94 - 210 + 202)', "0", say("Look.o.glow"), 'hand.key("Ctrl+K")', "0", 'hand.type("corner radius")', "0", 'hand.key("Return")', "0", "0", "0", say('here.name + " " + (page.contentY >= 0) + " " + root.over')], "hologram")
+    check("opens at a page by its name", "SAID Hologram" in log, log)
+    check("a setting changes the window itself", "SAID 2" in log and d.desktop().get("holoGlow") == 2, log)
+    check("search leads to the page", "SAID Windows true " in log, log)
+    code, log = d.run(program, ['hand.key("Ctrl+H")', "0", say('inside.item.all[0].name + " " + inside.item.all[0].was + " " + inside.item.all[0].now'), 'hand.key("Escape")', "0", say('"over:" + root.over'), 'hand.tap("nav Shortcuts")', "0", 'hand.tap("old")', "0", say("here.kind")], "Windows")
+    check("the history says what was and what is", "SAID Glow (The look) as usual 2.0" in log, log)
+    check("pages of the old Den open there", "open Shortcuts" in (out / "den.log").read_text(), log)
+    code, log = d.run(program, ["0"], "nowhere")
+    code, log2 = d.run(program, [say('root.here.name'), 'hand.tap("filter")', 'hand.type("blur")', "0", say("here.kind + Rt.state.values")], "everything")
+    check("a page that is not there is no reason to stop", code == 0 and "SAID Everything" in log2, log + log2)
+
+    # Closing at once must not lose what was just changed.
+    code, log = d.run(program, ['set("desktop:holoGlow", 0.5); Qt.callLater(() => root.close())'], "Hologram", shot="", RT_SHOT="")
+    check("closing at once keeps the last change", d.desktop().get("holoGlow") == 0.5, str(d.desktop().get("holoGlow")) + log)
+
+    for how in ({"hologram": False}, {"motion": False}):
+        (d.config / "hypr-shell.json").write_text(json.dumps({"theme": "mirai", "tuner": False} | how))
+        code, log = d.run(program, [say("[Look.hologram, Look.motion, Look.opening]"), 'hand.tap("nav Alerts")', "0", say("here.name + part(9)")])
+        check(f"with {how}", ("SAID false,true,520" if "hologram" in how else "SAID true,false,0") in log and "SAID Alerts1" in log and log.count("\n") == 2, log)
+print("BAD:", bad)
+sys.exit(bad > 0)
