@@ -25,6 +25,7 @@ them from your next start. Until then, or without them, in a terminal:
     den fetch [THEME]       # fastfetch in its look; for plain fastfetch: den set desktop:dressFetch true
     den agent run "TASK"    # give a task to Claude Code, Codex, ZCode, opencode or a local model
     den agent plan "mon-fri 9:00" "TASK"    # the same at a time; also plans, now ID, forget ID
+    den about               # what Mirai is, where it comes from and who makes it
     den help                # everything else
 
 Do not edit these files by hand while the desktop runs, Den writes them too:

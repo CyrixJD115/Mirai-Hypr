@@ -3,11 +3,12 @@
 <h1 align="center">Mirai-Hypr</h1>
 
 <p align="center">
-Mirai (未来, “future”) is a holographic desktop for Hyprland on Arch Linux.<br>
+Mirai (未来, “future”) is a holographic desktop environment built around Hyprland, for Arch Linux.<br>
 One theme for everything, panels you build yourself, and an undo for every change.
 </p>
 
 <p align="center">
+<a href="#about-mirai">About</a> ·
 <a href="#install">Install</a> ·
 <a href="docs/DESKTOP.md">Using it</a> ·
 <a href="themes/README.md">Themes</a> ·
@@ -16,6 +17,22 @@ One theme for everything, panels you build yourself, and an undo for every chang
 </p>
 
 ![The desktop with Fyzen Explorer, a terminal, a map of the workspaces and a timeline above, and a dock with racks and meters below](docs/desktop.webp)
+
+## About Mirai
+
+| <img src="themes/furarchy-vortex/logo.png" width="96" alt="The fox tail of Furarchy"> | <img src="themes/mirai/logo.png" width="96" alt="The sunrise over two peaks of Mirai"> |
+| :---: | :---: |
+| **Furarchy**, where it began | **Mirai**, what it became |
+
+This project began as **Furarchy**, and grew into something larger. Mirai is more than a look for Hyprland:
+it is a desktop environment of its own, for a time when people and AI agents share a computer. Hyprland draws
+the windows. The panels, the settings and the apps around them are made here, in Rust and QML.
+**[Rt](https://github.com/CyrixJD115/Rt)**, a framework made along with it, gives Rust apps a Qt Quick interface
+without any C++.
+
+It is the idea of [CyrixJD115](https://github.com/CyrixJD115), and largely designed and written by AI: Claude, and
+ChatGPT, mostly Astra. Furarchy lives on as a theme, the dev's favourite.
+**It is still an alpha**, with much more to come. [The whole story](docs/ABOUT.md)
 
 ## Install
 
@@ -119,12 +136,14 @@ den theme synth          # change the theme
 den fetch                # fastfetch, with the theme's logo in letters
 den panel list           # panels and their parts
 den undo                 # take the last change back
+den about                # where all this comes from
 ```
 
 ## Guides
 
 | For using it | For building on it |
 | --- | --- |
+| [About Mirai](docs/ABOUT.md) | [What is planned](docs/ROADMAP.md) |
 | [Install, update and restore](docs/INSTALL.md) | [Working on Mirai](docs/DEVELOPING.md): layout, tests, plugins |
 | [Panels, island, sound and performance](docs/DESKTOP.md) | [How panels work](docs/PANELS.md) |
 | [Themes](themes/README.md) | [Theme rendering](docs/THEMING.md) |
@@ -135,5 +154,4 @@ den undo                 # take the last change back
 
 The shell builds on [illogical-impulse](https://github.com/end-4/dots-hyprland) by end-4, so `shell/` is
 [GPL-3](shell/LICENSE). [Quickshell](https://quickshell.org) draws it, and [Rt](https://github.com/CyrixJD115/Rt)
-joins Rust and QML in the newer apps. The project began as Furarchy, and that name lives on in one theme and in
-the configuration paths.
+joins Rust and QML in the new Den.

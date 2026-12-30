@@ -90,6 +90,7 @@ den: control the Mirai desktop
   den agent plans | on ID | off ID | now ID | forget ID    planned tasks
   den agent board | stop ID    what agents do right now, and an end to it
   den agents              what agents did on the desktop
+  den about               what Mirai is, where it comes from and who makes it
   den lock                lock the screen
   den startup             play the power-up again
   den preview             open and close a sample window
@@ -145,6 +146,11 @@ fn act(words: &[&str], json: bool) -> Result<(), String> {
     match *words {
         ["-h" | "--help" | "help"] => {
             print!("{HELP}");
+            Ok(())
+        }
+        ["about"] => {
+            if json { return show(&den_core::about::page()); }
+            print!("{}", den_core::about::text(80));
             Ok(())
         }
         ["theme", "list"] => {

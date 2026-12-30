@@ -1,6 +1,7 @@
 //! What every Mirai program shares: the desktop's settings and themes.
 //! No window code belongs here.
 
+pub mod about;
 pub mod pad;
 pub mod addons;
 pub mod agents;

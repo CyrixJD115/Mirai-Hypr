@@ -41,6 +41,7 @@ impl Den {
         let file = den_core::shell_dir().join("panel/catalog.json");
         let raw: Value = std::fs::read(&file).ok().and_then(|t| serde_json::from_slice(&t).ok()).unwrap_or_default();
         rt.set("catalog", raw);
+        rt.set("about", den_core::about::page());
         self.show(rt);
     }
 
@@ -89,6 +90,7 @@ impl Den {
             How::Part(_, large) => (large, "part"),
             How::Panels => ("At the edges of your screens", "panels"),
             How::Everything => ("All of Hyprland", "everything"),
+            How::About => ("From Furarchy to the future", "about"),
             How::Old => (self.page.name, "old"),
         };
         let total = self.store.all.iter().filter(|s| s.id.starts_with("hypr:")).count();

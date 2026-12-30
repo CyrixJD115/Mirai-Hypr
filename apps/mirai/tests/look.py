@@ -23,6 +23,9 @@ SHOTS = {
     "soft": ({"hologram": False}, [ADOPT, "0"], 1200, 820),
     "still": ({"motion": False}, [ADOPT, 'hand.tap("chip clock")', "0"], 1200, 820),
     "small": ({"theme": "furarchy-aurora"}, [ADOPT, "0"], 760, 520),
+    "about": ({}, ['root.go("About")', "0", "0"], 1200, 1560),
+    "about-furarchy": ({"theme": "furarchy-vortex", "hologram": False}, ['root.go("About")', "0", "0"], 1200, 1560),
+    "about-small": ({}, ['root.go("About")', "0", "0"], 760, 900),
     "opening": ({"holoDuration": 1200, "motionSpeed": 0.5}, [ADOPT, "0", 'root.arrive()'], 1200, 820),
 }
 for name, (desktop, steps, w, h) in SHOTS.items():

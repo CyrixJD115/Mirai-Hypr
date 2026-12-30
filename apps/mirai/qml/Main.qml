@@ -125,9 +125,10 @@ Window {
             Loader {
                 id: body
                 width: parent.width
-                sourceComponent: root.here.kind === "panels" ? panels : root.here.kind ? rows : null
+                sourceComponent: root.here.kind === "panels" ? panels : root.here.kind === "about" ? about : root.here.kind ? rows : null
                 Component { id: rows; Rows { win: root } }
                 Component { id: panels; PanelsPage { win: root } }
+                Component { id: about; About { win: root } }
             }
         }
     }

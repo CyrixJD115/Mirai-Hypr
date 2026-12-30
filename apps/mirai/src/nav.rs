@@ -11,10 +11,11 @@ pub enum How {
     Part(&'static str, &'static str),
     Panels,
     Everything,
+    About,
     /// Only the old Den has it so far.
     Old,
 }
-use How::{Everything, Old, Panels, Part, Rows};
+use How::{About, Everything, Old, Panels, Part, Rows};
 
 pub struct Entry {
     pub name: &'static str,
@@ -70,6 +71,7 @@ pub const NAV: [(&str, &[Entry]); 6] = [
         e("Dictation", "\u{F036C}", Old),
         e("Lights", "\u{F0335}", Part("lights", "What glows")),
         e("Phone", "\u{F011C}", Old),
+        e("About", "\u{F02FD}", About),
     ]),
 ];
 
@@ -89,7 +91,7 @@ pub fn shows(how: How) -> Option<&'static str> {
         Rows(p, _) | Part(p, _) => Some(p),
         Panels => Some("bar"),
         Everything => Some("everything"),
-        Old => None,
+        About | Old => None,
     }
 }
 

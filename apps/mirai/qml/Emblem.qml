@@ -6,6 +6,9 @@ import Rt
 Item {
     id: root
     readonly property real core: width / 2
+    /// Another theme's, where it is not the active one.
+    property url logo: Rt.state.look?.logo ? "file://" + Rt.state.look.logo : "qrc:/art/mirai.svg"
+    property color tone: Look.accent
     component Orbit: ShapePath {
         id: orbit
         property real r: root.core
@@ -17,15 +20,15 @@ Item {
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
         Orbit { strokeWidth: 1; strokeColor: Look.fade(Look.line, 0.8) }
-        Orbit { r: root.core * 1.18; strokeWidth: 1.4; strokeColor: Look.fade(Look.accent, 0.5); strokeStyle: ShapePath.DashLine; dashPattern: [2.2, 1.6] }
+        Orbit { r: root.core * 1.18; strokeWidth: 1.4; strokeColor: Look.fade(root.tone, 0.5); strokeStyle: ShapePath.DashLine; dashPattern: [2.2, 1.6] }
         Orbit { r: root.core * 1.62; strokeWidth: 1; strokeColor: Look.fade(Look.line, 0.7); strokeStyle: ShapePath.DashLine; dashPattern: [1, 4.4] }
     }
     Image {
         id: art
         anchors.centerIn: parent
         width: root.core * 1.36; height: width
-        source: Rt.state.look?.logo ? "file://" + Rt.state.look.logo : "qrc:/art/mirai.svg"
-        sourceSize: Qt.size(96, 96)
+        source: root.logo
+        sourceSize: Qt.size(192, 192)
         fillMode: Image.PreserveAspectFit
         mipmap: true
         visible: !light.active
@@ -38,7 +41,7 @@ Item {
             property var artwork: art
             property vector2d size: Qt.vector2d(width, height)
             property vector2d face: Qt.vector2d(Math.max(1, art.paintedWidth), Math.max(1, art.paintedHeight))
-            property color accent: Look.accent
+            property color accent: root.tone
             property color second: Look.second
             property color tint: Look.second
             property real mono: 0

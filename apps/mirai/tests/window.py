@@ -82,6 +82,9 @@ with Desk(out / "desk") as d:
     code, log = d.run(program, ['set("desktop:holoGlow", 0.5); Qt.callLater(() => root.close())'], "Hologram", shot="", RT_SHOT="")
     check("closing at once keeps the last change", d.desktop().get("holoGlow") == 0.5, str(d.desktop().get("holoGlow")) + log)
 
+    code, log = d.run(program, [say(f'{P}.o.themes.map(t => t.title) + " " + {P}.o.story.length + " " + Look.o.theme'), 'hand.tap("wear Furarchy")', "0", say("Look.o.theme")], "About")
+    check("About tells the story, and its themes can be worn", "SAID Furarchy,Mirai 5 Mirai" in log and "SAID Furarchy" in log.splitlines()[-1] and d.desktop()["theme"] == "furarchy-vortex", log)
+
     for how in ({"hologram": False}, {"motion": False}):
         (d.config / "hypr-shell.json").write_text(json.dumps({"theme": "mirai", "tuner": False} | how))
         code, log = d.run(program, [say("[Look.hologram, Look.motion, Look.opening]"), 'hand.tap("nav Alerts")', "0", say("here.name + part(9)")])
