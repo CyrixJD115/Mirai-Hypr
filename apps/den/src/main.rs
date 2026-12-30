@@ -81,7 +81,7 @@ den: control the Mirai desktop
   den do COMMAND…         run it, and show it in the island until it ends
   den mcp                 for agents: the desktop as tools (Model Context Protocol)
   den agent list          agents on this computer, and whether they know the desktop
-  den agent connect NAME | disconnect NAME    give claude, codex, zcode or hermes Den's tools
+  den agent connect [NAME…] | disconnect NAME  give agents Den's tools and guide; no name: all that are here
   den agent run [--with NAME] [--model M] [--trust safe|ask|trust] [--minutes N]
                 [--resume CHAT] [--in FOLDER] TASK    (--json tells each step)
   den agent runs          tasks that were given, and their answers

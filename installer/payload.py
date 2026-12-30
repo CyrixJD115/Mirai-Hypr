@@ -148,7 +148,7 @@ def sources():
     # Never sweep local builds, credentials, custom packs or editor files into a release.
     if not (ROOT / ".git").exists():
         raise ValueError("Use a git clone so the installer can identify tracked desktop files.")
-    raw = subprocess.check_output(["git", "ls-files", "-z", "--", "shell", "themes", "plugins"], cwd=ROOT)
+    raw = subprocess.check_output(["git", "ls-files", "-z", "--", "shell", "themes", "plugins", "skills"], cwd=ROOT)
     entries = {}
     for name in raw.decode().split("\0"):
         if not name:
@@ -158,7 +158,7 @@ def sources():
             raise ValueError(f"Invalid desktop asset {name}")
         # Store shared icon aliases as ordinary assets.
         entries[name] = File(path.read_bytes(), 0o755 if path.stat().st_mode & 0o111 else 0o644)
-    for required in ("shell/shell.qml", "themes/mirai/theme.json", "plugins/vortex/plugin.json"):
+    for required in ("shell/shell.qml", "themes/mirai/theme.json", "plugins/vortex/plugin.json", "skills/mirai/SKILL.md"):
         if required not in entries:
             raise ValueError(f"Missing tracked desktop file {required}")
     return entries

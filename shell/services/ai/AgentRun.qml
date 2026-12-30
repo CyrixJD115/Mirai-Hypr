@@ -3,7 +3,7 @@ import Quickshell.Io
 
 /**
  * One turn with an agent that has a program of its own (Claude Code, Codex,
- * ZCode, Hermes). `den agent run` starts it, limits it and hands it the desktop.
+ * ZCode, opencode, Hermes). `den agent run` starts it, limits it and hands it the desktop.
  */
 Process {
     id: root

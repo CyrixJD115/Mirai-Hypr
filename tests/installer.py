@@ -238,6 +238,7 @@ class Installer(unittest.TestCase):
         self.assertTrue(self.lua.read_bytes().startswith(original))
         self.assertTrue((self.current / "shell/shell.qml").is_file())
         self.assertTrue((self.current / "plugins/vortex/plugin.json").is_file())
+        self.assertTrue((self.current / "skills/mirai/SKILL.md").is_file())
         sniff = self.bin / "skulk-sniff"
         inode = sniff.stat().st_ino
         self.assertIn("ALREADY UP TO DATE", self.cli("--upgrade", "--autostart", "--yes"))

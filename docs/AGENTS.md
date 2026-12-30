@@ -7,20 +7,40 @@ commands and tool names may still change.
 ## Connect an agent
 
     den agent list                 # what is installed, and what knows the desktop
-    den agent connect claude       # or: codex, zcode, hermes
+    den agent connect              # all that are here; or a name: claude, codex, zcode, opencode
     den agent disconnect claude
 
-This adds `den mcp` to the agent's own MCP servers. It has the tools from its
-next start. Other MCP clients can run the command `den mcp` themselves. Local
-models need no connection: Den gives them the tools for each task.
+This adds `den mcp` to the agent's own MCP servers, and links the guide
+[skills/mirai](../skills/mirai/SKILL.md) to where it looks for skills, so that it knows
+how this desktop works. It has both from its next start. A skill `mirai` of your own is
+left alone. Without a name, Hermes is left out, for the reason below.
+
+Local models need no connection: Den gives them the tools for each task.
+
+An agent can also do it by itself. Paste this into one that has a terminal:
+
+    Set yourself up for my Mirai desktop. Run `den agent list`, then `den agent connect`
+    with your name from that list. Read the guide it names. Then tell me in a few lines
+    what you can do here, and ask me before you change anything.
+
+### Any other agent
+
+One that speaks the Model Context Protocol starts the server `den` by itself. Many
+read it from a file such as this:
+
+    { "mcpServers": { "den": { "command": "den", "args": ["mcp"] } } }
+
+Use the full path of `~/.local/bin/den` if it is not found. One that only has a
+terminal can use the command `den`; `den help` lists everything. Give it the guide, too.
+
+### What to know about some
 
 ZCode's command line has its own default model, apart from the one in its window.
 Until one is chosen, a task for ZCode ends with the command that signs it in.
 
-[skills/mirai](../skills/mirai/SKILL.md) tells an agent how this desktop works, also
-without the tools. Link it to where the agent looks for skills:
-
-    ln -s "$PWD/skills/mirai" ~/.claude/skills/mirai
+**opencode** must be version 2. For a task it gets a server of its own instead of its
+shared one, which could not tell Den whose task it is. Without full trust it ignores the
+settings of the folder it works in, as those could give it a shell.
 
 **Hermes** runs all its chats in one service. Once connected, every one of them has
 the desktop, also those from a messenger such as Telegram. Den cannot tell them
@@ -119,6 +139,7 @@ What an agent can do *without* Den depends on its own program:
 | Claude Code | no shell, no other MCP servers, files only in its folder | everything |
 | Codex | read-only sandbox: it can still read your files | everything |
 | ZCode | guarded mode, without its shell and file writing | everything |
+| opencode | only Den's tools, and reading files in its folder | everything |
 | Hermes | only Den's tools (no `ask`) | everything; Den still asks as set for "Hermes" |
 | Local model | only Den's tools | only Den's tools, without asking |
 
@@ -137,6 +158,8 @@ did, `den history` what changed, and `den undo` takes the last change back.
   times. Settings may be saved by several programs at once: `settings/merge.rs` joins them.
 - Weigh by what it amounts to. A setting that runs a command is `Run`, not
   `Change`. Keep trust itself out of the settings catalog: agents change those.
+- What opencode may do is in `opencode_rules()`. Its permissions can be widened by an agent of
+  the user's; its policies cannot, so both are set.
 - Work on the shell can be tried with the tool `test_shell`, or `tests/shell.sh`.
 
 Tests, none of which needs an account or the network:

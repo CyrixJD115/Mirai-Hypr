@@ -28,7 +28,7 @@ DESKTOP = ("hyprland>=0.57", "quickshell>=0.3", "qt6-5compat", "kirigami",
 EXTRAS = ("libnotify", "playerctl", "pipewire", "wireplumber", "pipewire-pulse", "brightnessctl", "ddcutil",
           "bluez-utils", "hyprpicker", "hyprsunset", "imagemagick", "cava", "wtype", "fd", "tesseract",
           "tesseract-data-eng", "xdg-desktop-portal-hyprland", "cmake", "squashfs-tools", "bubblewrap")
-AGENTS = {"claude": "Claude Code", "codex": "Codex"}
+AGENTS = {"claude": "Claude Code", "codex": "Codex", "opencode": "opencode"}
 
 
 def arguments():
@@ -192,7 +192,7 @@ def run():
         if mode == "desktop" and not existing_hook and not startup_warning:
             items.append(["autostart", "Start with Hyprland", "Adds a line to hyprland.lua" if config.exists() else "Creates a starter hyprland.lua", True])
         if desktop and agents_here():
-            items.append(["agents", "Let agents use it", "Tells " + " and ".join(AGENTS[key] for key in agents_here()) + " about Den", False])
+            items.append(["agents", "Let agents use it", "Tells " + ", ".join(AGENTS[key] for key in agents_here()) + " about Den", False])
         chosen = ui.checklist(items)
         if chosen is None:
             print("  Cancelled. No changes made.")

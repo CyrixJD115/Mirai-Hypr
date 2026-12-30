@@ -43,7 +43,7 @@ clone this repository and run `./install.sh`.
 | **[Island](docs/DESKTOP.md#island-and-right-sidebar)** | Music, timers, search, image search and song recognition in one place |
 | **[Widgets](docs/WIDGETS.md)** | On the desktop, in panels and over games |
 | **[Gaming](docs/GAMING.md)** | Game mode, power profiles, frame limits and readings |
-| **[Agents](docs/AGENTS.md)** | Claude Code, Codex, ZCode and local models can work on the desktop, with the permissions you give |
+| **[Agents](#talk-to-your-desktop)** | Claude Code, Codex, ZCode, opencode and local models can work on the desktop, with the permissions you give |
 
 And five apps that follow the theme:
 
@@ -67,6 +67,26 @@ setting by name. Each copy of a part has its own options.
 - **Shapes:** floating, islands, notch, wave, arch, orbit and more. Panels that meet in a corner become one frame.
 - **By themselves:** rules change a panel on battery or in fullscreen, and profiles switch whole arrangements.
 - **Dropping:** a file, folder or app dropped on a panel stays there as a button.
+
+## Talk to your desktop
+
+Do you use Claude Code, Codex, ZCode or opencode? One command gives all of them the desktop and a guide to it:
+
+```sh
+den agent connect
+```
+
+Or let an agent do it. Paste this into one that has a terminal:
+
+```text
+Set yourself up for my Mirai desktop. Run `den agent list`, then `den agent connect` with your name from
+that list. Read the guide it names. Then tell me in a few lines what you can do here, and ask me before
+you change anything.
+```
+
+After a restart it can do things like *"put a slim panel on the left with CPU and memory"*. Its changes through Den
+are in the history and can be undone, and Den asks you before the risky ones. The [agent guide](docs/AGENTS.md) covers
+trust, local models, planned tasks and other agents. None of this is needed: Mirai works the same without AI.
 
 ## Themes
 

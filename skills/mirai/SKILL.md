@@ -13,14 +13,16 @@ The name `furarchy` lives on only in paths and shortcuts.
 ## Change something
 
 Prefer the MCP server **den** (`den mcp`) when its tools are there. Every change is
-shown at once, asks where it should, and can be undone. Otherwise, in a terminal:
+shown at once, asks where it should, and can be undone. If you do not have them and the
+user wants you to: `den agent connect NAME` with your name from `den agent list`; you have
+them from your next start. Until then, or without them, in a terminal:
 
     den search WORDS        # which setting it is, with its id
     den get ID --json       # its value and what it accepts
     den set ID VALUE
     den history | den undo  # what changed, and back
     den theme NAME          # and: den theme list
-    den agent run "TASK"    # give a task to Claude Code, Codex, ZCode or a local model
+    den agent run "TASK"    # give a task to Claude Code, Codex, ZCode, opencode or a local model
     den agent plan "mon-fri 9:00" "TASK"    # the same at a time; also plans, now ID, forget ID
     den help                # everything else
 

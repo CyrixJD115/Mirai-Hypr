@@ -30,16 +30,23 @@ pub fn act(words: &[&str], json: bool) -> Result<(), String> {
             }
             Ok(())
         }
-        ["connect", name] => {
-            let e = Engine::named(name)?;
-            runner::connect(e, true)?;
-            println!("{name} has the desktop's tools from its next start");
-            if e == Engine::Hermes {
-                println!("So does every Hermes chat, also by messenger. What it may do: Den → Agents, as \"Hermes\"");
+        ["connect"] => {
+            // Hermes also answers in messengers: that is for the user to say.
+            let all: Vec<_> = ENGINES.iter().map(|e| e.0).filter(|e| !matches!(e, Engine::Hermes | Engine::Ollama) && runner::installed(*e)).collect();
+            if all.is_empty() {
+                return Err("none is installed that Den knows; see den agent list".into());
             }
-            Ok(())
+            let bad: Vec<_> = all.into_iter().filter_map(|e| connect(e).map_err(|w| format!("{}: {w}", e.id())).err()).collect();
+            if runner::installed(Engine::Hermes) && runner::status(Engine::Hermes).connected == Some(false) {
+                println!("Hermes can have them, too, and then also in its messengers: den agent connect hermes");
+            }
+            if bad.is_empty() { Ok(()) } else { Err(bad.join("\n")) }
         }
-        ["disconnect", name] => runner::connect(Engine::named(name)?, false),
+        ["connect", ref names @ ..] => {
+            let all = names.iter().map(|n| Engine::named(n)).collect::<Result<Vec<_>, _>>()?;
+            all.into_iter().try_for_each(connect)
+        }
+        ["disconnect", name] => runner::connect(Engine::named(name)?, false).map(|_| ()),
         ["runs"] => {
             let all = runner::runs(30);
             if json {
@@ -97,8 +104,24 @@ pub fn act(words: &[&str], json: bool) -> Result<(), String> {
         ["back", id, at] => Store::open().take_back(id, at.parse().map_err(|_| "that is no time")?).map(|n| println!("undone: {n}")),
         ["board"] => crate::show(&board::look()),
         ["board", "follow"] => follow(),
-        _ => Err("usage: den agent list | connect NAME | disconnect NAME | runs | run [--with NAME] [--model M] [--trust safe|ask|trust] [--minutes N] [--resume CHAT] [--in FOLDER] TASK | plan WHEN [--with …] TASK | plans | on ID | off ID | now ID | forget ID | board | stop ID".into()),
+        _ => Err("usage: den agent list | connect [NAME…] | disconnect NAME | runs | run [--with NAME] [--model M] [--trust safe|ask|trust] [--minutes N] [--resume CHAT] [--in FOLDER] TASK | plan WHEN [--with …] TASK | plans | on ID | off ID | now ID | forget ID | board | stop ID".into()),
     }
+}
+
+fn connect(e: Engine) -> Result<(), String> {
+    if e != Engine::Ollama && !runner::installed(e) {
+        return Err(format!("{} is not installed", e.title()));
+    }
+    let guide = runner::connect(e, true)?;
+    println!("{} has the desktop's tools from its next start", e.title());
+    match guide {
+        Ok(file) => println!("  its guide: {}", file.display()),
+        Err(why) => println!("  no guide: {why}"),
+    }
+    if e == Engine::Hermes {
+        println!("  So does every Hermes chat, also by messenger. What it may do: Den → Agents, as \"Hermes\"");
+    }
+    Ok(())
 }
 
 fn first(s: &str) -> String {

@@ -24,14 +24,16 @@ pub enum Engine {
     Claude,
     Codex,
     Zcode,
+    Opencode,
     Hermes,
     Ollama,
 }
 
-pub const ENGINES: [(Engine, &str, &str); 5] = [
+pub const ENGINES: [(Engine, &str, &str); 6] = [
     (Engine::Claude, "claude", "Claude Code"),
     (Engine::Codex, "codex", "Codex"),
     (Engine::Zcode, "zcode", "ZCode"),
+    (Engine::Opencode, "opencode", "opencode"),
     (Engine::Hermes, "hermes", "Hermes"),
     (Engine::Ollama, "ollama", "Local model"),
 ];
@@ -95,6 +97,26 @@ pub enum Told {
 
 fn on_path(name: &str) -> Option<PathBuf> {
     std::env::split_paths(&std::env::var_os("PATH")?).map(|d| d.join(name)).find(|p| p.is_file())
+}
+
+fn home() -> PathBuf {
+    std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default()
+}
+
+/// The folder a variable names, or one in the home.
+fn place(var: &str, usual: &str) -> PathBuf {
+    std::env::var_os(var).filter(|v| !v.is_empty()).map_or_else(|| home().join(usual), PathBuf::from)
+}
+
+/// The program of an agent. The desktop may not have the PATH of a terminal,
+/// and opencode's installer puts it only there.
+fn program(e: Engine) -> PathBuf {
+    let beside = home().join(".opencode/bin/opencode");
+    match on_path(e.id()) {
+        Some(p) => p,
+        None if e == Engine::Opencode && beside.is_file() => beside,
+        None => e.id().into(),
+    }
 }
 
 /// Where all runs work unless told otherwise: an empty place of their own,
@@ -237,6 +259,25 @@ fn command(how: &How, by: &str, task: &str, session: Option<&str>) -> Result<(Co
             c.args(["--prompt", task]);
             Ok((c, false))
         }
+        Engine::Opencode => {
+            let mut c = Command::new(program(how.engine));
+            // Its usual service is shared by all chats, and would not know who this is.
+            c.args(["run", "--standalone", "--format", "json", "--title", by]);
+            c.env("OPENCODE_CONFIG_CONTENT", opencode_rules(&den, by, how.trust).to_string());
+            if full {
+                c.arg("--auto");
+            } else {
+                // The settings in a folder go before ours: they could give it a shell.
+                c.env("OPENCODE_DISABLE_PROJECT_CONFIG", "1");
+            }
+            if !how.model.is_empty() {
+                c.args(["--model", &how.model]);
+            }
+            if let Some(s) = session {
+                c.args(["--session", s]);
+            }
+            Ok((c, true))
+        }
         Engine::Hermes => {
             // Its chats run in a service of its own, which many share: there
             // is no way to tell Den through it how far this one is trusted.
@@ -257,6 +298,30 @@ fn command(how: &How, by: &str, task: &str, session: Option<&str>) -> Result<(Co
         }
         Engine::Ollama => Err("a local model has no program of its own".into()),
     }
+}
+
+/// opencode's settings for one task. Without full trust it has Den's tools and
+/// reads in its folder. An agent's own rules go before `permissions`, but
+/// nothing goes before `policies`.
+fn opencode_rules(den: &str, by: &str, trust: Mode) -> Value {
+    const READS: [&str; 4] = ["read", "glob", "grep", "skill"];
+    let rule = |action: &str, resource: &str, effect: &str| json!({ "action": action, "resource": resource, "effect": effect });
+    let mut all = json!({ "mcp": { "servers": { "den": {
+        "type": "local", "command": [den, "mcp"], "environment": { "DEN_AGENT": by, "DEN_TRUST": trust_word(trust) },
+        // Its tools by their own names, and time for the user to answer.
+        "codemode": false, "timeout": { "execution": 620_000 },
+    } } } });
+    if trust != Mode::Trust {
+        let mut may = vec![rule("*", "*", "deny"), rule("den_*", "*", "allow")];
+        may.extend(READS.map(|r| rule(r, "*", "allow")));
+        may.extend([rule("read", "*.env", "deny"), rule("read", "*.env.*", "deny"), rule("external_directory", "*", "deny")]);
+        let mut limits = vec![rule("mcp.use", "*", "deny"), rule("mcp.use", "den", "allow"), rule("tool.use", "*", "deny"), rule("tool.use", "den_*", "allow")];
+        limits.extend(READS.map(|r| rule("tool.use", &format!("{r}:*"), "allow")));
+        limits.extend(["read:*.env", "read:*.env.*", "external_directory:*"].map(|r| rule("tool.use", r, "deny")));
+        all["permissions"] = may.into();
+        all["policies"] = limits.into();
+    }
+    all
 }
 
 // ---- understanding what they say ----
@@ -334,6 +399,19 @@ impl Heard {
         }
     }
 
+    fn opencode(&mut self, v: &Value, tell: &mut dyn FnMut(&Told)) {
+        self.begin(&v["sessionID"], tell);
+        match v["type"].as_str() {
+            Some("text") => self.say(v["part"]["text"].as_str().unwrap_or_default(), tell),
+            Some("tool_use") => tell(&Told::Tool { name: plain_tool(v["part"]["tool"].as_str().unwrap_or("tool")) }),
+            Some("error") => {
+                self.end = Some(false);
+                self.words = v["error"]["message"].as_str().or(v["error"]["data"]["message"].as_str()).unwrap_or("it failed").into();
+            }
+            _ => {}
+        }
+    }
+
     fn hermes(&mut self, v: &Value, tell: &mut dyn FnMut(&Told)) {
         self.begin(&v["session_id"], tell);
         match v["type"].as_str() {
@@ -369,9 +447,9 @@ impl Heard {
     }
 }
 
-/// `mcp__den__take_picture` is `take_picture`.
+/// `mcp__den__take_picture` is `take_picture`, and so is `den_take_picture`.
 fn plain_tool(name: &str) -> String {
-    name.strip_prefix("mcp__den__").unwrap_or(name).into()
+    name.strip_prefix("mcp__den__").or_else(|| name.strip_prefix("den_")).unwrap_or(name).into()
 }
 
 // ---- running ----
@@ -511,6 +589,7 @@ fn outside(how: &How, by: &str, task: &str, session: Option<&str>, dir: Option<&
             match how.engine {
                 Engine::Claude => heard.claude(&v, tell),
                 Engine::Hermes => heard.hermes(&v, tell),
+                Engine::Opencode => heard.opencode(&v, tell),
                 _ => heard.codex(&v, tell),
             }
         }
@@ -770,14 +849,12 @@ pub struct Status {
 }
 
 fn zcode_config() -> PathBuf {
-    let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
-    std::env::var_os("ZCODE_STORAGE_DIR").filter(|v| !v.is_empty()).map_or_else(|| home.join(".zcode"), PathBuf::from).join("cli/config.json")
+    place("ZCODE_STORAGE_DIR", ".zcode").join("cli/config.json")
 }
 
 /// Whether its settings have a server "den". Asking the program takes seconds.
 fn hermes_has_den() -> bool {
-    let home = std::env::var_os("HERMES_HOME").filter(|v| !v.is_empty()).map_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".hermes"), PathBuf::from);
-    std::fs::read_to_string(home.join("config.yaml")).is_ok_and(|t| yaml_has(&t, "mcp_servers", "den"))
+    std::fs::read_to_string(place("HERMES_HOME", ".hermes").join("config.yaml")).is_ok_and(|t| yaml_has(&t, "mcp_servers", "den"))
 }
 
 /// Whether `key` stands directly in the block `block` of a YAML file.
@@ -789,14 +866,31 @@ fn yaml_has(text: &str, block: &str, key: &str) -> bool {
     inside.any(|l| depth(l) == first && name(l).as_deref() == Some(key))
 }
 
-fn knows_den(program: &str) -> bool {
-    Command::new(program).args(["mcp", "get", "den"]).stdin(Stdio::null()).output().is_ok_and(|o| o.status.success())
+/// What Claude Code or Codex says about its server "den", if it has one.
+fn knows_den(program: &str) -> Option<String> {
+    let out = Command::new(program).args(["mcp", "get", "den"]).stdin(Stdio::null()).output().ok()?;
+    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
+}
+
+/// opencode has a file with comments and one without. It reads both, and
+/// asking it would start its service.
+fn opencode_configs() -> [PathBuf; 2] {
+    let dir = std::env::var_os("OPENCODE_CONFIG_DIR").filter(|v| !v.is_empty()).map_or_else(|| place("XDG_CONFIG_HOME", ".config").join("opencode"), PathBuf::from);
+    ["opencode.json", "opencode.jsonc"].map(|n| dir.join(n))
+}
+
+fn has_den(file: &Path) -> bool {
+    match crate::desktop::read(file) {
+        Ok(c) => !c.get("mcp").unwrap_or(&Value::Null)["servers"]["den"].is_null(),
+        // One with notes in it, which are not JSON.
+        Err(_) => std::fs::read_to_string(file).is_ok_and(|t| t.contains("\"mcp\"") && t.contains("\"den\"")),
+    }
 }
 
 pub fn installed(e: Engine) -> bool {
     match e {
         Engine::Zcode => on_path("zcode").or_else(|| on_path("zcode.AppImage")).is_some() || std::env::var_os("HOME").is_some_and(|h| Path::new(&h).join(".local/bin/zcode.AppImage").is_file()),
-        _ => on_path(e.id()).is_some(),
+        _ => program(e).is_file(),
     }
 }
 
@@ -804,10 +898,13 @@ pub fn status(e: Engine) -> Status {
     let mut s = Status { id: e.id(), title: e.title(), installed: installed(e), connected: None, models: vec![] };
     match e {
         Engine::Claude | Engine::Codex => {
-            s.connected = Some(s.installed && knows_den(e.id()));
+            s.connected = Some(s.installed && knows_den(e.id()).is_some());
         }
         Engine::Zcode => {
-            s.connected = Some(crate::desktop::read(&zcode_config()).is_ok_and(|c| !c.get("mcp").unwrap_or(&Value::Null)["servers"]["den"].is_null()));
+            s.connected = Some(has_den(&zcode_config()));
+        }
+        Engine::Opencode => {
+            s.connected = Some(opencode_configs().iter().any(|f| has_den(f)));
         }
         Engine::Hermes => {
             s.connected = Some(hermes_has_den());
@@ -819,19 +916,72 @@ pub fn status(e: Engine) -> Status {
     s
 }
 
-/// Give an agent the desktop's tools for good, or take them away again.
-pub fn connect(e: Engine, on: bool) -> Result<(), String> {
+/// Give an agent the desktop's tools for good, or take them away again, and
+/// the guide with them. Where the guide is; `Err` in it when only that failed.
+pub fn connect(e: Engine, on: bool) -> Result<Result<PathBuf, String>, String> {
+    tools(e, on)?;
+    Ok(guide(e, on))
+}
+
+/// The folder in which an agent looks for skills. Codex and opencode share one.
+fn skills(e: Engine) -> Option<PathBuf> {
+    Some(match e {
+        Engine::Claude => place("CLAUDE_CONFIG_DIR", ".claude").join("skills"),
+        Engine::Codex | Engine::Opencode => home().join(".agents/skills"),
+        Engine::Zcode => home().join(".zcode/skills"),
+        Engine::Hermes => place("HERMES_HOME", ".hermes").join("skills"),
+        Engine::Ollama => return None,
+    })
+}
+
+/// A link to the guide that came with this desktop, so that it stays as new as that.
+fn guide(e: Engine, on: bool) -> Result<PathBuf, String> {
+    let ours = crate::shell_dir().parent().map(|p| p.join("skills/mirai")).filter(|p| p.join("SKILL.md").is_file()).ok_or("the guide did not come with this installation")?;
+    let link = skills(e).ok_or("it takes no guide")?.join("mirai");
+    let shared = [Engine::Codex, Engine::Opencode].into_iter().any(|o| o != e && skills(o) == skills(e) && status(o).connected == Some(true));
+    link_guide(&ours, &link, on || shared)?;
+    Ok(ours.join("SKILL.md"))
+}
+
+/// Only a link to a guide of ours is changed: what the user put there stays.
+fn link_guide(ours: &Path, link: &Path, on: bool) -> Result<(), String> {
+    let say = |e: std::io::Error| format!("{}: {e}", link.display());
+    match (std::fs::read_link(link), link.symlink_metadata()) {
+        (Ok(to), _) if to.ends_with("skills/mirai") => {
+            if on && to == ours {
+                return Ok(());
+            }
+            std::fs::remove_file(link).map_err(say)?;
+        }
+        (_, Ok(_)) if on => return Err(format!("{} is something of your own, so it stays", link.display())),
+        _ => {}
+    }
+    if on {
+        std::fs::create_dir_all(link.parent().unwrap_or(link)).and_then(|()| std::os::unix::fs::symlink(ours, link)).map_err(say)?;
+    }
+    Ok(())
+}
+
+fn tools(e: Engine, on: bool) -> Result<(), String> {
     let den = den()?;
     let tell = |args: &[&str]| {
-        let out = Command::new(e.id()).args(args).stdin(Stdio::null()).output().map_err(|x| format!("{}: {x}", e.id()))?;
+        let out = Command::new(program(e)).args(args).stdin(Stdio::null()).output().map_err(|x| format!("{}: {x}", e.id()))?;
         if out.status.success() { Ok(()) } else { Err(String::from_utf8_lossy(&out.stderr).trim().to_owned()) }
     };
     match (e, on) {
-        (Engine::Claude, true) => tell(&["mcp", "add", "--scope", "user", "den", "--", &den, "mcp"]),
+        // It does not write over one that is there, which may be of a Den that moved.
+        (Engine::Claude, true) if knows_den(e.id()).is_some_and(|s| s.split_whitespace().any(|w| w == den)) => Ok(()),
+        (Engine::Claude, true) => {
+            let _ = tell(&["mcp", "remove", "--scope", "user", "den"]);
+            tell(&["mcp", "add", "--scope", "user", "den", "--", &den, "mcp"])
+        }
         (Engine::Claude, false) => tell(&["mcp", "remove", "--scope", "user", "den"]),
         (Engine::Codex, true) => tell(&["mcp", "add", "den", "--", &den, "mcp"]),
         (Engine::Codex, false) => tell(&["mcp", "remove", "den"]),
-        (Engine::Zcode, _) => connect_file(&zcode_config(), &den, on),
+        (Engine::Zcode, _) => connect_file(&zcode_config(), on.then(|| json!({ "command": den, "args": ["mcp"] })).as_ref()),
+        // Its own command keeps the notes in its settings. It has none to remove a server.
+        (Engine::Opencode, true) => tell(&["mcp", "add", "--global", "den", "--", &den, "mcp"]),
+        (Engine::Opencode, false) => opencode_configs().iter().filter(|f| has_den(f)).try_for_each(|f| connect_file(f, None).map_err(|e| format!("take \"den\" out yourself, please: {e}"))),
         (Engine::Hermes, _) => connect_hermes(&den, on),
         (Engine::Ollama, _) => Err("local models get the tools from Den by themselves".into()),
     }
@@ -856,7 +1006,7 @@ fn connect_hermes(den: &str, on: bool) -> Result<(), String> {
 }
 
 /// Change one server in a settings file and leave the rest as it is.
-fn connect_file(file: &Path, den: &str, on: bool) -> Result<(), String> {
+fn connect_file(file: &Path, den: Option<&Value>) -> Result<(), String> {
     use std::os::unix::fs::PermissionsExt;
     let mut all = Value::Object(crate::desktop::read(file)?);
     for part in ["/mcp", "/mcp/servers"] {
@@ -864,8 +1014,8 @@ fn connect_file(file: &Path, den: &str, on: bool) -> Result<(), String> {
             return Err(format!("{}: {part} is not what it should be", file.display()));
         }
     }
-    if on {
-        all["mcp"]["servers"]["den"] = json!({ "command": den, "args": ["mcp"] });
+    if let Some(den) = den {
+        all["mcp"]["servers"]["den"] = den.clone();
     } else if let Some(s) = all.pointer_mut("/mcp/servers").and_then(Value::as_object_mut) {
         s.shift_remove("den");
     }
@@ -886,6 +1036,7 @@ mod tests {
             match engine {
                 Engine::Claude => h.claude(&v, &mut tell),
                 Engine::Hermes => h.hermes(&v, &mut tell),
+                Engine::Opencode => h.opencode(&v, &mut tell),
                 _ => h.codex(&v, &mut tell),
             }
         }
@@ -934,6 +1085,60 @@ mod tests {
         assert_eq!(told, [say("Let me look."), Told::Tool { name: "look_at_desktop".into() }, Told::Start { session: "local-1".into() }, say("Mirai")]);
         let (h, _) = hear(Engine::Hermes, &[r#"{"type":"result","session_id":"","exit_code":1,"text":"","error":"invalid_params"}"#]);
         assert_eq!((h.words.as_str(), h.end), ("invalid_params", Some(false)));
+    }
+
+    #[test]
+    fn understands_opencode() {
+        let (h, told) = hear(Engine::Opencode, &[
+            r#"{"type":"step_start","sessionID":"ses_1","part":{"type":"step-start"}}"#,
+            r#"{"type":"tool_use","sessionID":"ses_1","part":{"type":"tool","tool":"den_list_themes","state":{"status":"completed"}}}"#,
+            r#"{"type":"text","sessionID":"ses_1","part":{"type":"text","text":"Mirai"}}"#,
+            r#"{"type":"step_finish","sessionID":"ses_1","part":{"reason":"stop"}}"#,
+        ]);
+        assert_eq!((h.session.as_str(), h.words.as_str()), ("ses_1", "Mirai"));
+        assert_eq!(told, [Told::Start { session: "ses_1".into() }, Told::Tool { name: "list_themes".into() }, Told::Say { words: "Mirai".into() }]);
+        let (h, _) = hear(Engine::Opencode, &[r#"{"type":"error","sessionID":"ses_1","error":{"type":"provider.no-route","message":"Model unavailable"}}"#]);
+        assert_eq!((h.words.as_str(), h.end), ("Model unavailable", Some(false)));
+    }
+
+    #[test]
+    fn opencode_is_held_by_policies() {
+        let last = |v: &Value, action: &str, what: &str| {
+            let fits = |p: &str, s: &str| p == "*" || p == s || p.strip_suffix('*').is_some_and(|p| s.starts_with(p));
+            v["policies"].as_array().unwrap().iter().rfind(|r| r["action"] == action && fits(r["resource"].as_str().unwrap(), what)).unwrap()["effect"].clone()
+        };
+        for trust in [Mode::Safe, Mode::Ask] {
+            let v = opencode_rules("/bin/den", "Tidy", trust);
+            for (what, effect) in [("den_list_themes:*", "allow"), ("read:a.txt", "allow"), ("shell:id", "deny"), ("edit:a.txt", "deny"), ("execute:*", "deny"), ("webfetch:https://x", "deny"), ("external_directory:/etc/*", "deny")] {
+                assert_eq!(last(&v, "tool.use", what), effect, "{what}");
+            }
+            assert_eq!((last(&v, "mcp.use", "other"), last(&v, "mcp.use", "den")), ("deny".into(), "allow".into()));
+        }
+        assert!(opencode_rules("/bin/den", "Tidy", Mode::Trust)["policies"].is_null());
+    }
+
+    #[test]
+    fn the_guide_leaves_what_is_there() {
+        let dir = std::env::temp_dir().join(format!("den-guide-{}", std::process::id()));
+        let (ours, link) = (dir.join("new/skills/mirai"), dir.join("agent/skills/mirai"));
+        std::fs::create_dir_all(&ours).unwrap();
+        for _ in 0..2 {
+            link_guide(&ours, &link, true).unwrap();
+            assert_eq!(std::fs::read_link(&link).unwrap(), ours);
+        }
+        // That of a desktop that is gone.
+        std::fs::remove_file(&link).unwrap();
+        std::os::unix::fs::symlink("/gone/skills/mirai", &link).unwrap();
+        link_guide(&ours, &link, true).unwrap();
+        assert_eq!(std::fs::read_link(&link).unwrap(), ours);
+        link_guide(&ours, &link, false).unwrap();
+        link_guide(&ours, &link, false).unwrap();
+        assert!(link.symlink_metadata().is_err());
+        std::fs::create_dir(&link).unwrap();
+        assert!(link_guide(&ours, &link, true).is_err());
+        link_guide(&ours, &link, false).unwrap();
+        assert!(link.is_dir());
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
@@ -991,14 +1196,14 @@ mod tests {
         std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o600)).unwrap();
         let read = || serde_json::from_slice::<Value>(&std::fs::read(&file).unwrap()).unwrap();
         let before = read();
-        connect_file(&file, "/bin/den", true).unwrap();
+        connect_file(&file, Some(&json!({ "command": "/bin/den" }))).unwrap();
         assert_eq!(read()["mcp"]["servers"]["den"]["command"], "/bin/den");
         assert_eq!(read()["mcp"]["servers"]["rea"]["command"], "rea");
-        connect_file(&file, "/bin/den", false).unwrap();
+        connect_file(&file, None).unwrap();
         assert_eq!(read(), before);
         assert_eq!(file.metadata().unwrap().permissions().mode() & 0o777, 0o600);
         std::fs::write(&file, r#"{"mcp":[]}"#).unwrap();
-        assert!(connect_file(&file, "/bin/den", true).is_err());
+        assert!(connect_file(&file, Some(&json!({}))).is_err());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

@@ -46,20 +46,13 @@ pub struct State {
     pub words: String,
 }
 
-fn den() -> String {
-    std::env::current_exe().map_or_else(|_| "den".into(), |p| p.display().to_string())
-}
-
 pub fn look() -> (Vec<Entry>, Option<bool>) {
     let known = Command::new("claude").args(["mcp", "get", "den"]).output().ok().map(|o| o.status.success());
     (seen(60), known)
 }
 
 pub fn connect(on: bool) -> Result<(), String> {
-    let den = den();
-    let args: Vec<&str> = if on { vec!["mcp", "add", "--scope", "user", "den", "--", &den, "mcp"] } else { vec!["mcp", "remove", "--scope", "user", "den"] };
-    let out = Command::new("claude").args(args).output().map_err(|e| format!("claude: {e}"))?;
-    if out.status.success() { Ok(()) } else { Err(String::from_utf8_lossy(&out.stderr).trim().to_owned()) }
+    den_core::runner::connect(den_core::runner::Engine::Claude, on).map(|_| ())
 }
 
 /// The wishes after an edit, and a name for undoing.

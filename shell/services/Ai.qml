@@ -14,7 +14,7 @@ import qs.services.ai
  * Supports Gemini and OpenAI models.
  * Limitations:
  * - Models get one tool call at a time
- * Agents (Claude Code, Codex, ZCode, Hermes) run in their own program, see AgentRun.
+ * Agents (Claude Code, Codex, ZCode, opencode, Hermes) run in their own program, see AgentRun.
  */
 Singleton {
     id: root
@@ -151,6 +151,15 @@ Singleton {
             "icon": "zcode.png",
             "description": Translation.tr("Agent | Works on your desktop through Den, with your ZCode sign-in"),
             "endpoint": "agent:zcode",
+            "model": "",
+            "requires_key": false,
+            "api_format": "agent",
+        }),
+        "opencode": aiModelComponent.createObject(this, {
+            "name": "opencode",
+            "icon": "opencode",
+            "description": Translation.tr("Agent | Works on your desktop through Den, with the model you chose in opencode"),
+            "endpoint": "agent:opencode",
             "model": "",
             "requires_key": false,
             "api_format": "agent",

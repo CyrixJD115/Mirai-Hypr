@@ -14,10 +14,15 @@ def expect(what, got, want=True):
 STUB = r'''#!/usr/bin/python3 -I
 import json, os, sys, time
 name, args = os.path.basename(sys.argv[0]), sys.argv[1:]
-if args[:2] == ["mcp", "get"]: sys.exit(1)
+if args[:1] == ["mcp"]:
+    with open(os.environ["SEEN"] + "-mcp", "a") as f: f.write(name + " " + " ".join(args) + "\n")
+    if name == "opencode":
+        p = os.path.expanduser("~/.config/opencode"); os.makedirs(p, exist_ok=True)
+        json.dump({"model": "a/b", "mcp": {"servers": {"den": {"command": args[-2:]}, "mine": {}}}}, open(p + "/opencode.json", "w"))
+    sys.exit(args[1] == "get")
 task = "" if name == "zcode" else sys.stdin.read()
 with open(os.environ["SEEN"], "a") as f:
-    f.write(json.dumps({"name": name, "args": args, "task": task, "agent": os.environ.get("DEN_AGENT"), "trust": os.environ.get("DEN_TRUST"), "cwd": os.getcwd()}) + "\n")
+    f.write(json.dumps({"name": name, "args": args, "task": task, "agent": os.environ.get("DEN_AGENT"), "trust": os.environ.get("DEN_TRUST"), "rules": os.environ.get("OPENCODE_CONFIG_CONTENT"), "alone": os.environ.get("OPENCODE_DISABLE_PROJECT_CONFIG"), "cwd": os.getcwd()}) + "\n")
 def say(v): print(json.dumps(v), flush=True)
 if "hang" in task:
     say({"type": "system", "session_id": "s1"}); time.sleep(300)
@@ -30,6 +35,9 @@ if name == "claude":
 elif name == "hermes":
     say({"type": "system", "subtype": "init", "session_id": ""}); say({"type": "text", "text": "hermes "}); say({"type": "text", "text": "did it"})
     say({"type": "result", "session_id": "local-1", "exit_code": 0, "text": "hermes did it"})
+elif name == "opencode":
+    say({"type": "tool_use", "sessionID": "ses_1", "part": {"tool": "den_list_themes"}})
+    say({"type": "text", "sessionID": "ses_1", "part": {"text": "opencode did it"}})
 elif name == "codex":
     say({"type": "thread.started", "thread_id": "t1"})
     say({"type": "item.completed", "item": {"type": "agent_message", "text": "codex did it"}}); say({"type": "turn.completed"})
@@ -56,7 +64,7 @@ with tempfile.TemporaryDirectory(prefix="den-agents-") as tmp:
     tmp = pathlib.Path(tmp); bin = tmp / "bin"; bin.mkdir(); (tmp / "home").mkdir()
     def program(name, text):
         (bin / name).write_text(text); (bin / name).chmod(0o755)
-    for n in ("claude", "codex", "zcode", "hermes"): program(n, STUB)
+    for n in ("claude", "codex", "zcode", "opencode", "hermes"): program(n, STUB)
     program("notify-send", f'#!/bin/sh\necho asked >> "{tmp}/notified"\necho "$ANSWER"\n')
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Ollama)
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -67,7 +75,7 @@ with tempfile.TemporaryDirectory(prefix="den-agents-") as tmp:
     r = den("agent", "run", "--with", "hermes", "x"); expect("Hermes needs to know the desktop first", (r.returncode, "den agent connect hermes" in r.stderr), (1, True))
     (tmp / "home/.hermes").mkdir(parents=True); (tmp / "home/.hermes/config.yaml").write_text("model:\n  default: x\nmcp_servers:\n  den:\n    command: den\n")
     r = den("agent", "run", "--with", "hermes", "--trust", "ask", "x"); expect("and does not promise to ask", (r.returncode, "cannot be told" in r.stderr), (1, True))
-    for name in ("claude", "codex", "zcode", "hermes"):
+    for name in ("claude", "codex", "zcode", "opencode", "hermes"):
         r = den("agent", "run", "--with", name, "--as", "Tidy", "make it blue")
         expect(f"{name} answers", (r.returncode, r.stdout.strip()), (0, f"{name} did it"))
         s = seen()[-1]
@@ -75,7 +83,27 @@ with tempfile.TemporaryDirectory(prefix="den-agents-") as tmp:
         expect(f"{name} works in a place of its own", s["cwd"].endswith("furarchy/agent-work"))
         if name != "zcode": expect(f"{name} gets the task unseen", ("make it blue" in " ".join(s["args"]), s["task"]), (False, "make it blue"))
         r = den("agent", "run", "--with", name, "--trust", "trust", "--resume", "s1", "go on"); a = " ".join(seen()[-1]["args"])
-        expect(f"{name} goes on", "s1" in a); expect(f"{name} is trusted when told", any(w in a for w in ("bypassPermissions", "danger-full-access", "yolo")))
+        expect(f"{name} goes on", "s1" in a); expect(f"{name} is trusted when told", any(w in a for w in ("bypassPermissions", "danger-full-access", "yolo", "--auto")))
+    den("agent", "run", "--with", "opencode", "--trust", "ask", "x"); s = seen()[-1]; rules = json.loads(s["rules"])
+    expect("opencode takes no rules from a folder", s["alone"], "1"); expect("and has a server of its own", "--standalone" in s["args"])
+    expect("and only Den's tools", ({"action": "tool.use", "resource": "*", "effect": "deny"} in rules["policies"], rules["mcp"]["servers"]["den"]["environment"]["DEN_TRUST"]), (True, "ask"))
+
+    # Tools and the guide for good, for all that are here.
+    home, guide = tmp / "home", pathlib.Path(__file__).resolve().parent.parent / "skills/mirai"
+    here = {"FURARCHY_SHELL": str(guide.parent.parent / "shell")}; links = [home / d / "skills/mirai" for d in (".claude", ".agents", ".zcode")]
+    (home / ".zcode/skills/mirai").mkdir(parents=True)
+    r = den("agent", "connect", more=here); expect("all of them at once", (r.returncode, r.stderr), (0, ""))
+    asked = (tmp / "seen-mcp").read_text(); expect("by their own commands", all(w in asked for w in (f"claude mcp add --scope user den -- {DEN} mcp", f"codex mcp add den -- {DEN} mcp", f"opencode mcp add --global den -- {DEN} mcp")))
+    expect("the messenger is left to the user", "hermes mcp" in asked, False)
+    expect("with the guide", [l.is_symlink() and l.readlink() == guide for l in links], [True, True, False]); expect("which it names", str(guide / "SKILL.md") in r.stdout)
+    expect("what the user has there stays", (links[2].is_dir(), "something of your own" in r.stdout), (True, True))
+    expect("again is no harm", den("agent", "connect", "claude", "opencode", more=here).returncode, 0)
+    state = lambda: {a["id"]: a["connected"] for a in json.loads(den("agent", "list", "--json").stdout)}
+    expect("opencode knows it", state()["opencode"]); r = den("agent", "disconnect", "opencode", more=here); expect("and forgets it", (r.returncode, state()["opencode"]), (0, False))
+    expect("with the rest of its settings", json.loads((home / ".config/opencode/opencode.json").read_text()), {"model": "a/b", "mcp": {"servers": {"mine": {}}}})
+    den("agent", "disconnect", "claude", more=here); expect("the guide goes, too", links[0].is_symlink(), False)
+    expect("a wrong name connects nobody", den("agent", "connect", "claude", "nobody", more=here).returncode, 1); expect("not even the first", links[0].is_symlink(), False)
+
     r = den("agent", "run", "--json", "x"); told = [json.loads(l) for l in r.stdout.splitlines()]
     expect("tells each step", [t["is"] for t in told], ["start", "tool", "end"]); expect("names the tool", told[1]["name"], "list_themes")
     r = den("agent", "run", "fail"); expect("says why it failed", (r.returncode, "no account" in r.stderr), (1, True))
