@@ -1,0 +1,14 @@
+{
+  "title": "Traffic",
+  "help": "What comes and goes over the net",
+  "symbol": "swap_vert",
+  "pieces": [
+    {"kind": "icon", "symbol": "south", "size": 70},
+    {"kind": "text", "words": "{down}", "size": 90},
+    {"kind": "graph", "value": "down", "long": 40},
+    {"kind": "icon", "symbol": "north", "size": 70, "tone": "second"},
+    {"kind": "text", "words": "{up}", "size": 90},
+    {"kind": "graph", "value": "up", "long": 40, "tone": "second"}
+  ],
+  "set": {"room": 5}
+}

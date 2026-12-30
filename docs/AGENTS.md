@@ -81,6 +81,24 @@ trust it, `/stop` ends an answer. API models get the same tools and also
     qs -p shell ipc call sidebarLeft chat
     qs -p shell ipc call ai ask "What is playing?"
 
+## Panels
+
+An agent can build and arrange panels, which is what bars and docks are:
+
+| tool | |
+| --- | --- |
+| `list_panels` | panels, their parts with ids, and every kind of part with its options |
+| `add_panel`, `change_panel` | a new one with its parts; its edge, screens, size, shape and hiding |
+| `add_panel_part`, `change_panel_part`, `move_panel_part` | each part has options of its own; widgets, and parts built from pieces, too |
+| `remove_from_panels` | a part or a whole panel; the last button of a sidebar stays |
+
+They count as changes and as deleting. An option that holds a command, such as `click`
+or `reads` of a button, counts as running one, so `safe` asks you first. That goes for commands
+in the pieces of a part you build and in the options of a widget, too, and for allowing a part from
+somebody else to run its own.
+`open_panel` with `panel_editor` lets you go on with the mouse. In a terminal the same
+is `den panel`; see [Panels](PANELS.md).
+
 ## How far to trust it
 
 | | Looks, changes settings, moves windows | Reads private things, runs, builds, closes, deletes |

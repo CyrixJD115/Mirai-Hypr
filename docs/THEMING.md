@@ -17,7 +17,7 @@ For instructions on making or sharing a theme, see the
 | Theme pack | Palette, logo, ordered wallpapers, cover, optional halo and ambient wallpaper effect |
 | Den → Hologram | Hologram on or off, fine or heavy frames, glow, grid, line brightness, reveal direction, duration and motion |
 | Den → Performance | Frame budget and how much detail to draw under load |
-| Icon preferences | Dock, workspace and tray monochrome choices, Fyzen file and folder styles, individual overrides and thumbnail preferences |
+| Icon preferences | Monochrome choices of the app, workspace and tray parts, Fyzen file and folder styles, individual overrides and thumbnail preferences |
 
 Den reads packs in [den-core](../apps/crates/den-core/src/packs.rs). The
 shell consumes `den packs` through [Theme.qml](../shell/core/Theme.qml).
@@ -119,7 +119,9 @@ tests/theme-style.sh build/style-check
   on and off. Inspect `imported.png`, `soft-picker.png` and `fine.png`.
 - Run `python3 -I tests/reveal.py build/reveal-check` to verify the pixel
   bounds of all four transitions. This check uses NumPy and Pillow.
-- For the dock and launcher run `bash tests/dock.sh build/dock-check`.
+- For panels run `tests/panels.sh build/panels-check` and `tests/panels-edit.sh build/edit-check`;
+  for widgets and self-made parts `tests/panels-own.sh build/own-check`;
+  for apps, Start and meters `bash tests/dock.sh build/dock-check`.
   For Den transitions run `bash apps/den/tests/appearance.sh build/den-check`.
 - For Fyzen run `bash apps/den/tests/fyzen.sh build/fyzen-check` after
   building the test pointer with `cargo build --locked --release --manifest-path tests/mouse/Cargo.toml --target-dir build/mouse`.

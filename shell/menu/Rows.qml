@@ -7,7 +7,16 @@ import qs.modules.common.widgets
 Column {
     id: root
     property var rows: []
-    property int over: -1
+    property int over: -1 // lit, by the pointer or the keys
+    onRowsChanged: if (over >= rows.length) over = -1
+    function can(i) { const r = rows[i]; return !!r && !r.line && !r.off }
+    /// The next one that can be taken, and round again.
+    function step(by) {
+        const n = rows.length
+        for (let k = 1; k <= n; k++) { const i = ((over < 0 ? (by > 0 ? -1 : 0) : over) + by * k + n * n) % n; if (can(i)) { over = i; return } }
+    }
+    function seek(text) { const i = rows.findIndex((r, i) => can(i) && String(r.label).toLowerCase().startsWith(text)); if (i >= 0) over = i }
+    function topOf(i) { let y = 0; for (let k = 0; k < i; k++) y += rows[k].line ? 13 : 33; return y }
     property bool nested: false
     signal pick(var row)
     signal hover(var row, real y)
@@ -19,7 +28,7 @@ Column {
             required property var modelData
             required property int index
             readonly property bool rule: !!modelData.line
-            readonly property bool lit: area.containsMouse || root.over === index
+            readonly property bool lit: root.over === index || (root.over < 0 && area.containsMouse)
             width: root.width; height: rule ? 13 : 33
             opacity: modelData.off ? 0.35 : 1
             Rectangle { visible: one.rule; anchors.centerIn: parent; width: parent.width - 24; height: 1; color: Qt.alpha(Theme.neon, 0.22) }
@@ -44,7 +53,8 @@ Column {
                 enabled: !one.rule && !one.modelData.off
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onEntered: { Sounds.play("hover"); root.hover(one.modelData, one.y) }
+                onExited: if (root.over === one.index) root.over = -1
+                onEntered: { root.over = one.index; Sounds.play("hover"); root.hover(one.modelData, one.y) }
                 onClicked: { Sounds.play("toggle" in one.modelData ? one.modelData.on ? "off" : "on" : "press"); root.pick(one.modelData) }
             }
         }

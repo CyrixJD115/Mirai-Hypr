@@ -5,10 +5,11 @@ use crate::{described, plugin, reach, theme};
 use den_core::agents::{self, Act, Answer, Mode, One, Say};
 use den_core::events::{Events, KINDS, Reaction, Step};
 use den_core::settings::desk::{self, Anim, Bind, Rule};
-use den_core::settings::{Store, widgets};
+use den_core::settings::panels::{Catalog, Layout, made, rules};
+use den_core::settings::{Kind, Store, widgets};
 use den_core::walls::SOURCES;
 use den_core::{hypr, packs, plugins, theme as colours};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use std::io::{BufRead, Write};
 use std::process::Command;
 use std::collections::HashMap;
@@ -58,9 +59,9 @@ fn tools() -> Vec<(&'static str, &'static str, Value, bool)> {
     let kinds = KINDS.map(|k| k.0);
     let window = || text("Its address, from look_at_desktop. Without it, the active window.");
     let mut all = vec![
-        ("look_at_desktop", "Screens, workspaces, every window with its address, the active one, theme, widgets and plugins.", obj(&[], &[]), true),
+        ("look_at_desktop", "Screens, workspaces, every window with its address, the active one, theme, panels, widgets and plugins.", obj(&[], &[]), true),
         ("take_picture", "A picture of a screen or a window, to check how something looks.", obj(&[("monitor", text("A screen's name. Without it, the focused one.")), ("window", text("A window's address: only the part of the screen it is on."))], &[]), true),
-        ("find_settings", "Search all settings by words, or list a page: windows, animations, bar, dock, island, launcher, sidebars, widgets, alerts, input. Answers ids, kinds, limits and values.", obj(&[("words", text("Such as: blur size")), ("page", text("A page instead of words"))], &[]), true),
+        ("find_settings", "Search all settings by words, or list a page: windows, animations, bar (what all panels share), island, launcher, sidebars, widgets, alerts, input. Answers ids, kinds, limits and values.", obj(&[("words", text("Such as: blur size")), ("page", text("A page instead of words"))], &[]), true),
         ("change_settings", "Change one or more settings. All are checked first; if one is wrong none is changed.", obj(&[("changes", list("What to change", obj(&[("id", text("From find_settings")), ("value", any("The new value; null is back to the default"))], &["id", "value"])))], &["changes"]), false),
         ("recent_changes", "What was changed lately, by the user or agents, newest first.", obj(&[], &[]), true),
         ("undo_my_change", "Undo the latest change, if it was yours.", obj(&[("times", number("How many, usually 1"))], &[]), false),
@@ -68,6 +69,13 @@ fn tools() -> Vec<(&'static str, &'static str, Value, bool)> {
         ("go_to_workspace", "Show a workspace.", obj(&[("workspace", text("A number, special, previous or empty"))], &["workspace"]), false),
         ("open_program", "Start a program or shell command on the desktop. It keeps running; its output is not returned.", obj(&[("command", text("Such as: kitty")), ("workspace", text("Where its window opens"))], &["command"]), false),
         ("press_keys", "Type text or press a key combination in a window.", obj(&[("text", text("Text to type into the active window")), ("keys", text("Instead: a combination such as CTRL + T")), ("window", window())], &[]), false),
+        ("list_panels", "The panels at the edges of the screens (bars and docks) with their parts, and every kind of part and option there is, as: what it may be = its default.", obj(&[], &[]), true),
+        ("add_panel", "Add a panel.", obj(&[("name", text("For people")), ("set", map("Options of a panel from list_panels, such as edge, where, fit, thick, hide, design")), ("parts", list("Kinds from list_panels, in order", json!({ "type": "string" })))], &["name"]), false),
+        ("change_panel", "Set up a panel, or say which screen is the main one.", obj(&[("id", text("From list_panels")), ("set", map("Options of a panel, also name and screens (a list of names); null is the default")), ("main", text("A screen's name; empty is the largest"))], &[]), false),
+        ("add_panel_part", "Put a part in a panel.", obj(&[("panel", text("A panel's id")), ("kind", text("From list_panels; own:NAME is one that is ready")), ("place", number("From 0; without it, at the end")), ("set", map("Its options"))], &["panel", "kind"]), false),
+        ("change_panel_part", "Set up one part. Every part has options of its own, also two of the same kind.", obj(&[("id", text("From list_panels")), ("set", map("Its options, and those every part has; null is the default"))], &["id", "set"]), false),
+        ("move_panel_part", "Move a part within its panel or to another.", obj(&[("id", text("From list_panels")), ("panel", text("Where to; without it, the same one")), ("place", number("From 0, counted without the part itself; without it, at the end"))], &["id"]), false),
+        ("remove_from_panels", "Remove a part, or a whole panel with its parts. The last button of a sidebar stays.", obj(&[("id", text("From list_panels"))], &["id"]), false),
         ("list_widgets", "Widgets on the desktop, and the kinds there are with their options.", obj(&[], &[]), true),
         ("add_widget", "Put a widget on the desktop.", obj(&[("kind", text("From list_widgets")), ("set", map("What to set at once: x and y (its middle, 0 to 1 across the screen), scale, turn, opacity, tone, back, screen (gamebar is the game bar, where pin keeps it over the game), and the kind's own options"))], &["kind"]), false),
         ("change_widget", "Move, style or set up a widget.", obj(&[("id", text("From list_widgets")), ("set", map("As for add_widget"))], &["id", "set"]), false),
@@ -111,6 +119,29 @@ fn runs(set: &Value) -> bool {
     set.as_object().is_some_and(|o| o.keys().any(|k| k == "command" || k.starts_with("run")))
 }
 
+/// The same in a panel. `click` is a command, except for apps, where it is a
+/// choice; whatever is not known for sure counts as one.
+fn panel_runs(set: &Value, apps: &dyn Fn() -> bool) -> bool {
+    set.as_object().is_some_and(|o| o.iter().any(|(k, v)| {
+        let k = k.strip_prefix(made::OWN).unwrap_or(k);
+        // Who says where a part came from, or allows it, lets its commands run.
+        let lets = ["from", "allowed"].contains(&k);
+        let pieces = || v.as_array().is_none_or(|all| all.iter().any(|p| p.get("run").is_some_and(|r| r != "")));
+        // What a rule sets counts as if it were set now; one that can't be read does too.
+        let rules = || v.as_array().is_none_or(|all| all.iter().any(|r| !r["set"].is_object() || panel_runs(&r["set"], apps)));
+        lets || (k == "rules" && !v.is_null() && rules()) || (!v.is_null() && v != "" && (["command", "right", "up", "down", "reads"].contains(&k) || k.starts_with("run") || (k == "click" && !apps()) || (k == "pieces" && pieces())))
+    }))
+}
+
+/// One of the user's own parts, by its name after `own:`.
+fn made_of(kind: &str) -> Option<&str> {
+    kind.strip_prefix("own:")
+}
+
+fn is_apps(id: &str) -> bool {
+    Store::list_panels().map(|l| l.in_use()).is_ok_and(|mut l| l.part(id).is_ok_and(|p| p.kind == "apps"))
+}
+
 /// What it amounts to, and in words for the user.
 fn weigh(tool: &str, a: &Value) -> (Act, String) {
     let all = |v: &Value| if v.is_null() { String::new() } else { v.to_string() };
@@ -127,6 +158,12 @@ fn weigh(tool: &str, a: &Value) -> (Act, String) {
         "go_to_workspace" => (Act::Windows, format!("workspace {}", word(a, "workspace"))),
         "open_program" => (Act::Run, word(a, "command").into()),
         "press_keys" => (Act::Run, format!("{}{} in {}", word(a, "text"), word(a, "keys"), title_of(word(a, "window")))),
+        "add_panel" => (if panel_runs(&a["set"], &|| true) { Act::Run } else { Act::Change }, format!("add the panel {} {} {}", word(a, "name"), all(&a["set"]), all(&a["parts"]))),
+        "change_panel" => (if panel_runs(&a["set"], &|| true) { Act::Run } else { Act::Change }, format!("panel {} {}{}", word(a, "id"), all(&a["set"]), a["main"].as_str().map_or(String::new(), |m| format!(" main screen {m}")))),
+        "add_panel_part" => (if panel_runs(&a["set"], &|| word(a, "kind") == "apps") || made_of(word(a, "kind")).and_then(made::find).is_some_and(|m| !m.commands().is_empty()) { Act::Run } else { Act::Change }, format!("add {} to {} {}", word(a, "kind"), word(a, "panel"), all(&a["set"]))),
+        "change_panel_part" => (if panel_runs(&a["set"], &|| is_apps(word(a, "id"))) { Act::Run } else { Act::Change }, format!("{} {}", word(a, "id"), all(&a["set"]))),
+        "move_panel_part" => (Act::Change, format!("move {} {}", word(a, "id"), word(a, "panel"))),
+        "remove_from_panels" => (Act::Delete, format!("{} from the panels", word(a, "id"))),
         "add_widget" => (if runs(&a["set"]) { Act::Run } else { Act::Change }, format!("add {} {}", word(a, "kind"), all(&a["set"]))),
         "change_widget" => (if runs(&a["set"]) { Act::Run } else { Act::Change }, format!("{} {}", word(a, "id"), all(&a["set"]))),
         "remove_widget" => (Act::Delete, format!("widget {}", word(a, "id"))),
@@ -226,10 +263,10 @@ fn look() -> Said {
         s["workspace"] = r["activeWorkspace"]["name"].clone();
     }
     let s = Store::open();
-    let on = |id: &str| s.get(id) == true;
+    let panels = s.panels().panels.iter().map(|p| json!({ "id": p.id, "edge": p.set.get("edge").and_then(Value::as_str).unwrap_or("bottom"), "parts": p.parts.iter().map(|q| &q.id).collect::<Vec<_>>() }));
     say(&json!({
         "screens": screens, "windows": windows, "active": hypr::json("activewindow")?["address"], "theme": s.look().theme,
-        "dock": on("shell:dock.enable"), "island": on("shell:island.enable"),
+        "panels": panels.collect::<Vec<_>>(), "island": s.get("shell:island.enable") == true,
         "widgets": s.widgets().iter().map(|w| &w.id).collect::<Vec<_>>(),
         "plugins": plugins::list().iter().map(|p| json!({ "name": p.name, "on": s.plugins().get(&p.name) == Some(&true), "built": p.fits })).collect::<Vec<_>>(),
     }))
@@ -344,6 +381,53 @@ fn widget_editor(by: &str) -> Result<Store, String> {
     Ok(store)
 }
 
+/// One step on the panels. `f` answers the step's name and what to tell the agent.
+fn on_panels(by: &str, f: impl FnOnce(&Catalog, &mut Layout) -> Result<(String, Value), String>) -> Said {
+    let mut s = Store::panel_editor()?;
+    s.by = by.into();
+    let (c, mut all) = (Catalog::read()?, s.panels().clone());
+    let at = rules::active(&all);
+    all.swap(&at)?;
+    let (name, answer) = f(&c, &mut all)?;
+    all.swap(&at)?;
+    s.set_panels(&name, &all)?;
+    s.flush_checked()?;
+    say(&answer)
+}
+
+fn set_panel(c: &Catalog, all: &mut Layout, id: &str, set: &Value) -> Result<Vec<String>, String> {
+    if !set.is_null() && !set.is_object() {
+        return Err("'set' must be an object".into());
+    }
+    // What the others are options of comes first.
+    let mut each: Vec<_> = set.as_object().into_iter().flatten().collect();
+    each.sort_by_key(|(k, _)| !["widget", "offers"].contains(&k.as_str()));
+    each.into_iter().map(|(k, v)| all.change(c, id, k, v)).collect()
+}
+
+/// Where in the list, counted from 0.
+fn place(a: &Value) -> Result<Option<usize>, String> {
+    match &a["place"] {
+        Value::Null => Ok(None),
+        v => v.as_f64().filter(|n| *n >= 0.0 && n.fract() == 0.0).map(|n| Some(n as usize)).ok_or_else(|| "'place' must be a whole number from 0".into()),
+    }
+}
+
+/// The catalog in few words, as agents pay for each.
+fn options(all: &[widgets::Opt]) -> Value {
+    let one = |o: &widgets::Opt| {
+        let may = match &o.kind {
+            Kind::Switch => "switch".into(),
+            Kind::Number { min, max, step, unit } => format!("{min} to {max} by {step} {unit}").trim_end().to_owned(),
+            Kind::Choice { of } => of.iter().map(|(v, _)| v.as_str().map_or_else(|| v.to_string(), str::to_owned)).collect::<Vec<_>>().join("|"),
+            Kind::Text { hint } if !hint.is_empty() => format!("text ({hint})"),
+            _ => "text".into(),
+        };
+        (o.key.clone(), json!(format!("{}: {may} = {}", o.title, o.default)))
+    };
+    Value::Object(all.iter().map(one).collect())
+}
+
 fn set_all(w: &mut widgets::Widget, types: &[widgets::Type], set: &Value) -> Result<(), String> {
     set.as_object().into_iter().flatten().try_for_each(|(k, v)| widgets::set(w, types, k, v.clone()))
 }
@@ -353,7 +437,7 @@ fn steps(a: &Value) -> Result<Vec<Step>, String> {
     let store = Store::open();
     for step in &s {
         if let Step::Set { id, value } = step {
-            let one = store.setting(id).ok_or_else(|| format!("there is no setting '{id}'"))?;
+            let one = store.setting(id).ok_or_else(|| store.missing(id))?;
             if !value.is_null() {
                 one.kind.check(value).map_err(|e| format!("{id}: {e}"))?;
             }
@@ -390,7 +474,7 @@ fn run(tool: &str, a: &Value, by: &str, stop: &AtomicBool) -> Said {
             let mut s = open(by);
             let changes = a["changes"].as_array().filter(|c| !c.is_empty()).ok_or("'changes' is missing")?;
             for c in changes {
-                let one = s.setting(need(c, "id")?).ok_or_else(|| format!("there is no setting '{}'; use find_settings", word(c, "id")))?;
+                let one = s.setting(need(c, "id")?).ok_or_else(|| format!("{}; use find_settings", s.missing(word(c, "id"))))?;
                 if !c["value"].is_null() {
                     one.kind.check(&c["value"]).map_err(|e| format!("{}: {e}", one.id))?;
                 }
@@ -426,6 +510,73 @@ fn run(tool: &str, a: &Value, by: &str, stop: &AtomicBool) -> Said {
             done()
         }
         "press_keys" => press(a),
+        "list_panels" => {
+            let c = Catalog::read()?;
+            let kinds: Vec<Value> = c.parts.iter().map(|s| json!({ "kind": s.name, "is": format!("{}. {}", s.title, s.help), "options": options(&s.options) })).collect();
+            let pieces: Vec<Value> = c.pieces.iter().map(|s| json!({ "kind": s.name, "options": options(&s.options) })).collect();
+            let saved: Vec<Value> = made::list(&c).into_iter().filter(|m| m.broken.is_none()).map(|m| json!({ "kind": format!("own:{}", m.name), "is": format!("{}. {}", m.title, m.help) })).collect();
+            let all = Store::list_panels()?;
+            let mut here = json!(all.in_use());
+            here.as_object_mut().expect("a struct").remove("profiles");
+            let facts: Map<String, Value> = c.facts.iter().map(|f| (f.about.key.clone(), json!({ "how": f.ops.iter().map(|o| &o.0).collect::<Vec<_>>(), "value": options(std::slice::from_ref(&f.about))[&f.about.key] }))).collect();
+            say(&json!({ "here": here, "profile": rules::active(&all), "profiles": all.profiles.iter().map(|p| &p.name).collect::<Vec<_>>(),
+                "rules": { "how": "Panels and parts can be set otherwise while something holds: set rules to a list of {when: [{what, how, value}], set: {option: value}}; hidden: true takes them away. It replaces the rules there are.", "what": facts },
+                "panel_options": options(&c.panel), "options_of_every_part": options(&c.part), "kinds": kinds,
+                "widget": "The options of the chosen widget are own.KEY, as in list_widgets",
+                "made": { "how": "Set pieces to a list of {kind, …options}, 24 at most. Texts name {values}; value, if and alarm take them without braces: if = \"cpu > 80 and not muted\". out is what the command in reads printed: out (first line), out.2 (a line), out.a.b (a key of JSON).",
+                    "pieces": pieces, "every_piece": options(&c.piece), "values": c.sources.iter().map(|s| s.name.as_str()).collect::<Vec<_>>(), "ready": saved } }))
+        }
+        "add_panel" => on_panels(by, |c, all| {
+            let id = all.add(need(a, "name")?);
+            set_panel(c, all, &id, &a["set"])?;
+            for kind in a["parts"].as_array().into_iter().flatten() {
+                all.insert(c, &id, kind.as_str().ok_or("'parts' must be names of kinds")?, None)?;
+            }
+            let parts: Vec<_> = all.panel(&id)?.parts.iter().map(|p| p.id.clone()).collect();
+            Ok((format!("New panel {}", word(a, "name")), json!({ "id": id, "parts": parts })))
+        }),
+        "change_panel" => on_panels(by, |c, all| {
+            let mut names = vec![];
+            if let Some(main) = a["main"].as_str() {
+                all.main = main.trim().into();
+                names.push("Main screen".into());
+            }
+            if !a["id"].is_null() || names.is_empty() {
+                let id = need(a, "id")?;
+                all.panel(id)?;
+                names.extend(set_panel(c, all, id, &a["set"])?);
+            }
+            let now = all.panels.iter().find(|p| p.id == word(a, "id")).map_or_else(|| json!({ "main": all.main }), |p| json!({ "id": p.id, "name": p.name, "screens": p.screens, "set": p.set }));
+            Ok((crate::panel::step_name(names), now))
+        }),
+        "add_panel_part" => on_panels(by, |c, all| {
+            let (panel, kind) = (need(a, "panel")?, need(a, "kind")?);
+            let id = match made_of(kind) {
+                Some(name) => crate::panel::place_made(c, all, name, panel, place(a)?)?,
+                None => all.insert(c, panel, kind, place(a)?)?,
+            };
+            set_panel(c, all, &id, &a["set"])?;
+            Ok((format!("{} added", all.called(c, &id)), json!({ "id": id })))
+        }),
+        "change_panel_part" => on_panels(by, |c, all| {
+            let id = need(a, "id")?;
+            all.at(id)?;
+            let names = set_panel(c, all, id, &a["set"])?;
+            Ok((crate::panel::step_name(names), json!(all.part(id)?)))
+        }),
+        "move_panel_part" => on_panels(by, |c, all| {
+            let id = need(a, "id")?;
+            let home = all.panels[all.at(id)?.0].id.clone();
+            all.shift(id, a["panel"].as_str().unwrap_or(&home), place(a)?)?;
+            let (i, at) = all.at(id)?;
+            Ok((format!("{} moved", all.called(c, id)), json!({ "panel": all.panels[i].id, "place": at })))
+        }),
+        "remove_from_panels" => on_panels(by, |c, all| {
+            let id = need(a, "id")?;
+            let name = format!("{} removed", all.called(c, id));
+            all.remove(c, id)?;
+            Ok((name, json!("done")))
+        }),
         "list_widgets" => say(&json!({ "here": Store::list_widgets()?, "kinds": widgets::types() })),
         "add_widget" => {
             let mut s = widget_editor(by)?;
@@ -794,6 +945,22 @@ mod tests {
         assert_eq!(act("add_reaction", json!({ "on": "time", "steps": [{ "do": "notify" }, { "do": "run" }] })), Act::Run);
         assert_eq!(act("change_widget", json!({ "id": "command", "set": { "command": "rm" } })), Act::Run);
         assert_eq!(act("add_widget", json!({ "kind": "buttons", "set": { "run3": "rm" } })), Act::Run);
+        for key in ["command", "click", "right", "up", "down", "reads"] {
+            assert_eq!(act("add_panel_part", json!({ "kind": "run", "set": { key: "rm" } })), Act::Run, "{key}");
+            assert_eq!(act("add_panel_part", json!({ "kind": "run", "set": { key: "" } })), Act::Change, "{key}");
+        }
+        assert_eq!(act("change_panel_part", json!({ "id": "no-such-part", "set": { "click": "overview" } })), Act::Run);
+        assert_eq!(act("add_panel_part", json!({ "kind": "apps", "set": { "click": "overview" } })), Act::Change);
+        assert_eq!(act("change_panel", json!({ "id": "bar", "set": { "command": "rm" } })), Act::Run);
+        assert_eq!(act("change_panel", json!({ "id": "bar", "set": { "thick": 60, "click": "launcher" } })), Act::Change);
+        // In pieces and in the options of a widget it is a command just the same.
+        for set in [json!({ "own.command": "rm" }), json!({ "own.run3": "rm" }), json!({ "pieces": [{ "kind": "button", "run": "rm" }] }), json!({ "pieces": "[]" }), json!({ "allowed": true }), json!({ "from": null })] {
+            assert_eq!(act("change_panel_part", json!({ "id": "x", "set": set })), Act::Run, "{set}");
+        }
+        assert_eq!(act("change_panel_part", json!({ "id": "x", "set": { "own.monday": true, "pieces": [{ "kind": "icon" }] } })), Act::Change);
+        assert_eq!(act("add_panel_part", json!({ "kind": "own:player" })), Act::Run);
+        assert_eq!(act("add_panel_part", json!({ "kind": "own:heat" })), Act::Change);
+        assert_eq!(act("remove_from_panels", json!({ "id": "bar" })), Act::Delete);
         assert_eq!(act("change_settings", json!({ "changes": [{ "id": "desktop:terminal", "value": "x" }] })), Act::Run);
         // Every tool that is not "look" says so in its hints.
         for (name, .., reads) in tools() {

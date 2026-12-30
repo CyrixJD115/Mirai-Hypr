@@ -1,0 +1,13 @@
+{
+  "title": "Disk room",
+  "help": "What is left on a drive",
+  "symbol": "hard_drive",
+  "pieces": [
+    {"kind": "ring", "value": "out.1", "symbol": "hard_drive", "alarm": "out.1 > 90"},
+    {"kind": "text", "words": "{out.2} free"}
+  ],
+  "set": {"reads": "df -h --output=pcent,avail \"$OWN_PLACE\" | tail -1 | xargs -n1", "every": 60, "tip": "{own.place} is {out.1} full"},
+  "options": [
+    {"key": "place", "title": "Folder", "kind": "text", "hint": "such as / or /home", "default": "/"}
+  ]
+}

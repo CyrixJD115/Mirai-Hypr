@@ -57,8 +57,8 @@ pub struct Draft {
     keys: String,
 }
 
-const PANELS: [(&str, &str); 14] = [
-    ("furarchy:island", "Island"),
+const PANELS: [(&str, &str); 16] = [
+    ("furarchy:island", "Island"), ("furarchy:panelKeys", "Panels by keyboard"), ("furarchy:panelEdit", "Edit panels"),
     ("furarchy:launcher", "Launcher"), ("furarchy:themes", "Themes"), ("furarchy:control", "Right sidebar"), ("quickshell:sidebarLeftToggle", "Left sidebar"),
     ("quickshell:overviewWorkspacesToggle", "Overview"), ("quickshell:mediaControlsToggle", "Music"), ("quickshell:overlayToggle", "Floating widgets"),
     ("quickshell:overviewClipboardToggle", "Clipboard"), ("furarchy:emoji", "Emoji"), ("quickshell:regionScreenshot", "Screenshot"),

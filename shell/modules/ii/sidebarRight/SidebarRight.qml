@@ -1,5 +1,6 @@
 import qs.core
 import qs
+import qs.panel
 import qs.services
 import qs.modules.common
 import QtQuick
@@ -29,8 +30,8 @@ Scope {
 
         anchors {
             top: true
-            left: BarLayout.swapped
-            right: !BarLayout.swapped
+            left: Panels.swapped
+            right: !Panels.swapped
             bottom: true
         }
 
@@ -54,8 +55,8 @@ Scope {
             anchors {
                 fill: parent
                 margins: Appearance.sizes.hyprlandGapsOut
-                leftMargin: BarLayout.swapped ? Appearance.sizes.hyprlandGapsOut : Appearance.sizes.elevationMargin
-                rightMargin: BarLayout.swapped ? Appearance.sizes.elevationMargin : Appearance.sizes.hyprlandGapsOut
+                leftMargin: Panels.swapped ? Appearance.sizes.hyprlandGapsOut : Appearance.sizes.elevationMargin
+                rightMargin: Panels.swapped ? Appearance.sizes.elevationMargin : Appearance.sizes.hyprlandGapsOut
             }
             width: sidebarWidth - Appearance.sizes.hyprlandGapsOut - Appearance.sizes.elevationMargin
             height: parent.height - Appearance.sizes.hyprlandGapsOut * 2

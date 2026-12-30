@@ -74,6 +74,11 @@ pub fn said(at: i64, now: i64) -> String {
     format!("{name} {}", clock(at))
 }
 
+/// The minute of the day in `18:30`.
+pub fn clock_of(s: &str) -> Option<i64> {
+    time(s)
+}
+
 fn time(s: &str) -> Option<i64> {
     let (h, m) = s.split_once(':')?;
     let part = |s: &str, most: i64| s.parse::<i64>().ok().filter(|n| s.len() <= 2 && (0..=most).contains(n));

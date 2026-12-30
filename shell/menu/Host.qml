@@ -23,7 +23,32 @@ PanelWindow {
         id: all
         anchors.fill: parent
         focus: true
-        Keys.onEscapePressed: Menus.close()
+        // Arrows, Enter and the first letters. Right goes into what a row has more of.
+        property bool inSide: false
+        property string typed: ""
+        Timer { id: pause; interval: 900; onTriggered: all.typed = "" }
+        readonly property Item column: inSide && side.shown ? list : main
+        function reveal() {
+            const c = column, f = c === main ? long : more, y = c.topOf(c.over)
+            if (c.over >= 0) f.contentY = Math.max(0, Math.min(f.contentHeight - f.height, Math.max(y + 40 - f.height, Math.min(f.contentY, y - 7))))
+        }
+        function unfold() { const r = main.rows[main.over]; if (r) main.hover(r, main.topOf(main.over)); return !!r?.sub }
+        Keys.onPressed: e => {
+            if (e.key === Qt.Key_Escape) { if (inSide && side.shown) { inSide = false; panel.sub = [] } else Menus.close() }
+            else if (!Menus.rows.length) return
+            else if (e.key === Qt.Key_Down || e.key === Qt.Key_Tab) column.step(1)
+            else if (e.key === Qt.Key_Up || e.key === Qt.Key_Backtab) column.step(-1)
+            else if (e.key === Qt.Key_Left) { if (column === main) return; inSide = false; panel.sub = []; return }
+            else if ([Qt.Key_Right, Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].includes(e.key) && (e.key !== Qt.Key_Space || !typed)) {
+                const r = column.rows[column.over]
+                if (!r || !column.can(column.over)) return
+                if (column === main && r.sub) { unfold(); inSide = true; list.over = -1; list.step(1) }
+                else if (e.key !== Qt.Key_Right) { Sounds.play("press"); root.pick(r) }
+            } else if (e.text && e.text.charCodeAt(0) > 31 && !(e.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) { typed += e.text.toLowerCase(); pause.restart(); column.seek(typed) }
+            else return
+            e.accepted = true
+            reveal()
+        }
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onPressed: Menus.close() }
 
         Holo {
@@ -40,7 +65,7 @@ PanelWindow {
             Connections {
                 target: Menus
                 function onRowsChanged() { if (Menus.rows.length) panel.rows = Menus.rows }
-                function onShownTimesChanged() { panel.sub = []; long.contentY = 0; panel.open = 0; panel.move(); all.forceActiveFocus() }
+                function onShownTimesChanged() { panel.sub = []; long.contentY = 0; main.over = -1; list.over = -1; all.inSide = false; all.typed = ""; panel.open = 0; panel.move(); all.forceActiveFocus() }
             }
             MouseArea { anchors.fill: parent } // clicks beside a row stay here
             Item {
@@ -75,6 +100,7 @@ PanelWindow {
             x: toRight ? panel.x + panel.width + 6 : panel.x - width - 6
             y: Math.max(16, Math.min(root.height - height - 16, panel.y + long.y + panel.subY - 10))
             Flickable {
+                id: more
                 anchors { fill: parent; margins: 6; topMargin: 10; bottomMargin: 10 }
                 contentHeight: list.height; clip: true
                 Rows { id: list; nested: true; rows: side.rows; onPick: row => root.pick(row) }

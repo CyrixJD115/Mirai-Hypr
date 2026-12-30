@@ -1,0 +1,11 @@
+{
+  "title": "Heat",
+  "help": "The processor's heat and how it went lately",
+  "symbol": "thermostat",
+  "pieces": [
+    {"kind": "icon", "symbol": "thermostat", "alarm": "heat > 90"},
+    {"kind": "text", "words": "{heat}", "alarm": "heat > 90"},
+    {"kind": "graph", "value": "heat", "from": 30, "long": 48}
+  ],
+  "set": {"tip": "Processor {heat}, graphics {gpuheat}"}
+}

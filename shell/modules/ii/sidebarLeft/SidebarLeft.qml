@@ -1,6 +1,7 @@
 import qs.parts
 import qs.core
 import qs
+import qs.panel
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
@@ -110,8 +111,8 @@ Scope { // Scope
 
             anchors {
                 top: true
-                left: !BarLayout.swapped
-                right: BarLayout.swapped
+                left: !Panels.swapped
+                right: Panels.swapped
                 bottom: true
             }
 
@@ -142,7 +143,7 @@ Scope { // Scope
             Rectangle {
                 id: sidebarLeftBackground
                 anchors.top: parent.top
-                x: BarLayout.swapped ? parent.width - width - Appearance.sizes.hyprlandGapsOut : Appearance.sizes.hyprlandGapsOut
+                x: Panels.swapped ? parent.width - width - Appearance.sizes.hyprlandGapsOut : Appearance.sizes.hyprlandGapsOut
                 anchors.topMargin: Appearance.sizes.hyprlandGapsOut
                 width: panelWindow.sidebarWidth - Appearance.sizes.hyprlandGapsOut - Appearance.sizes.elevationMargin
                 height: parent.height - Appearance.sizes.hyprlandGapsOut * 2

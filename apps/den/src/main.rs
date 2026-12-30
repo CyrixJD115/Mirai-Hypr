@@ -15,6 +15,7 @@ mod login;
 mod looks;
 mod plugs;
 mod mcp;
+mod panel;
 mod performance;
 mod reach;
 mod rules;
@@ -60,10 +61,22 @@ den: control the Mirai desktop
   den widget new NAME     start one of your own | den widget reload
   den widget fork KIND NAME   make an editable copy under a new name
   den widget check [KIND|FOLDER]   check all widgets or just one (also --json)
+  den panel list|kinds    the panels with their parts, and what there is (also --json)
+  den panel add NAME | copy ID | remove ID    a panel; the last two also a part
+  den panel part PANEL KIND [PLACE] | move PART PANEL [PLACE]    places count from 0
+  den panel set ID KEY VALUE [ID KEY VALUE…] | reset ID [KEY]    of a panel or a part
+  den panel main [SCREEN] | undo | redo       no screen: the largest
+  den panel own           parts of your own, and those to begin with (also --json)
+  den panel save PART NAME | place NAME PANEL [PLACE] | forget NAME    keep one you built, use it
+  den panel share PART|NAME | paste           one as JSON, to give away; paste reads it (stdin)
+  den panel profile [NAME|next|previous]      whole arrangements: which there are, or go to one
+  den panel profile add NAME | remove NAME | set NAME name|symbol|when VALUE    when: conditions as JSON
+  den panel signal NAME [on|off]              switch a signal that rules listen to
+  den panel edit          arrange them with the mouse; again to stop
   den plugin list|on NAME|off NAME|build NAME|offers|get NAME|remove NAME
   den plugin new NAME | try NAME (in a window) | dev NAME (each time you save)
   den addon list|on NAME|off NAME|set NAME KEY VALUE|new NAME
-  den get https://…       a plugin, add-on, widget or theme from the net
+  den get https://…       a plugin, add-on, widget, part or theme from the net
   den live ID TITLE [PERCENT] | live ID done    show in the island what goes on
   den do COMMAND…         run it, and show it in the island until it ends
   den mcp                 for agents: the desktop as tools (Model Context Protocol)
@@ -89,6 +102,8 @@ den: control the Mirai desktop
   den packs               every theme as JSON
   den settings            every setting as JSON
   den setup               take over the shortcuts, once
+  den panel adopt         make panels of the old bar and dock, once
+  den panel replace       save what the shell's editor made (JSON on stdin)
   den dress               recolour programs after a theme change
   den watch               do what the reactions say
 ";
@@ -166,7 +181,7 @@ fn act(words: &[&str], json: bool) -> Result<(), String> {
             match s.setting(id) {
                 Some(one) if json => show(&described(&s, std::slice::from_ref(one))[0]),
                 Some(_) => { println!("{}", brief(&s.get(id))); Ok(()) }
-                None => Err(format!("there is no setting '{id}'; try: den search")),
+                None => Err(format!("{}; try: den search", s.missing(id))),
             }
         }
         ["set", id, value] => {
@@ -207,8 +222,9 @@ fn act(words: &[&str], json: bool) -> Result<(), String> {
             plugins::install(o.url, o.name).map(|n| println!("{n} is ready; switch it on with: den plugin on {n}"))
         }
         ["get", at, ref name @ ..] if at.starts_with("https://") => den_core::addons::get(at, name.first().unwrap_or(&"")).map(|(what, n)| {
-            let _ = if what == "widget" { tell_shell(&["widgets", "refresh"]) } else { tell_shell(&["addons", "reload"]) };
+            let _ = match what { "widget" => tell_shell(&["widgets", "refresh"]), "part" => tell_shell(&["panelParts", "reload"]), _ => tell_shell(&["addons", "reload"]) };
             println!("{what} {n}");
+            if what == "part" { panel::warn(&n); }
         }),
         ["addon", "list"] => {
             let (s, all) = (Store::open(), den_core::addons::list());
@@ -225,6 +241,7 @@ fn act(words: &[&str], json: bool) -> Result<(), String> {
         ["addon", "reload"] => tell_shell(&["addons", "reload"]),
         ["plugin", state @ ("on" | "off"), name] => plugin(name, state == "on", ""),
         ["widget", ref rest @ ..] => widget(rest, json),
+        ["panel", ref rest @ ..] => panel::act(rest, json),
         ["open", page] => {
             app::open_at(page)?;
             return app::run().map_err(|e| e.to_string());
@@ -261,7 +278,8 @@ fn act(words: &[&str], json: bool) -> Result<(), String> {
         ["game"] | ["game", "doctor"] => game::report(words.len() == 2, json),
         ["game", ..] => Err("Usage: den game [doctor] [--json] or den game run -- PROGRAM [ARG ...]".into()),
         ["voice", "say", said] => den_core::voice::say(&Store::open(), said),
-        ["pad"] => den_core::pad::run(),
+        ["pad"] => den_core::pad::run(false),
+        ["pad", "all"] => den_core::pad::run(true),
         ["ambience", folder] => den_core::ambience::play(std::path::Path::new(folder)),
         ["voice"] => den_core::voice::found(&Store::open()).map(|e| println!("{e:?}")),
         ["startup"] => tell_shell(&["startup", "play"]),

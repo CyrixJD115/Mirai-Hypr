@@ -224,6 +224,8 @@ Singleton {
                 }
             }
 
+            // Weather, tooltips, indicators and swapSides count. The rest is what the panels are made from
+            // the first time, `den panel adopt`, and stays for those who go back.
             property JsonObject bar: JsonObject {
                 property real gap: 14 // between the groups in the middle
                 property bool showCodex: true
@@ -247,7 +249,7 @@ Singleton {
                 property bool showClock: true
                 property bool showButtons: true
                 property bool showAddons: true
-                property list<string> layout: ["codex", "claude", "zcode", "title", "space", "buttons", "|", "resources", "media", "workspaces", "clock", "battery", "|", "weather", "addons", "space2", "tray"] // BarLayout.qml
+                property list<string> layout: ["codex", "claude", "zcode", "title", "space", "buttons", "|", "resources", "media", "workspaces", "clock", "battery", "|", "weather", "addons", "space2", "tray"]
                 property var own: ({}) // by screen: an order of its own, with only what is in it
                 property bool swapSides: false // the sidebars and their buttons
                 property int length: 100 // of the edge, in percent
@@ -386,7 +388,7 @@ Singleton {
 
             property JsonObject island: JsonObject {
                 property bool enable: false
-                property bool replaceBarMiddle: false // else it hangs below the bar when there is news
+                property bool replaceBarMiddle: false // read when the bar becomes a panel
                 property bool tuck: true // folds to a line over windows once you have seen it
                 property real tuckAfter: 6 // seconds
                 property string screens: "all" // all, main

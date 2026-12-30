@@ -11,6 +11,7 @@ Item {
     // Persist only declared options, using the same undoable edits as the sheet.
     function updateOption(key, value) {
         if (!entry.id || !about.options?.some(o => o.key === key)) return false
+        if (host?.change) { host.change(key, value); return true } // one in a panel
         Widgets.set(entry.id, key, value)
         return true
     }
@@ -18,7 +19,7 @@ Item {
     property bool reads: false // shows numbers of this computer
     property bool hears: false // shows the sound
     // They are only looked up while somebody can see them.
-    readonly property bool seen: !still || Settings.o.motionBehind !== "still"
+    readonly property bool seen: !host?.away && (!still || Settings.o.motionBehind !== "still")
     property int asked: 0
     function ask() { const now = (reads && seen ? 1 : 0) + (hears && seen ? 2 : 0); Readings.users += (now & 1) - (asked & 1); Live.listeners += (now >> 1) - (asked >> 1); asked = now }
     onReadsChanged: ask()

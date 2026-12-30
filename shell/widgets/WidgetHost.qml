@@ -12,12 +12,17 @@ Loader {
     property bool barOpen: true
     property bool arranging: false
     property real availableWidth: 0
+    // In a panel: where its options are kept, and that nobody can see it now.
+    property var change: null
+    property bool away: false
     readonly property QtObject widgetContext: QtObject {
         readonly property string surface: root.surface
         readonly property string screenName: root.screenName
         readonly property bool barOpen: root.barOpen
         readonly property bool arranging: root.arranging
         readonly property real availableWidth: root.availableWidth
+        readonly property var change: root.change
+        readonly property bool away: root.away
     }
     readonly property string problem: !active || !entry || !Widgets.catalogReady ? ""
         : !about ? "Missing plugin · " + entry.kind

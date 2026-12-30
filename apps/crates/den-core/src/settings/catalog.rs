@@ -26,9 +26,6 @@ pub enum Kind {
     },
     /// Towns for the weather: "Dallas, Texas (TX); Oslo, Norway".
     Places,
-    /// What stands in a bar, in order, with "|" between start, middle and end:
-    /// "clock | workspaces, space | tray". "space2" is a second space.
-    Parts { of: Vec<(String, String)> },
     /// A curve like that of a fan: `[[40, 100], [70, 50]]`, per cent of load
     /// and per cent of smoothness.
     Curve,
@@ -60,26 +57,6 @@ impl Kind {
                 };
                 Ok(s.split(';').filter(|p| !p.trim().is_empty()).map(one).collect())
             }
-            (Self::Parts { of }, v) => {
-                let all: Vec<String> = match v {
-                    Value::String(s) => s.replace('|', ",|,").split(',').map(|p| p.trim().to_lowercase()).filter(|p| !p.is_empty()).collect(),
-                    Value::Array(a) => a.iter().map(|p| p.as_str().map(str::to_owned).ok_or("must be names")).collect::<Result<_, _>>()?,
-                    _ => return Err("must be names with , between them and | between start, middle and end".into()),
-                };
-                if all.iter().filter(|p| *p == "|").count() != 2 {
-                    return Err("needs two | : start | middle | end".into());
-                }
-                for (i, p) in all.iter().enumerate().filter(|(_, p)| *p != "|") {
-                    let many = p.trim_end_matches(|c: char| c.is_ascii_digit());
-                    if !of.iter().any(|(n, _)| n == p || (n == many && ["space", "line"].contains(&many))) {
-                        return Err(format!("there is no part '{p}'; there are: {}", of.iter().map(|o| o.0.as_str()).collect::<Vec<_>>().join(", ")));
-                    }
-                    if all[..i].contains(p) {
-                        return Err(format!("'{p}' is there twice"));
-                    }
-                }
-                Ok(json!(all))
-            }
             (Self::Places, _) => Err("must be places with ; between them".into()),
             (Self::Switch, _) => Err("must be true or false".into()),
             (Self::Number { .. }, _) => Err("must be a number".into()),
@@ -99,16 +76,10 @@ pub fn places(v: &Value) -> String {
     v.as_array().into_iter().flatten().map(one).collect::<Vec<_>>().join("; ")
 }
 
-/// The parts of a bar as one line, the way they are typed.
-pub fn parts(v: &Value) -> String {
-    let all: Vec<&str> = v.as_array().into_iter().flatten().filter_map(Value::as_str).collect();
-    all.split(|p| *p == "|").map(|z| z.join(", ")).collect::<Vec<_>>().join(" | ")
-}
-
 #[derive(Clone, PartialEq, Debug, Serialize)]
 pub struct Setting {
     /// Where it lives and what it is called there: `hypr:general:border_size`,
-    /// `shell:bar.bottom` or `desktop:clock24`.
+    /// `shell:bar.swapSides` or `desktop:clock24`.
     pub id: String,
     pub page: &'static str,
     pub section: &'static str,
@@ -123,11 +94,11 @@ pub struct Setting {
     pub words: &'static str,
 }
 
-pub const PAGES: [(&str, &str); 22] = [
+pub const PAGES: [(&str, &str); 21] = [
     ("performance", "Performance"),
     ("hologram", "Hologram"),
     ("wallpapers", "Wallpapers"), ("themes", "Themes"), ("lock", "Login and lock"), ("backups", "Backups"),
-    ("windows", "Windows"), ("animations", "Animations"), ("bar", "Bar"), ("dock", "Dock"), ("island", "Island"), ("launcher", "Launcher"), ("sidebars", "Sidebars"), ("widgets", "Desktop"),
+    ("windows", "Windows"), ("animations", "Animations"), ("bar", "Panels"), ("island", "Island"), ("launcher", "Launcher"), ("sidebars", "Sidebars"), ("widgets", "Desktop"),
     ("alerts", "Alerts"), ("input", "Input"), ("gaming", "Gaming"), ("lights", "Lights"), ("sounds", "Sounds"),
     ("shots", "Screenshots"), ("general", "General"), ("fyzen", "Fyzen Explorer"),
 ];
@@ -338,114 +309,24 @@ fn shell(l: &mut List) {
     l.num("shell:musicRecognition.interval", "Try every", "", (2.0, 10.0, 1.0), "s").words("shazam music recognition");
     l.at("general", "Network");
     l.text("shell:networking.userAgent", "Calls itself", "What sites see when the shell loads pictures", "Mozilla/5.0").deep().words("user agent");
-    l.at("bar", "Place");
-    l.switch("shell:bar.bottom", "At the bottom", "");
-    l.switch("shell:bar.vertical", "Vertical", "On the left side; on the right together with \"At the bottom\"").words("side");
-    l.choice("shell:bar.cornerStyle", "Shape", "", &[(json!(0), "Hug the corners"), (json!(1), "Floating"), (json!(2), "Plain")]).words("float rounded island");
-    l.switch("shell:bar.showBackground", "Background", "Off: only the groups float over the wallpaper").words("transparent");
-    l.switch("shell:bar.borderless", "Without groups", "One line instead of pills");
-    l.switch("shell:bar.autoHide.enable", "Hide until needed", "It comes when the mouse touches the edge").words("autohide auto-hide");
-    l.switch("shell:bar.autoHide.onlyWindows", "Hide only from windows", "With \"Hide until needed\": it stays while no window would be under it").words("dodge windows");
-    l.switch("shell:bar.reserve", "Windows keep clear of it", "Off: it lies over them").words("exclusive zone below cover");
-    l.num("shell:bar.length", "Length", "Of the edge it is at", (40.0, 100.0, 1.0), "%").words("width panel fit");
-    l.choice("shell:bar.align", "Where, when it is shorter", "", &[(json!("start"), "Start"), (json!("center"), "Middle"), (json!("end"), "End")]).words("alignment left right");
-    l.num("shell:bar.opacity", "Background strength", "", (0.0, 100.0, 5.0), "%").words("opacity transparent translucent");
-    l.num("shell:bar.thickness", "Thickness", "", (32.0, 72.0, 2.0), "px").words("height size panel");
-    l.switch("shell:bar.swapSides", "Swap the sidebars", "Each with its button, to the other end").words("left right switch");
-    let of = [("codex", "Codex"), ("claude", "Claude"), ("zcode", "ZCode"), ("title", "Name of the window"), ("buttons", "Buttons"), ("resources", "Processor and memory"), ("media", "The song"), ("workspaces", "Workspaces"), ("clock", "Clock"), ("battery", "Battery"), ("weather", "Weather"), ("addons", "Add-ons"), ("tray", "Tray icons"), ("space", "Takes the room that is left"), ("line", "A line")];
-    l.add("shell:bar.layout", "Order", "Start | middle | end. Or right-click the bar and drag. Switches below say what is shown", Kind::Parts { of: of.map(|(a, b)| (a.into(), b.into())).into() }).words("arrange customise customize panel widgets position move edit bar");
-    l.switch("shell:bar.autoHide.pushWindows", "Push windows away when shown", "").deep();
-
-    l.at("bar", "Workspaces");
-    l.num("shell:bar.workspaces.shown", "How many", "", (1.0, 20.0, 1.0), "");
-    l.switch("shell:bar.workspaces.showAppIcons", "App icons", "");
-    l.switch("shell:bar.workspaces.monochromeIcons", "In one colour", "");
-    l.switch("shell:bar.workspaces.alwaysShowNumbers", "Always show numbers", "");
-    let han = ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
-    let roman = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX"];
-    l.num("shell:bar.workspaces.showNumberDelay", "Numbers while Super is held, after", "0 is never", (0.0, 1000.0, 50.0), "ms").words("super delay workspace");
-    l.choice("shell:bar.workspaces.numberMap", "Numbers", "", &[(json!([]), "1 2 3"), (json!(roman), "I II III"), (json!(han), "一 二 三")]).words("roman han numerals");
-
-    l.at("bar", "What it shows");
-    l.switch("shell:bar.verbose", "Full details", "Date, media title and buttons");
-    l.num("shell:bar.gap", "Room between the groups", "", (0.0, 60.0, 2.0), "px").words("spacing breathing gap");
-    l.switch("shell:bar.showWorkspaces", "Workspaces", "");
-    l.switch("shell:bar.showClock", "Clock", "").words("time date");
-    l.switch("shell:bar.showButtons", "Buttons", "Which ones, further down");
-    l.switch("shell:bar.showAddons", "Add-ons", "");
-    l.switch("shell:bar.showTitle", "Name of the window", "");
-    l.switch("shell:bar.showResources", "Processor and memory", "").words("resources");
-    l.switch("shell:bar.showMedia", "The song", "Only while the island does not show it").words("media music");
-    l.switch("shell:bar.showBattery", "Battery", "");
-    l.switch("shell:bar.showTray", "Tray icons", "").words("system tray");
-    l.switch("shell:bar.weather.enable", "Weather", "");
-    l.switch("shell:bar.utilButtons.showScreenSnip", "Screenshot button", "");
-    l.switch("shell:bar.utilButtons.showColorPicker", "Colour picker button", "").words("color");
-    l.switch("shell:bar.utilButtons.showMicToggle", "Microphone button", "");
-    l.switch("shell:bar.utilButtons.showScreenRecord", "Recording button", "");
-    l.switch("shell:bar.utilButtons.showPerformanceProfileToggle", "Power mode button", "").deep();
-    l.switch("shell:bar.utilButtons.showKeyboardToggle", "On-screen keyboard button", "").deep();
-    l.switch("shell:bar.resources.alwaysShowCpu", "Always show the processor", "").deep();
-    l.switch("shell:bar.resources.alwaysShowSwap", "Always show swap", "").deep();
-    l.switch("shell:bar.indicators.notifications.showUnreadCount", "Count unread notifications", "").deep();
-    l.switch("shell:bar.utilButtons.showDarkModeToggle", "Dark and light button", "").deep();
-    l.switch("shell:tray.invertPinnedItems", "Tray icons out in the open", "Off: those you did not pin are folded away").deep().words("system tray pin");
-    l.num("shell:resources.updateInterval", "Look at the load every", "", (1000.0, 10000.0, 500.0), "ms").deep().words("cpu memory interval");
-    l.switch("shell:tray.monochromeIcons", "Tray icons in one colour", "").deep();
-    l.switch("shell:bar.tooltips.clickToShow", "Open details by clicking", "Instead of hovering").words("popup hover tooltip");
-
-    for (name, key) in [("Codex", "codex"), ("Claude", "claude"), ("ZCode", "zcode")] {
-        l.at("bar", name);
-        l.switch(&format!("shell:bar.show{name}"), &format!("{name} allowance"), &format!("Hover for resets or click to open {name} usage")).words("usage tokens meter gauge");
-        l.choice(&format!("shell:bar.{key}Meter"), &format!("{name} display"), "The vertical bar keeps a compact gauge", &[
-            (json!("gauge"), "Gauge"), (json!("segments"), "Segments"), (json!("percent"), "Percent"),
-            (json!("model"), "Model"), (json!("cards"), "Readings"),
-        ]).words("AI usage tokens meter ring");
-        l.num(&format!("shell:bar.{key}Seconds"), "Change reading every", "Pauses under the pointer", (2.0, 60.0, 1.0), "s").deep();
-        l.num(&format!("shell:bar.{key}Budget"), "Daily token goal", "In millions. Zero tracks the account allowance. This only changes the gauge.", (0.0, 1000.0, 0.5), "M").words("budget local usage").deep();
-    }
+    // What each panel and part lets you set is in shell/panel/catalog.json. Here
+    // is only what holds for all of them.
+    l.at("bar", "All panels");
+    l.switch("shell:bar.swapSides", "Swap the sidebars", "Each opens at the other side of the screen").words("left right switch panel bar dock taskbar");
+    l.switch("shell:bar.tooltips.clickToShow", "Open details by clicking", "Instead of hovering").words("popup hover tooltip panel bar dock");
+    l.switch("shell:bar.indicators.notifications.showUnreadCount", "Count unread notifications", "").words("badge panel bar");
+    l.switch("shell:tray.filterPassive", "Leave out idle tray icons", "Those whose program says it has nothing to show").words("system tray panel passive");
+    l.num("shell:resources.updateInterval", "Look at the load every", "", (1000.0, 10000.0, 500.0), "ms").deep().words("cpu memory interval panel");
 
     l.at("bar", "Weather and time");
     l.switch("shell:bar.weather.useUSCS", "Fahrenheit and miles", "").words("celsius units");
     l.num("shell:bar.weather.fetchInterval", "Look again every", "", (10.0, 120.0, 5.0), "min").deep();
     l.add("shell:bar.weather.places", "Your places", "With ; between them. In brackets: a note of your own", Kind::Places).words("weather city town");
-    l.switch("shell:time.secondPrecision", "Seconds", "").words("clock");
     l.text("shell:time.format", "Time format", "hh:mm is 24 hours, h:mm ap is 12 hours", "hh:mm").words("clock 12 24 am pm");
     l.text("shell:time.dateFormat", "Date format", "", "ddd dd MMM").deep();
 
-    l.at("dock", "Dock");
-    l.switch("shell:dock.enable", "Show the dock", "").words("taskbar panel");
-    l.choice("shell:dock.design", "Design", "Orbit arranges apps around the theme logo as you approach", &[(json!("floating"), "Floating"), (json!("panel"), "Panel"), (json!("minimal"), "Only icons"), (json!("orbit"), "Orbit")]).words("dock style orbit fox floating");
-    l.choice("shell:dock.side", "Side", "", &[(json!("left"), "Left"), (json!("bottom"), "Bottom"), (json!("right"), "Right")]).words("dock position");
-    l.choice("shell:dock.hide", "Hides", "It returns when the mouse touches the edge", &[(json!("never"), "Never"), (json!("windows"), "With windows open"), (json!("always"), "Always")]).words("dock autohide auto-hide");
-    l.choice("shell:dock.screens", "Screens", "", &[(json!("all"), "All"), (json!("main"), "The first")]).words("dock monitor");
-    l.at("dock", "Icons");
-    l.num("shell:dock.size", "Icon size", "", (24.0, 96.0, 2.0), "px").words("dock");
-    l.num("shell:dock.magnify", "Grow under the mouse", "", (0.0, 1.2, 0.05), "").words("dock magnify zoom");
-    l.choice("shell:dock.indicator", "Open windows", "Wheel over an app to switch between its windows", &[(json!("bar"), "Underline"), (json!("dots"), "Dots")]).words("dock taskbar running lights");
-    l.switch("shell:dock.unfold", "Animate the frame on reveal", "Use the reveal style from Hologram each time the dock returns").words("dock hologram unfold animation");
-    l.switch("shell:dock.spotlight", "Light follows the pointer", "Uses the accent from your theme").words("dock hologram glow hover");
-    l.switch("shell:dock.badges", "Count notifications", "").words("dock badge unread");
-    l.switch("shell:dock.monochromeIcons", "In the theme's colour", "").words("dock monochrome");
-    l.choice("shell:dock.previews", "Window previews", "Drag to reorder pins. Right click for window and pin actions.", &[(json!("hover"), "When hovering"), (json!("menu"), "On right click")]).words("dock thumbnails");
-
-    l.at("dock", "Sections");
-    l.switch("shell:dock.launcher", "Fox button", "Right click for Dock settings").words("dock launcher start");
-    l.switch("shell:dock.startMenu", "Start menu", "Search and pin apps from the theme logo. Turn off to open the usual launcher.").words("dock start windows launcher menu");
-    l.choice("shell:dock.separators", "Separators", "Between Start, pinned apps, other windows and resources", &[(json!("slice"), "Slashes"), (json!("line"), "Line"), (json!("space"), "Space"), (json!("none"), "None")]).words("dock dividers spacers splitters sections");
-    l.switch("shell:dock.spread", "Spread across the panel", "In Panel mode, keep apps at the start and resources at the far end").words("dock taskbar windows alignment");
-    l.at("dock", "Resources on the strip");
-    l.switch("shell:dock.meterCpu", "Processor", "Hover for details or click to open Den. Orbit keeps just the apps.").words("dock resources cpu usage");
-    l.switch("shell:dock.meterRam", "Memory", "").words("dock resources ram");
-    l.switch("shell:dock.meterGpu", "Graphics", "Needs a GPU that reports usage").words("dock resources gpu");
-    l.switch("shell:dock.meterTemp", "Temperature", "").words("dock resources heat cpu");
-    l.switch("shell:dock.meterFan", "Fans", "Fastest reported speed in RPM").words("dock resources cooling");
-    l.switch("shell:dock.meterDisk", "Disk", "").words("dock resources storage");
-    l.switch("shell:dock.meterBattery", "Battery", "").words("dock resources charge power");
-
     l.at("island", "Island");
-    l.switch("shell:island.enable", "Show the island", "A pill that is what you need at the moment. Click it to open it.").words("dynamic island notch");
-    l.switch("shell:island.replaceBarMiddle", "In the middle of the bar", "Off: it hangs below the bar and only appears when something happens").words("island place");
+    l.switch("shell:island.enable", "Show the island", "A pill that is what you need at the moment. Click it to open it. The part Island gives it a place in a panel").words("dynamic island notch");
     l.switch("shell:island.tuck", "Fold up over windows", "To a thin line, once you have seen it. Point at it to unfold it.").words("island hide tuck");
     l.num("shell:island.tuckAfter", "Folds up after", "", (1.0, 60.0, 1.0), "s").deep().words("island");
     l.choice("shell:island.screens", "Screens", "", &[(json!("all"), "All"), (json!("main"), "The first")]).words("island monitor");
@@ -755,19 +636,6 @@ mod tests {
         assert_eq!(v, json!([{ "name": "Dallas", "query": "Dallas, Texas", "note": "TX" }, { "name": "Oslo", "query": "Oslo, Norway", "note": "" }]));
         assert_eq!(places(&v), "Dallas, Texas (TX); Oslo, Norway");
         assert_eq!(Kind::Places.check(&v), Ok(v));
-    }
-
-    #[test]
-    fn parts_of_the_bar() {
-        let kind = catalog().into_iter().find(|s| s.id == "shell:bar.layout").unwrap().kind;
-        let v = kind.check(&json!("Clock | workspaces, space2 | tray")).unwrap();
-        assert_eq!(v, json!(["clock", "|", "workspaces", "space2", "|", "tray"]));
-        assert_eq!(parts(&v), "clock | workspaces, space2 | tray");
-        assert_eq!(kind.check(&v), Ok(v));
-        assert_eq!(kind.check(&json!("| clock |")), Ok(json!(["|", "clock", "|"])));
-        for bad in [json!("clock"), json!("clock, clock | |"), json!("fox | |"), json!("clock2 | |"), json!([1, "|", "|"]), json!(3)] {
-            assert!(kind.check(&bad).is_err(), "{bad}");
-        }
     }
 
     #[test]

@@ -1,0 +1,10 @@
+{
+  "title": "Updates",
+  "help": "How many packages have a newer version, as pacman last heard. Only seen when there are some",
+  "symbol": "deployed_code_update",
+  "pieces": [
+    {"kind": "icon", "symbol": "deployed_code_update", "if": "out > 0"},
+    {"kind": "text", "words": "{out}", "bold": true, "alarm": "out > 200", "if": "out > 0"}
+  ],
+  "set": {"reads": "pacman -Qu | grep -vc '\\[ignored\\]'", "every": 1800, "tip": "{out} packages can be updated"}
+}

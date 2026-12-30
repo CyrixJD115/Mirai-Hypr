@@ -2,7 +2,7 @@
 resolver = "3"
 members = ["crates/*", "lupus-guard", "den", "pawprint", "fyzen-explorer", "skulk"]
 # Rt is a project of its own with its own lock file. Apps here use it by path.
-exclude = ["rt"]
+exclude = ["rt", "mirai"]
 
 [workspace.package]
 version = "0.1.0"

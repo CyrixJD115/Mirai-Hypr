@@ -1,0 +1,13 @@
+{
+  "title": "Player",
+  "help": "What plays, with buttons to change it",
+  "symbol": "music_note",
+  "pieces": [
+    {"kind": "button", "symbol": "skip_previous", "run": "playerctl previous", "if": "song"},
+    {"kind": "button", "symbol": "pause", "run": "playerctl play-pause", "if": "playing"},
+    {"kind": "button", "symbol": "play_arrow", "run": "playerctl play-pause", "if": "song and not playing"},
+    {"kind": "button", "symbol": "skip_next", "run": "playerctl next", "if": "song"},
+    {"kind": "text", "words": "{song}", "most": 180, "if": "song"}
+  ],
+  "set": {"room": 2, "tip": "{song} by {artist}"}
+}

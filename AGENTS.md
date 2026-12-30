@@ -54,11 +54,12 @@ and reveal timing across built-in, personal and AI-assisted themes. Read
   layout, palette choices and the portable JSON format. Preserve the data-only
   import path and preview before applying clipboard content.
 
-## The bar, agents and Rt
+## Panels, agents and Rt
 
-- The bar's order is one setting, `shell:bar.layout`. A new part needs an entry in
-  `shell/services/BarLayout.qml`, a component in `BarPart.qml`, a switch in
-  `Config.qml` and its name in Den's catalog. Run `tests/bar.sh`.
+- The bar and the dock are panels. Read [the panel guide](docs/PANELS.md) first. A new part is an
+  entry in `shell/panel/catalog.json` and `shell/panel/parts/<Kind>.qml`; its options come from the
+  catalog, for the shell and for Den. Only Den writes `panels.json`. Run `tests/panels.sh`,
+  every `tests/panels-*.sh` and `tests/dock.sh`.
 - Agents reach the desktop through `den mcp`. Read [the agent guide](docs/AGENTS.md)
   before adding a tool: each one is weighed, and what can run a command is `Run`.
 - `apps/rt` is a submodule with [its own repository](https://github.com/CyrixJD115/Rt)

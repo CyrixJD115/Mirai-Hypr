@@ -65,19 +65,19 @@ den set desktop:holoReveal sweep; sleep .5
 ui cheatsheet open; shot cheatsheet 1.5; ui cheatsheet close
 notify-send "FurArchy" "The sweep is working"; shot notifications 1.5
 for meter in model cards percent segments; do
-    den set shell:bar.codexMeter "$meter" || return 1
+    den panel set codex style "$meter" || return 1
     shot "codex-$meter" .9
 done
-den set shell:bar.codexBudget 8
+den panel set codex budget 8
 sleep .7
 mouse="$ROOT/build/mouse/release/mouse"
-"$mouse" hover 80 18 4 &
+"$mouse" hover $(part codex) 4 &
 shot codex-hover 2.5
 wait "$!"
 "$mouse" hover 500 500 .1
-den set shell:bar.vertical true; sleep 1; ui bar close; sleep .7; ui bar open; shot vertical 1.4
-den set shell:bar.showResources false; den set shell:bar.showMedia false; sleep .5; shot mini 1
-den set shell:bar.vertical false; sleep .9
+den panel set bar edge left; sleep 1; ui bar close; sleep .7; ui bar open; shot vertical 1.4
+den panel remove resources; den panel remove media; sleep .5; shot mini 1
+den panel set bar edge top; sleep .9
 den set desktop:hologram false; sleep .7
 ui ui launcher; shot soft 1.5; ui ui close; sleep 1
 ui overlay toggle; shot soft-game 1.4; ui overlay toggle; sleep 1

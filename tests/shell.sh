@@ -16,12 +16,15 @@ if [ -z "${INNER:-}" ]; then
         PRIVATE+=(--bind "$OUT/home/$d" "$HOME/$d")
     done
     mkdir -p "$OUT/home/.config/furarchy/shell"
+    # Otherwise they are made from the config, like the first time.
+    rm -f "$OUT/home/.config/furarchy/panels.json"
+    if [ -n "${PANELS_JSON:-}" ]; then cp "$PANELS_JSON" "$OUT/home/.config/furarchy/panels.json"; fi
     [ -n "${SHELL_JSON:-}" ] && cp "$SHELL_JSON" "$OUT/home/.config/furarchy/shell/config.json"
     if [ -n "${DESKTOP_JSON:-}" ]; then cp "$DESKTOP_JSON" "$OUT/home/.config/furarchy/hypr-shell.json"; else echo '{}' >"$OUT/home/.config/furarchy/hypr-shell.json"; fi
     exec bwrap --dev-bind / / --tmpfs /dev/input "${HIDE[@]}" --bind "$RT" "/run/user/$UID" "${PRIVATE[@]}" ${AUDIO:+--bind "/run/user/$UID/pipewire-0" "/run/user/$UID/pipewire-0"} \
         --unshare-pid --proc /proc --die-with-parent --setenv INNER 1 --setenv OUT "$OUT" --setenv XDG_RUNTIME_DIR "/run/user/$UID" dbus-run-session -- "$0" 2>"$OUT/stderr.log"
 fi
-export PATH="$ROOT/apps/target/release:$PATH" # the Den that was just built
+export PATH="${DEN_DIR:-$ROOT/apps/target/release}:$PATH" # the Den that was just built
 unset WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE
 kwin_wayland --virtual --width 1920 --height 1080 --no-lockscreen --no-global-shortcuts --socket wl-host >"$OUT/kwin.log" 2>&1 & K=$!
 for _ in $(seq 150); do [ -S "$XDG_RUNTIME_DIR/wl-host" ] && break; sleep .1; done
@@ -36,6 +39,7 @@ qs -p "$SH" --no-color >"$OUT/shell.log" 2>&1 & Q=$!
 ui() { qs -p "$SH" ipc call -- "$@" >/dev/null; }
 press() { hyprctl dispatch "hl.dsp.global('$1')" >>"$OUT/keys.log" 2>&1; }
 key() { hyprctl eval "hl.dispatch(hl.dsp.send_shortcut({ mods = '', key = '$1' }))" >>"$OUT/keys.log" 2>&1; }
+part() { qs -p "$SH" ipc call panels places | jq -r --arg id "$1" '[.[].parts[] | select(.id == $id)][0] | "\(.x + .width / 2 | floor) \(.y + .height / 2 | floor)"'; } # its middle
 shot() { sleep "${2:-1}"; grim "$OUT/$1.png"; }
 for _ in $(seq 250); do grep -qE 'Configuration Loaded|Failed to load' "$OUT/shell.log" && break; sleep .1; done
 if ! grep -q 'Configuration Loaded' "$OUT/shell.log"; then grep ERROR "$OUT/shell.log"; kill $Q $H $K; exit 1; fi

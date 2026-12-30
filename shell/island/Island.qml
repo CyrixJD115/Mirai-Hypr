@@ -5,6 +5,7 @@ import Quickshell.Hyprland
 import qs
 import qs.core
 import qs.parts
+import qs.panel
 import qs.modules.common
 import qs.modules.ii.overview
 import qs.services as II
@@ -21,8 +22,9 @@ Variants {
         readonly property var cfg: Config.options.island
         readonly property bool here: cfg.screens === "main" || Ui.focused === modelData.name
         // In the bar's place, or on its own below it.
-        readonly property bool inBar: cfg.replaceBarMiddle && !Config.options.bar.vertical && GlobalStates.barOpen && !Config.options.bar.autoHide.enable && II.BarLayout.holdsIsland(modelData.width)
-        readonly property bool low: inBar && Config.options.bar.bottom
+        readonly property var spot: GlobalStates.barOpen ? Panels.islandSpot(modelData.name) : null
+        readonly property bool inBar: spot !== null
+        readonly property bool low: inBar && spot.edge === "bottom"
         readonly property bool open: IslandState.open && IslandState.monitor === modelData.name
         readonly property bool centered: open && IslandState.expanded
         // Resize the layer once for the flight. Return the idle surface to its
@@ -78,12 +80,16 @@ Variants {
             id: pill
             readonly property Item inside: root.mode === "search" ? search.item : root.mode === "note" ? note.item : small
             readonly property bool wanted: root.mode !== "small" || root.inBar || small.busy
-            property real off: root.inBar ? (Appearance.sizes.barHeight - 32) / 2 : (Config.options.bar.vertical || Config.options.bar.bottom || !GlobalStates.barOpen ? 8 : Appearance.sizes.barHeight + (root.tucked ? 2 : 6))
+            property real off: root.inBar ? root.spot.from + (root.spot.thick - 32) / 2 : (above > 0 ? above + (root.tucked ? 2 : 6) : 8)
+            readonly property real above: Panels.reach(root.modelData.name, "top")
             Behavior on off { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
             property real rest: wanted ? 0 : -(off + 50)
             Behavior on rest { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
             visible: wanted || rest > -(off + 49)
-            x: (root.width - width) / 2
+            x: (root.width - width) / 2 + aside * (1 - root.flight)
+            // Where its part of the panel is, as far as this window goes.
+            property real aside: root.inBar && !root.open ? Math.max(-(root.width - width) / 2, Math.min((root.width - width) / 2, root.spot.centre - root.modelData.width / 2)) : 0
+            Behavior on aside { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
             readonly property real edge: root.low ? root.height - height - off - rest : off + rest
             // Center the floating island on arrival. Hold the toolbar still while
             // switching tools, typing or receiving a notification, space permitting.

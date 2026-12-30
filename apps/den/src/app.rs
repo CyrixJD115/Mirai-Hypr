@@ -56,7 +56,7 @@ type Entry = (Page, &'static str, &'static str);
 pub const NAV_ITEMS: [(&str, &[Entry]); 6] = [
     ("", &[(Page::Home, icon::HOME, "Home"), (Page::Themes, icon::PALETTE, "Themes"), (Page::Walls, icon::IMAGE, "Wallpapers"), (Page::Looks, "\u{F0211}", "Looks")]),
     ("Hyprland", &[(Page::Settings("windows"), "\u{F05B2}", "Windows"), (Page::Animations, "\u{F05D8}", "Animations"), (Page::Keys, "\u{F030C}", "Shortcuts"), (Page::Rules, "\u{F0279}", "App rules")]),
-    ("Shell", &[(Page::Settings("hologram"), "\u{F0AFA}", "Hologram"), (Page::Performance, "\u{F04C5}", "Performance"), (Page::Extras(extras::Part::Sounds), "\u{F0313}", "Sounds"), (Page::Settings("bar"), "\u{F10AB}", "Bar"), (Page::Settings("dock"), "\u{F10A9}", "Dock"), (Page::Settings("island"), "\u{F1050}", "Island"), (Page::Settings("launcher"), "\u{F14DE}", "Launcher"), (Page::Settings("sidebars"), "\u{F10AC}", "Sidebars"), (Page::Settings("widgets"), "\u{F0379}", "Desktop"), (Page::Widgets, "\u{F072C}", "Widgets"), (Page::Settings("alerts"), "\u{F009A}", "Alerts")]),
+    ("Shell", &[(Page::Settings("hologram"), "\u{F0AFA}", "Hologram"), (Page::Performance, "\u{F04C5}", "Performance"), (Page::Extras(extras::Part::Sounds), "\u{F0313}", "Sounds"), (Page::Settings("bar"), "\u{F10AB}", "Panels"), (Page::Settings("island"), "\u{F1050}", "Island"), (Page::Settings("launcher"), "\u{F14DE}", "Launcher"), (Page::Settings("sidebars"), "\u{F10AC}", "Sidebars"), (Page::Settings("widgets"), "\u{F0379}", "Desktop"), (Page::Widgets, "\u{F072C}", "Widgets"), (Page::Settings("alerts"), "\u{F009A}", "Alerts")]),
     ("System", &[(Page::Agents, "\u{F06A9}", "Agents"), (Page::Reactions, "\u{F0241}", "Reactions"), (Page::Plugs, "\u{F0431}", "Plugins"), (Page::Login, "\u{F033E}", "Login & lock"), (Page::Settings("input"), "\u{F037D}", "Input"), (Page::Everything, "\u{F0493}", "Everything")]),
     ("Computer", &[(Page::System(system::Part::Displays), "\u{F0379}", "Displays"), (Page::System(system::Part::Sound), "\u{F057E}", "Sound"), (Page::System(system::Part::Network), "\u{F05A9}", "Network"), (Page::System(system::Part::Power), "\u{F0079}", "Power"), (Page::System(system::Part::Updates), "\u{F06B0}", "Updates"), (Page::System(system::Part::Backups), "\u{F006F}", "Backups")]),
     ("Extras", &[(Page::Settings("general"), "\u{F0493}", "General"), (Page::Settings("fyzen"), fyzen::ICON, "Fyzen Explorer"), (Page::Extras(extras::Part::Shots), "\u{F0E51}", "Screenshots"), (Page::Extras(extras::Part::Gaming), "\u{F0297}", "Gaming"), (Page::Extras(extras::Part::Voice), "\u{F036C}", "Dictation"), (Page::Extras(extras::Part::Lights), "\u{F0335}", "Lights"), (Page::Extras(extras::Part::Phone), "\u{F011C}", "Phone")]),
@@ -68,6 +68,8 @@ static FIRST: std::sync::OnceLock<Page> = std::sync::OnceLock::new();
 
 /// Begin on this page, by its name in the list on the left.
 pub fn open_at(name: &str) -> Result<(), String> {
+    // Both are panels now; menus and habits still say the old names.
+    let name = if ["bar", "dock"].iter().any(|n| n.eq_ignore_ascii_case(name)) { "Panels" } else { name };
     let all = || NAV_ITEMS.iter().flat_map(|(_, i)| i.iter());
     let page = all().find(|(_, _, n)| n.eq_ignore_ascii_case(name)).ok_or_else(|| format!("there is no page '{name}'; there are: {}", all().map(|(_, _, n)| *n).collect::<Vec<_>>().join(", ")))?;
     let _ = FIRST.set(page.0);
@@ -1382,6 +1384,6 @@ mod tests {
         let mut seen: Vec<f32> = NAV_ITEMS.iter().flat_map(|(_, i)| i.iter()).map(|(p, ..)| place(*p)).collect();
         assert_eq!((place(Page::Studio), seen[0]), (place(Page::Themes), 0.0));
         seen.dedup();
-        assert!(seen.len() == 38 && seen.is_sorted());
+        assert!(seen.len() == 37 && seen.is_sorted());
     }
 }

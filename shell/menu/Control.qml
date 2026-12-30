@@ -7,6 +7,8 @@ Item {
     id: root
     property var about: ({})
     property var value
+    property bool roomy: false // for fingers
+    readonly property real small: roomy ? 32 : 0
     signal changed(var value)
     readonly property bool number: about.kind === "number"
     readonly property bool tone: about.kind === "tone"
@@ -30,14 +32,14 @@ Item {
         width: 44; height: 18
         Rectangle { anchors.fill: parent; color: Qt.alpha(Theme.neon, root.value === true ? 0.22 : 0.04); border { width: 1; color: Qt.alpha(Theme.neon, root.value === true ? 0.9 : 0.3) } }
         Rectangle { y: 3; height: 12; width: 18; x: root.value === true ? 23 : 3; color: root.value === true ? Theme.neon : Theme.dim; Behavior on x { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } } }
-        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { root.forceActiveFocus(); Sounds.play(root.value === true ? "off" : "on"); root.changed(root.value !== true) } }
+        MouseArea { anchors { fill: parent; topMargin: root.roomy ? -7 : 0; bottomMargin: anchors.topMargin } cursorShape: Qt.PointingHandCursor; onClicked: { root.forceActiveFocus(); Sounds.play(root.value === true ? "off" : "on"); root.changed(root.value !== true) } }
     }
 
     Item {
         id: slider
         visible: root.number
         anchors { right: editor.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
-        width: 96; height: 26
+        width: 96; height: Math.max(26, root.small)
         readonly property real low: root.about.min ?? 0
         readonly property real high: root.about.max ?? 1
         readonly property real step: root.about.step || 0.01
@@ -50,7 +52,7 @@ Item {
             model: root.number ? 14 : 0
             Rectangle {
                 required property int index
-                x: index * slider.width / 14; y: 7
+                x: index * slider.width / 14; y: (slider.height - height) / 2
                 width: slider.width / 14 - 2; height: 12
                 color: index / 14 < slider.fraction ? Theme.neon : Qt.alpha(Theme.neon, 0.13)
                 opacity: index / 14 < slider.fraction ? 0.45 + 0.55 * index / 14 : 1
@@ -79,7 +81,7 @@ Item {
             Rectangle {
                 required property var modelData
                 readonly property bool on: root.value === modelData[0]
-                width: root.tone ? 24 : Math.min(pills.width, word.implicitWidth + 20); height: 24
+                width: root.tone ? 24 : Math.min(pills.width, word.implicitWidth + 20); height: Math.max(24, root.small)
                 color: Qt.alpha(Theme.neon, on ? 0.2 : over.containsMouse ? 0.1 : 0.03)
                 border { width: 1; color: Qt.alpha(Theme.neon, on ? 0.95 : 0.25) }
                 Rectangle { visible: root.tone; anchors.centerIn: parent; width: 12; height: 12; color: ({ accent: Theme.neon, second: Theme.peri, text: Theme.fg, amber: Theme.amber, red: Theme.rose, green: Theme.mint, violet: Theme.violet })[parent.modelData[0]] ?? "transparent" }
@@ -96,7 +98,7 @@ Item {
         anchors.right: parent.right
         y: root.tall ? 26 : (parent.height - height) / 2
         width: hex ? 120 : root.number ? 80 : parent.width
-        height: 26
+        height: Math.max(26, root.small)
         color: Qt.alpha(Theme.neon, field.activeFocus ? 0.1 : 0.03)
         border { width: 1; color: field.dirty && !field.valid ? Theme.rose : Qt.alpha(Theme.neon, field.activeFocus ? 0.9 : 0.25) }
         Rectangle {

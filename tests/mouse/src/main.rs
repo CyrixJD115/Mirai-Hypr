@@ -1,4 +1,4 @@
-//! A mouse for the sandboxed tests: mouse click X Y | rclick X Y | drag X Y X2 Y2 | hold X Y X2 Y2 (a drag that waits 2 s before letting go) | scroll X Y N | hover X Y SECONDS
+//! A mouse for the sandboxed tests: mouse click X Y | rclick X Y | mclick X Y | drag X Y X2 Y2 | hold X Y X2 Y2 (a drag that waits 2 s before letting go) | via X Y X2 Y2 X3 Y3 | scroll X Y N | hover X Y SECONDS
 //! Positions are for a 1920x1080 screen.
 
 use std::time::Duration;
@@ -36,7 +36,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     std::thread::sleep(Duration::from_millis(120));
     match args[0].as_str() {
-        "click" | "drag" | "hold" => {
+        "click" | "drag" | "hold" | "via" => {
             step(&|t| p.button(t, 272, ButtonState::Pressed))?;
             if args[0] != "click" {
                 for i in 1..=20 {
@@ -44,14 +44,29 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     step(&|t| to(t, n[0] + (n[2] - n[0]) * k, n[1] + (n[3] - n[1]) * k))?;
                 }
             }
+            // Waits there, and goes on to a third place.
+            if args[0] == "via" {
+                // No hand is quite still, and only what moves is reported.
+                for i in 0..14 {
+                    std::thread::sleep(Duration::from_millis(84));
+                    step(&|t| to(t, n[2] + f64::from(i % 2), n[3]))?;
+                }
+                for i in 1..=20 {
+                    let k = f64::from(i) / 20.0;
+                    step(&|t| to(t, n[2] + (n[4] - n[2]) * k, n[3] + (n[5] - n[3]) * k))?;
+                }
+                std::thread::sleep(Duration::from_millis(400));
+            }
             if args[0] == "hold" {
+                step(&|t| to(t, n[2] + 1.0, n[3]))?;
                 std::thread::sleep(Duration::from_secs(2));
             }
             step(&|t| p.button(t, 272, ButtonState::Released))?;
         }
-        "rclick" => {
-            step(&|t| p.button(t, 273, ButtonState::Pressed))?;
-            step(&|t| p.button(t, 273, ButtonState::Released))?;
+        "rclick" | "mclick" => {
+            let button = if args[0] == "rclick" { 273 } else { 274 };
+            step(&|t| p.button(t, button, ButtonState::Pressed))?;
+            step(&|t| p.button(t, button, ButtonState::Released))?;
         }
         "scroll" => {
             // Fewer than none: upwards.

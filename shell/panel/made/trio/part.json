@@ -1,0 +1,11 @@
+{
+  "title": "Trio",
+  "help": "Processor, memory and graphics as three rings",
+  "symbol": "data_usage",
+  "pieces": [
+    {"kind": "ring", "value": "cpu", "symbol": "memory", "alarm": "cpu > 90"},
+    {"kind": "ring", "value": "memory", "symbol": "memory_alt", "alarm": "memory > 90", "tone": "second"},
+    {"kind": "ring", "value": "gpu", "symbol": "videogame_asset", "tone": "green"}
+  ],
+  "set": {"tip": "Processor {cpu}, memory {memory}, graphics {gpu}"}
+}

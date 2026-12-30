@@ -25,7 +25,7 @@ fn best(light: &[u8], w: f64, h: f64, busy: bool, others: &[[f64; 4]]) -> (f64, 
             sum[(y + 1) * (W + 1) + x + 1] = d + sum[y * (W + 1) + x + 1] + sum[(y + 1) * (W + 1) + x] - sum[y * (W + 1) + x];
         }
     }
-    // Not under the bar or the dock.
+    // Not under a panel.
     let (left, top) = (2, 5);
     let (pw, ph) = (((w * W as f64).ceil() as usize).clamp(1, W - 2 * left), ((h * H as f64).ceil() as usize).clamp(1, H - 2 * top));
     let mut found = (f64::MAX, W / 2, H / 2);

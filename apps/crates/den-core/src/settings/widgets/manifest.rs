@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 impl Opt {
-    pub(super) fn check(&self, value: &Value) -> Result<Value, String> {
+    pub(in crate::settings) fn check(&self, value: &Value) -> Result<Value, String> {
         let Kind::Number { min, max, step, .. } = self.kind else {
             return self.kind.check(value);
         };
@@ -48,7 +48,7 @@ impl Type {
                 return Err(format!("duplicate option '{key}'"));
             }
             match &opt.kind {
-                Kind::Places | Kind::Parts { .. } | Kind::Curve => return Err(format!("option '{key}' needs a widget control (switch, number, choice, color or text)")),
+                Kind::Places | Kind::Curve => return Err(format!("option '{key}' needs a widget control (switch, number, choice, color or text)")),
                 Kind::Choice { of } => {
                     if of.is_empty() {
                         return Err(format!("option '{key}' needs at least one choice"));

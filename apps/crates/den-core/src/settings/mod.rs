@@ -5,12 +5,14 @@ mod merge;
 pub mod catalog;
 pub mod desk;
 mod layout;
+pub mod panels;
 pub mod widgets;
 
 use crate::desktop::{self, Look};
 use crate::{hypr, packs, theme};
 pub use catalog::{Kind, PAGES, Setting, catalog};
 use desk::{Anim, Bind, Desk, Rule};
+use panels::Layout;
 use widgets::Widget;
 use crate::agents::Policy;
 use crate::events::Reaction;
@@ -21,7 +23,7 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 /// One thing that was done, with the way back. Ids are those of settings, or
-/// `look`, `animations`, `binds`, `rules`, `plugins`, `widgets`,
+/// `look`, `animations`, `binds`, `rules`, `plugins`, `widgets`, `panels`,
 /// `agents` and `reactions` for whole parts.
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
 pub struct Change {
@@ -78,6 +80,8 @@ pub struct Store {
     desktop: Map<String, Value>,
     widgets: Vec<Widget>,
     widget_lock: Option<std::fs::File>,
+    panels: Layout,
+    panel_lock: Option<std::fs::File>,
     policy: Policy,
     reactions: Vec<Reaction>,
     /// An agent that is at work; its changes carry its name.
@@ -86,7 +90,7 @@ pub struct Store {
     last: Option<(String, Instant)>,
     /// When our files last changed by our own hand.
     seen: Vec<Option<SystemTime>>,
-    unsaved: [bool; 7],
+    unsaved: [bool; 8],
     base: Base,
     reload: bool,
     /// Colour the programs again once this is saved.
@@ -100,6 +104,7 @@ const HISTORY: usize = 3;
 const WIDGETS: usize = 4;
 const AGENTS: usize = 5;
 const REACTIONS: usize = 6;
+const PANELS: usize = 7;
 
 fn dig<'a>(v: &'a Value, path: &str) -> Option<&'a Value> {
     path.split('.').try_fold(v, |v, k| v.get(k))
@@ -194,27 +199,11 @@ fn shell_default(id: &str) -> Value {
         "desktop:fyzenView" => json!("last"),
         "desktop:fyzenTerminalFont" => json!(13),
         "desktop:fyzenPlaces" | "desktop:fyzenDetails" => json!(true),
-        "shell:dock.enable" | "shell:dock.monochromeIcons" | "shell:island.enable" => json!(false),
-        "shell:dock.design" => json!("floating"),
-        "shell:dock.side" => json!("bottom"),
-        "shell:dock.hide" => json!("windows"),
-        "shell:dock.screens" | "shell:island.screens" => json!("all"),
-        "shell:dock.size" => json!(44),
-        "shell:dock.magnify" => json!(0.45),
-        "shell:dock.previews" => json!("hover"),
-        "shell:dock.launcher" | "shell:dock.badges" | "shell:dock.startMenu" | "shell:dock.spread" | "shell:dock.spotlight"
-        | "shell:dock.meterCpu" | "shell:dock.meterRam" => json!(true),
-        "shell:dock.unfold" | "shell:dock.meterGpu" | "shell:dock.meterTemp" | "shell:dock.meterFan" | "shell:dock.meterDisk" | "shell:dock.meterBattery" => json!(false),
-        "shell:dock.separators" => json!("slice"),
-        "shell:dock.indicator" => json!("bar"),
+        "shell:island.enable" => json!(false),
+        "shell:island.screens" => json!("all"),
         "shell:island.noteWidth" => json!(440),
-        "shell:island.replaceBarMiddle" => json!(false),
         "shell:island.tuckAfter" => json!(6),
-        "shell:bar.gap" => json!(14),
-        "shell:bar.codexMeter" | "shell:bar.claudeMeter" | "shell:bar.zcodeMeter" => json!("gauge"),
-        "shell:bar.codexSeconds" | "shell:bar.claudeSeconds" | "shell:bar.zcodeSeconds" => json!(8),
-        "shell:bar.codexBudget" | "shell:bar.claudeBudget" | "shell:bar.zcodeBudget" => json!(0),
-        "shell:overlay.compact" | "shell:bar.showCodex" | "shell:bar.showClaude" | "shell:bar.showZCode" | "shell:bar.showTitle" | "shell:bar.showResources" | "shell:bar.showMedia" | "shell:bar.showBattery" | "shell:bar.showTray" => json!(true),
+        "shell:overlay.compact" | "shell:tray.filterPassive" => json!(true),
         s if s.starts_with("shell:island.") => json!(true),
         _ => Value::Null,
     }
@@ -228,7 +217,7 @@ impl Store {
     fn at(config: PathBuf, state: PathBuf, live: bool) -> Self {
         let mut s = Self {
             config, state, live, aside: false, all: catalog(), hypr: HashMap::new(), desk: Desk::default(), shell: json!({}), desktop: Map::new(),
-            history: History::default(), last: None, seen: vec![], widgets: vec![], widget_lock: None, policy: Policy::default(), reactions: vec![], by: String::new(), unsaved: [false; 7], base: Base::default(), reload: false, redress: false,
+            history: History::default(), last: None, seen: vec![], widgets: vec![], widget_lock: None, panels: Layout::default(), panel_lock: None, policy: Policy::default(), reactions: vec![], by: String::new(), unsaved: [false; 8], base: Base::default(), reload: false, redress: false,
         };
         s.read_again();
         s.add_the_rest();
@@ -251,6 +240,10 @@ impl Store {
         self.config.join("furarchy/widgets.json")
     }
 
+    fn panels_file(&self) -> PathBuf {
+        self.config.join("furarchy/panels.json")
+    }
+
     fn agents_file(&self) -> PathBuf {
         self.config.join("furarchy/agents.json")
     }
@@ -270,7 +263,7 @@ impl Store {
 
     fn stamps(&self) -> Vec<Option<SystemTime>> {
         let time = |p: PathBuf| p.metadata().and_then(|m| m.modified()).ok();
-        vec![time(self.desk_file()), time(self.shell_file()), time(self.desktop_file()), time(self.history_file()), time(self.widgets_file()), time(self.agents_file()), time(self.reactions_file())]
+        vec![time(self.desk_file()), time(self.shell_file()), time(self.desktop_file()), time(self.history_file()), time(self.widgets_file()), time(self.agents_file()), time(self.reactions_file()), time(self.panels_file())]
     }
 
     /// Whether another program changed something since we last looked.
@@ -311,6 +304,9 @@ impl Store {
         if let Ok(w) = Self::read_layout(&self.widgets_file()) {
             self.widgets = w;
         }
+        if let Ok(p) = Self::read_panels(&self.panels_file()) {
+            self.panels = p;
+        }
         // A missing file is no wishes, but a broken one must not mean "do it".
         if let Some(text) = read(self.agents_file()) {
             self.policy = serde_json::from_slice(&text).unwrap_or_else(|e| {
@@ -340,7 +336,7 @@ impl Store {
     }
 
     /// Take in what another program saved since, below our own changes.
-    fn join(&mut self, was: &[bool; 7]) {
+    fn join(&mut self, was: &[bool; 8]) {
         fn read<T: serde::de::DeserializeOwned>(p: PathBuf) -> Option<T> {
             serde_json::from_slice(&std::fs::read(p).ok()?).ok()
         }
@@ -446,6 +442,14 @@ impl Store {
         self.all.iter().find(|s| s.id == id)
     }
 
+    /// Why there is no such setting, and where it went.
+    pub fn missing(&self, id: &str) -> String {
+        if id.starts_with("shell:bar.") || id.starts_with("shell:dock.") || id == "shell:island.replaceBarMiddle" {
+            return format!("'{id}' is set for each panel now: with den panel, or the tools list_panels and change_panel");
+        }
+        format!("there is no setting '{id}'")
+    }
+
     /// What was chosen, or `null`.
     fn chosen(&self, id: &str) -> Value {
         let kept = match id {
@@ -456,6 +460,7 @@ impl Store {
             "plugins" => serde_json::to_value(&self.desk.plugins).ok(),
             "screens" => serde_json::to_value(&self.desk.screens).ok(),
             "widgets" => serde_json::to_value(&self.widgets).ok(),
+            "panels" => serde_json::to_value(&self.panels).ok(),
             "whole" => Some(self.whole()),
             "agents" => serde_json::to_value(&self.policy).ok(),
             "reactions" => serde_json::to_value(&self.reactions).ok(),
@@ -522,7 +527,7 @@ impl Store {
 
     /// Change a setting. It shows at once; [`flush`](Self::flush) keeps it.
     pub fn set(&mut self, id: &str, value: Value) -> Result<(), String> {
-        let s = self.setting(id).ok_or_else(|| format!("there is no setting '{id}'"))?;
+        let s = self.setting(id).ok_or_else(|| self.missing(id))?;
         let value = s.kind.check(&value).map_err(|e| format!("{}: {e}", s.title))?;
         let name = self.called(s);
         // Hyprland has no word for "nothing chosen"; the default is that.
@@ -534,7 +539,7 @@ impl Store {
     pub fn set_several(&mut self, name: &str, all: &[(String, Value)]) -> Result<(), String> {
         let mut new = Map::new();
         for (id, v) in all {
-            let s = self.setting(id).ok_or_else(|| format!("there is no setting '{id}'"))?;
+            let s = self.setting(id).ok_or_else(|| self.missing(id))?;
             new.insert(id.clone(), s.kind.check(v).map_err(|e| format!("{}: {e}", s.title))?);
         }
         let before: Map<String, Value> = new.keys().map(|id| (id.clone(), self.chosen(id))).collect();
@@ -549,7 +554,7 @@ impl Store {
 
     /// Back to what it is without Den.
     pub fn reset(&mut self, id: &str) -> Result<(), String> {
-        let s = self.setting(id).ok_or_else(|| format!("there is no setting '{id}'"))?;
+        let s = self.setting(id).ok_or_else(|| self.missing(id))?;
         let name = self.called(s);
         self.change(id, &name, Value::Null)
     }
@@ -578,6 +583,14 @@ impl Store {
 
     pub fn set_widgets(&mut self, name: &str, w: &[Widget]) -> Result<(), String> {
         self.change("widgets", name, serde_json::to_value(w).map_err(|e| e.to_string())?)
+    }
+
+    pub fn panels(&self) -> &Layout {
+        &self.panels
+    }
+
+    pub fn set_panels(&mut self, name: &str, p: &Layout) -> Result<(), String> {
+        self.change("panels", name, serde_json::to_value(p).map_err(|e| e.to_string())?)
     }
 
     pub fn policy(&self) -> &Policy {
@@ -615,11 +628,11 @@ impl Store {
     /// permissions.
     pub fn whole(&self) -> Value {
         let ids = self.all.iter().filter(|s| Self::is_shape(s)).map(|s| (s.id.clone(), self.chosen(&s.id))).filter(|(_, v)| !v.is_null());
-        json!({ "look": self.chosen("look"), "animations": self.chosen("animations"), "widgets": self.chosen("widgets"), "plugins": self.chosen("plugins"), "settings": ids.collect::<Map<_, _>>() })
+        json!({ "look": self.chosen("look"), "animations": self.chosen("animations"), "widgets": self.chosen("widgets"), "panels": self.chosen("panels"), "plugins": self.chosen("plugins"), "settings": ids.collect::<Map<_, _>>() })
     }
 
     fn is_shape(s: &Setting) -> bool {
-        ["windows", "bar", "dock", "island", "launcher", "sidebars", "widgets", "wallpapers"].contains(&s.page) && !["desktop:wallpaperFolder", "desktop:rotate"].contains(&s.id.as_str())
+        ["windows", "bar", "island", "launcher", "sidebars", "widgets", "wallpapers"].contains(&s.page) && !["desktop:wallpaperFolder", "desktop:rotate"].contains(&s.id.as_str())
     }
 
     /// All of it at once, as one step to undo.
@@ -788,8 +801,10 @@ impl Store {
             }
             "whole" => {
                 // The one part that can fail goes first.
-                for part in ["look", "plugins", "animations", "widgets"] {
-                    if v.get(part).is_some_and(|new| *new != self.chosen(part)) {
+                for part in ["look", "plugins", "animations", "widgets", "panels"] {
+                    // One from before there were panels must not take them away.
+                    let none = part == "panels" && v[part]["panels"].as_array().is_none_or(Vec::is_empty);
+                    if !none && v.get(part).is_some_and(|new| *new != self.chosen(part)) {
                         self.apply(part, &v[part])?;
                     }
                 }
@@ -813,6 +828,13 @@ impl Store {
                 self.begin_layout_change()?;
                 self.widgets = items;
                 self.unsaved[WIDGETS] = true;
+            }
+            "panels" => {
+                let new: Layout = serde_json::from_value(v.clone()).map_err(read)?;
+                new.validate()?;
+                self.begin_panel_change()?;
+                self.panels = new;
+                self.unsaved[PANELS] = true;
             }
             "agents" => {
                 self.policy = serde_json::from_value(v.clone()).map_err(read)?;
@@ -893,7 +915,7 @@ impl Store {
     }
 
     pub fn is_saved(&self) -> bool {
-        self.unsaved == [false; 7] && !self.reload
+        self.unsaved == [false; 8] && !self.reload
     }
 
     /// Only files the shell reads: cheap enough to write while something is
@@ -918,7 +940,7 @@ impl Store {
         };
         let was = std::mem::take(&mut self.unsaved);
         // One at a time, from looking to the last file.
-        let lock = (was != [false; 7]).then(|| {
+        let lock = (was != [false; 8]).then(|| {
             let _ = std::fs::create_dir_all(&self.state);
             let f = std::fs::File::create(self.state.join("settings.lock")).ok()?;
             f.lock().ok().map(|()| f)
@@ -944,6 +966,9 @@ impl Store {
         let layout = if was[WIDGETS] {
             desktop::write(&self.widgets_file(), &text(&self.widgets)).map_err(|e| format!("widgets.json: {e}"))
         } else { Ok(()) };
+        let layout = if was[PANELS] {
+            layout.and(desktop::write(&self.panels_file(), &text(&self.panels)).map_err(|e| format!("panels.json: {e}")))
+        } else { layout };
         if was[AGENTS] {
             keep(self.agents_file(), text(&self.policy));
         }
@@ -954,7 +979,8 @@ impl Store {
             keep(self.history_file(), text(&self.history));
         }
         if was[WIDGETS] { self.widget_lock = None; }
-        if was != [false; 7] {
+        if was[PANELS] { self.panel_lock = None; }
+        if was != [false; 8] {
             self.seen = self.stamps();
         }
         drop(lock);
@@ -1037,8 +1063,8 @@ mod tests {
         s.set("hypr:general:gaps_in", json!(9)).unwrap();
         s.last = None; // as if time had passed
         s.set("hypr:general:gaps_in", json!(12)).unwrap();
-        s.set("shell:bar.bottom", json!(true)).unwrap();
-        assert_eq!(s.undo().unwrap(), "At the bottom");
+        s.set("shell:bar.swapSides", json!(true)).unwrap();
+        assert_eq!(s.undo().unwrap(), "Swap the sidebars");
         assert_eq!(s.undo().unwrap(), "Gap between windows");
         assert_eq!(s.get("hypr:general:gaps_in"), json!(9));
         s.undo().unwrap();
@@ -1060,16 +1086,16 @@ mod tests {
     fn two_at_once_lose_nothing() {
         let (mut a, d) = store("two");
         let mut b = Store::at(d.join("config"), d.join("state"), false);
-        a.set("shell:bar.bottom", json!(true)).unwrap();
+        a.set("shell:bar.swapSides", json!(true)).unwrap();
         a.set("desktop:motionFps", json!(50)).unwrap();
         a.set("hypr:general:gaps_in", json!(9)).unwrap();
-        b.set("shell:bar.thickness", json!(50)).unwrap();
+        b.set("shell:resources.updateInterval", json!(5000)).unwrap();
         b.set("desktop:parallax", json!(false)).unwrap();
         b.set("hypr:general:gaps_out", json!(30)).unwrap();
         a.flush();
         b.flush();
         let mut c = Store::at(d.join("config"), d.join("state"), false);
-        let want = [("shell:bar.bottom", json!(true)), ("desktop:motionFps", json!(50)), ("hypr:general:gaps_in", json!(9)), ("shell:bar.thickness", json!(50)), ("desktop:parallax", json!(false)), ("hypr:general:gaps_out", json!(30))];
+        let want = [("shell:bar.swapSides", json!(true)), ("desktop:motionFps", json!(50)), ("hypr:general:gaps_in", json!(9)), ("shell:resources.updateInterval", json!(5000)), ("desktop:parallax", json!(false)), ("hypr:general:gaps_out", json!(30))];
         for (id, v) in want {
             assert_eq!(c.get(id), v, "{id}");
         }
@@ -1088,8 +1114,8 @@ mod tests {
     fn names_say_enough_in_the_history() {
         let (mut s, _d) = store("twins");
         s.set("desktop:motionFps", json!(50)).unwrap();
-        s.set("shell:bar.bottom", json!(true)).unwrap();
-        assert_eq!(s.past().iter().map(|c| c.name.as_str()).collect::<Vec<_>>(), ["Widgets (Frames per second)", "At the bottom"]);
+        s.set("shell:bar.swapSides", json!(true)).unwrap();
+        assert_eq!(s.past().iter().map(|c| c.name.as_str()).collect::<Vec<_>>(), ["Widgets (Frames per second)", "Swap the sidebars"]);
     }
 
     #[test]
@@ -1129,10 +1155,10 @@ mod tests {
         assert_eq!(s.past().len(), 1);
         s.undo().unwrap();
         assert!(!s.is_set("hypr:decoration:rounding"));
-        s.set("shell:bar.bottom", json!(false)).unwrap();
+        s.set("shell:bar.swapSides", json!(false)).unwrap();
         s.last = None;
-        s.set("shell:bar.bottom", json!(true)).unwrap();
-        s.set("shell:bar.bottom", json!(false)).unwrap();
+        s.set("shell:bar.swapSides", json!(true)).unwrap();
+        s.set("shell:bar.swapSides", json!(false)).unwrap();
         assert_eq!(s.past().len(), 1, "on and off again is nothing");
     }
 
@@ -1144,10 +1170,10 @@ mod tests {
         s.read_again();
         assert!(s.set("hypr:general:gaps_in", json!(999)).is_err());
         assert!(s.set("hypr:nope", json!(1)).unwrap_err().contains("no setting"));
-        s.set("shell:bar.bottom", json!(true)).unwrap();
+        s.set("shell:bar.swapSides", json!(true)).unwrap();
         s.flush();
         let v: Value = serde_json::from_slice(&std::fs::read(d.join("config/furarchy/shell/config.json")).unwrap()).unwrap();
-        assert_eq!((&v["bar"]["mine"], &v["bar"]["bottom"]), (&json!(1), &json!(true)));
+        assert_eq!((&v["bar"]["mine"], &v["bar"]["swapSides"]), (&json!(1), &json!(true)));
     }
 
     #[test]
@@ -1209,33 +1235,44 @@ mod tests {
     }
 
     #[test]
-    fn dock_sections_preserve_pins_and_other_shell_options() {
-        let (mut s, dir) = store("dock-sections");
-        let path = dir.join("config/furarchy/shell/config.json");
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(&path, r#"{"dock":{"pinnedApps":["a","b"],"launcher":false},"other":7}"#).unwrap();
-        s.read_again();
-        assert_eq!(s.get("shell:dock.launcher"), false);
-        assert_eq!(s.get("shell:dock.startMenu"), true);
-        assert_eq!(s.get("shell:dock.meterCpu"), true);
-        assert_eq!(s.get("shell:dock.meterFan"), false);
-        assert!(s.set("shell:dock.separators", json!("invalid")).is_err());
-        for (key, value) in [("separators", json!("space")), ("meterCpu", json!(false)), ("meterFan", json!(true))] {
-            s.set(&format!("shell:dock.{key}"), value).unwrap();
+    fn what_panels_took_over_says_where_it_went() {
+        let (mut s, _d) = store("gone");
+        for id in ["shell:bar.thickness", "shell:dock.enable"] {
+            assert!(s.set(id, json!(true)).unwrap_err().contains("den panel") && s.reset(id).unwrap_err().contains("den panel"));
         }
-        s.flush();
-        let saved: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
-        assert_eq!(saved["other"], 7);
-        assert_eq!(saved["dock"]["pinnedApps"], json!(["a","b"]));
-        assert_eq!(saved["dock"]["meterCpu"], false);
-        assert_eq!(saved["dock"]["meterFan"], true);
-        assert_eq!(saved["dock"]["separators"], "space");
+        assert!(!s.set("shell:nope", json!(1)).unwrap_err().contains("den panel"));
+    }
+
+    #[test]
+    fn a_look_from_before_panels_leaves_them_alone() {
+        let (mut s, _d) = store("old-look");
+        let mut l = Layout::default();
+        l.add("Bar");
+        s.set_panels("Add", &l).unwrap();
+        let mut old = s.whole();
+        old.as_object_mut().unwrap().remove("panels");
+        old["settings"]["shell:bar.thickness"] = json!(50);
+        old["settings"]["shell:bar.swapSides"] = json!(true);
+        s.set_whole("Look old", &old).unwrap();
+        assert_eq!((s.panels(), s.get("shell:bar.swapSides")), (&l, json!(true)));
+        // Nor may one that was kept before there were any.
+        old["panels"] = json!({ "main": "", "panels": [] });
+        s.set_whole("Look none", &old).unwrap();
+        assert_eq!(s.panels(), &l);
+        // A new one brings its own.
+        let mut other = l.clone();
+        other.add("Second");
+        old["panels"] = json!(other);
+        s.set_whole("Look new", &old).unwrap();
+        assert_eq!(s.panels().panels.len(), 2);
+        s.undo().unwrap();
+        assert_eq!(s.panels().panels.len(), 1);
     }
 
     #[test]
     fn new_shell_settings_have_defaults() {
         let (s, _d) = store("defaults");
-        for x in s.all.iter().filter(|x| x.id.starts_with("shell:dock") || x.id.starts_with("shell:island") || x.id.starts_with("desktop:")) {
+        for x in s.all.iter().filter(|x| x.id.starts_with("shell:island") || x.id.starts_with("desktop:")) {
             assert!(x.kind.check(&s.get(&x.id)).is_ok(), "{}", x.id);
         }
     }
@@ -1271,12 +1308,12 @@ mod tests {
         s.set("hypr:decoration:rounding", json!(4)).unwrap();
         let kept = s.whole();
         s.set("hypr:decoration:rounding", json!(30)).unwrap();
-        s.set("shell:dock.enable", json!(true)).unwrap();
+        s.set("shell:island.enable", json!(true)).unwrap();
         let steps = s.past().len();
         s.set_whole("Look a", &kept).unwrap();
-        assert_eq!((s.get("hypr:decoration:rounding"), s.is_set("shell:dock.enable"), s.past().len()), (json!(4), false, steps + 1));
+        assert_eq!((s.get("hypr:decoration:rounding"), s.is_set("shell:island.enable"), s.past().len()), (json!(4), false, steps + 1));
         s.undo().unwrap();
-        assert_eq!((s.get("hypr:decoration:rounding"), s.get("shell:dock.enable")), (json!(30), json!(true)));
+        assert_eq!((s.get("hypr:decoration:rounding"), s.get("shell:island.enable")), (json!(30), json!(true)));
     }
 
     #[test]

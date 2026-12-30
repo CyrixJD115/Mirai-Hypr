@@ -22,7 +22,7 @@ click 380 302
 click 320 265
 ui sidebarLeft close
 sleep .55
-click 116 20
+click $(part claude)
 shot bar .8
 ui sidebarLeft usage
 sleep .4
@@ -34,7 +34,7 @@ sleep .3
 jq -e '(.sidebar.claudeCards.health.hidden | index("sessions")) != null and .sidebar.codexCards == {}' "$HOME/.config/furarchy/shell/config.json"
 ui sidebarLeft close
 sleep .4
-den set shell:bar.claudeMeter model
-den set shell:bar.claudeBudget 1
+den panel set claude style model
+den panel set claude budget 1
 den widget add claude .5 .5 gamebar
 den widget check

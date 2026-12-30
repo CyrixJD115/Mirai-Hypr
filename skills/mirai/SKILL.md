@@ -29,9 +29,13 @@ Do not edit these files by hand while the desktop runs, Den writes them too:
 `~/.config/hypr/den.lua`. The user's own Hyprland settings are in
 `~/.config/hypr/hyprland.lua`; it is Lua, not hyprlang.
 
-- The bar: `den set shell:bar.layout "codex, title | workspaces, clock | space, tray"`,
-  or `qs -p SHELL ipc call bar edit` for the user to drag it. `den search bar` has its
-  length, opacity and when it hides.
+- Bars and docks are panels, as many as you like, on any edge. Each panel and each part
+  has options of its own: `den panel list` shows them with their ids, `den panel kinds`
+  what there is. `den panel set bar thick 40`, `den panel part bar clock 2`,
+  `den panel move clock dock`, `den panel remove ID`, `den panel undo`.
+  `den panel edit` lets the user arrange them with the mouse. `den panel profile` goes between
+  whole arrangements, `den panel signal NAME` switches what rules listen to, `den panel own`
+  lists parts the user built.
 - Personal widgets, add-ons and themes go to `~/.config/furarchy/{widgets,addons,themes}`,
   never into the shell's own folder.
 - `FURARCHY_SHELL` or `den mcp`'s `read_shell_log` tells which shell runs and what is wrong.

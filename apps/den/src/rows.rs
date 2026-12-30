@@ -4,7 +4,7 @@
 use fur_ui::holo::Panel;
 use crate::app::{Den, Message, Page};
 use crate::extras;
-use den_core::settings::{Kind, PAGES, Setting, catalog::{parts, places}};
+use den_core::settings::{Kind, PAGES, Setting, catalog::places};
 use fur_ui::motion::{ease_in_out, progress};
 use fur_ui::picker::Picker;
 use fur_ui::widgets::{El, Tone, arrive, caps, gap, icon, input_style, label, press, scroll, slide, thin, toggle};
@@ -81,9 +81,9 @@ fn control<'a>(den: &'a Den, s: &Setting, v: Value, k: Skin) -> (El<'a, Message>
             let code = label(v.as_str().unwrap_or("").chars().take(7).collect::<String>(), 13.0, k.dim);
             (button(row![code, ball].spacing(12).align_y(Center)).padding(0).on_press(Message::OpenColor(id)).style(|_, _| button::Style::default()).into(), false)
         }
-        Kind::Text { .. } | Kind::Places | Kind::Parts { .. } => {
-            let (hint, wide) = if let Kind::Text { hint } = &s.kind { (hint.as_str(), hint.len() > 24 || s.id.ends_with("Prompt")) } else if s.kind == Kind::Places { ("Dallas, Texas (TX); Oslo, Norway", true) } else { ("clock | workspaces | tray", true) };
-            let kept = if s.kind == Kind::Places { places(&v) } else if matches!(s.kind, Kind::Parts { .. }) { parts(&v) } else { v.as_str().unwrap_or_default().to_owned() };
+        Kind::Text { .. } | Kind::Places => {
+            let (hint, wide) = if let Kind::Text { hint } = &s.kind { (hint.as_str(), hint.len() > 24 || s.id.ends_with("Prompt")) } else { ("Dallas, Texas (TX); Oslo, Norway", true) };
+            let kept = if s.kind == Kind::Places { places(&v) } else { v.as_str().unwrap_or_default().to_owned() };
             let draft = den.texts.get(&s.id).cloned();
             let changed = draft.as_ref().is_some_and(|d| *d != kept);
             let (i, j) = (id.clone(), id.clone());
@@ -164,10 +164,9 @@ pub fn sections_where<'a>(den: &'a Den, page: &str, first: usize, include: impl 
 pub fn view<'a>(den: &'a Den, name: &'a str) -> El<'a, Message> {
     let large = match name {
         "windows" => "Shape, glass and focus",
-        "bar" => "The line at the top",
+        "bar" => "At the edges of your screens",
         "hologram" => "Light and motion",
         "fyzen" => "Your file manager",
-        "dock" => "Within reach",
         "island" => "What matters now",
         "launcher" => "Finding things",
         "sidebars" => "Left and right",
@@ -180,6 +179,8 @@ pub fn view<'a>(den: &'a Den, name: &'a str) -> El<'a, Message> {
         out = out.push(crate::appearance::preview(den)).push(gap(20));
     } else if name == "fyzen" {
         out = out.push(crate::fyzen::card(den)).push(gap(20));
+    } else if name == "bar" {
+        out = out.push(panels(den)).push(gap(20));
     }
     out = out.push(sections(den, name, 2));
     if name == "hologram" && let Some(voice) = &den.voice {
@@ -191,6 +192,18 @@ pub fn view<'a>(den: &'a Den, name: &'a str) -> El<'a, Message> {
         out = out.push(gap(20)).push(arrive(k, a, container(line).padding([14, 20]).width(iced::Fill).panel(k, 18.0)));
     }
     page(den, out)
+}
+
+/// What is there, and the way to the editor: panels are arranged where they are.
+fn panels(den: &Den) -> El<'_, Message> {
+    let (a, k) = den.arriving(1);
+    let names: Vec<&str> = den.store.panels().panels.iter().map(|p| p.name.as_str()).collect();
+    let words = column![
+        label(if names.is_empty() { "No panels yet".to_owned() } else { names.join(", ") }, 16.0, k.fg),
+        text("Drag parts around, add panels to any edge, and set each one up right where it is.").size(11).font(FONT).color(k.dim).line_height(1.4),
+    ].spacing(4);
+    let edit = press(k, Tone::Main, "\u{F03EB}", "Edit panels", Some(Message::Own(&["panel", "edit"])));
+    arrive(k, a, container(row![container(words).width(Fill), edit].spacing(20).align_y(Center)).padding([18, 22]).width(Fill).panel(k, 22.0))
 }
 
 /// Every option Hyprland has. Long, so it begins with what was changed.
@@ -220,7 +233,7 @@ pub enum Hit {
 
 pub fn hits(den: &Den, query: &str) -> Vec<Hit> {
     let q = query.trim().to_lowercase();
-    let pages = crate::app::NAV_ITEMS.iter().flat_map(|(_, items)| items.iter()).filter(|(_, _, n)| q.is_empty() || n.to_lowercase().starts_with(&q)).map(|(p, _, n)| Hit::Page(*p, n));
+    let pages = crate::app::NAV_ITEMS.iter().flat_map(|(_, items)| items.iter()).filter(|(_, _, n)| q.is_empty() || n.to_lowercase().starts_with(&q) || (*n == "Panels" && ["bar", "dock"].iter().any(|old| old.starts_with(&q)))).map(|(p, _, n)| Hit::Page(*p, n));
     let themes = den.packs.iter().filter(|p| !p.auto && !q.is_empty() && (p.title.to_lowercase().starts_with(&q) || "theme".starts_with(&q))).map(|p| Hit::Theme(p.name.clone()));
     let settings = den.store.search(&q).into_iter().map(|s| Hit::Setting(s.id.clone()));
     pages.take(if q.is_empty() { 9 } else { 3 }).chain(themes.take(3)).chain(settings).take(9).collect()

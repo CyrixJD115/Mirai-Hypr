@@ -7,13 +7,14 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import qs.core
-import qs.modules.ii.bar
 import qs.panels
-import qs.dock
 import qs.island
 import qs.widgets as W
 import qs.addons
 import qs.menu as M
+import qs.panel as P
+import qs.panel.parts as Parts // loaded by name, and only known when somebody imports them
+import qs.panel.edit as PanelEdit
 import qs.modules.ii.background.widgets.clock as OldClock
 // From illogical-impulse (end-4, GPL-3), recoloured by services/MaterialThemeLoader
 import qs.services as II
@@ -29,7 +30,6 @@ import qs.modules.ii.screenCorners
 import qs.modules.ii.sessionScreen
 import qs.modules.ii.sidebarLeft
 import qs.modules.ii.sidebarRight
-import qs.modules.ii.verticalBar
 
 ShellRoot {
     id: root
@@ -46,11 +46,10 @@ ShellRoot {
     Running {}
 
     component Panel: LazyLoader { active: Config.ready }
-    Panel { active: Config.ready && !Config.options.bar.vertical; component: Bar {} }
-    Panel { active: Config.ready && Config.options.bar.vertical; component: VerticalBar {} }
-    Panel { active: Config.ready && II.BarLayout.editing; component: BarEdit {} }
+    Variants { model: Config.ready ? P.Panels.hosts : []; P.Panel {} }
+    Panel { active: P.Panels.editing; source: "panel/edit/Editor.qml" }
+    Panel { active: P.Panels.walking !== ""; source: "panel/Walk.qml" }
     Panel { active: Config.ready && Config.options.sidebar.cornerOpen.enable; component: ScreenCorners {} }
-    Panel { active: Config.ready && Config.options.dock.enable; component: Dock {} }
     Panel { active: Config.ready && (Config.options.island.enable || GlobalStates.overviewOpen); component: Island {} }
     Panel { component: SidebarRight {} }
     Panel { component: SidebarLeft {} }
@@ -63,22 +62,18 @@ ShellRoot {
     Panel { component: RegionSelector {} }
     Panel { component: OnScreenKeyboard {} }
 
-    // Keep a single registration while switching between bar orientations.
     IpcHandler {
         target: "bar"
         function toggle(): void { GlobalStates.barOpen = !GlobalStates.barOpen }
         function close(): void { GlobalStates.barOpen = false }
         function open(): void { GlobalStates.barOpen = true }
-        function edit(): void { GlobalStates.barOpen = true; II.BarLayout.editing = !II.BarLayout.editing }
-        function menu(part: string): void { II.BarLayout.menu(Ui.focused, 400, 60, part) }
-        function undo(): void { II.BarLayout.undo() }
-        function own(on: bool): void { II.BarLayout.setOwn(Ui.focused, on) }
-        function hidden(): bool { return II.BarLayout.hidesOn(Quickshell.screens.find(s => s.name === Ui.focused) ?? Quickshell.screens[0], Config.options.bar.thickness) }
-        function parts(): string { return JSON.stringify(II.BarLayout.content?.shown() ?? []) }
+        function edit(): void { P.Panels.act("edit", "", Ui.focused) }
     }
-    GlobalShortcut { name: "barToggle"; description: "Toggle bar"; onPressed: GlobalStates.barOpen = !GlobalStates.barOpen }
-    GlobalShortcut { name: "barOpen"; description: "Show bar"; onPressed: GlobalStates.barOpen = true }
-    GlobalShortcut { name: "barClose"; description: "Hide bar"; onPressed: GlobalStates.barOpen = false }
+    GlobalShortcut { name: "barToggle"; description: "Toggle panels"; onPressed: GlobalStates.barOpen = !GlobalStates.barOpen }
+    GlobalShortcut { name: "barOpen"; description: "Show panels"; onPressed: GlobalStates.barOpen = true }
+    GlobalShortcut { name: "barClose"; description: "Hide panels"; onPressed: GlobalStates.barOpen = false }
+    GlobalShortcut { appid: "furarchy"; name: "panelKeys"; description: "Go through the panels with the keys"; onPressed: P.Panels.walk("") }
+    GlobalShortcut { appid: "furarchy"; name: "panelEdit"; description: "Edit panels"; onPressed: P.Panels.act("edit", "", Ui.focused) }
 
     GlobalShortcut { appid: "furarchy"; name: "launcher"; description: "App launcher"; onPressed: Ui.toggleLauncher("") }
     GlobalShortcut { appid: "furarchy"; name: "control"; description: "Right sidebar"; onPressed: Ui.toggleControl() }

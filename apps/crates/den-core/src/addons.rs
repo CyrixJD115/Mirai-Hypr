@@ -3,6 +3,7 @@
 //! built-in ones are in the shell, the user's own in
 //! `~/.config/furarchy/addons`.
 
+use crate::settings::panels::made;
 use crate::settings::Store;
 use crate::settings::widgets::{Type, read_kind};
 use serde::{Deserialize, Serialize};
@@ -78,7 +79,7 @@ pub fn create(name: &str) -> Result<PathBuf, String> {
     Ok(dir)
 }
 
-/// Something from the net: a plugin, an add-on, a widget or a theme. Says
+/// Something from the net: a plugin, an add-on, a widget, a panel part or a theme. Says
 /// what it was and its name.
 pub fn get(url: &str, name: &str) -> Result<(&'static str, String), String> {
     let (url, folder) = crate::plugins::address(url)?;
@@ -89,11 +90,11 @@ pub fn get(url: &str, name: &str) -> Result<(&'static str, String), String> {
             return crate::plugins::install(&url, name).map(|n| ("plugin", n));
         }
         let id = crate::plain_name(folder.rsplit_once('-').map_or(folder.as_str(), |_| url.rsplit('/').next().unwrap_or(&folder))).ok_or("it has no name")?;
-        let (what, to) = [("add-on", "addon.json", own_dir()), ("widget", "widget.json", crate::settings::widgets::own_dir()), ("theme", "colors.toml", crate::theme::folders()[0].clone())]
+        let (what, to) = [("add-on", "addon.json", own_dir()), ("widget", "widget.json", crate::settings::widgets::own_dir()), ("part", "part.json", made::own_dir()), ("theme", "colors.toml", crate::theme::folders()[0].clone())]
             .into_iter()
             .find(|(_, f, _)| work.join(f).is_file())
             .map(|(w, _, d)| (w, d.join(&id)))
-            .ok_or("Den does not know what this is: it needs a hyprpm.toml, addon.json, widget.json or colors.toml")?;
+            .ok_or("Den does not know what this is: it needs a hyprpm.toml, addon.json, widget.json, part.json or colors.toml")?;
         if to.exists() {
             return Err(format!("{} is already there", to.display()));
         }
@@ -106,7 +107,9 @@ pub fn get(url: &str, name: &str) -> Result<(&'static str, String), String> {
             }
             crate::settings::widgets::check_folder(&work)?.ensure_ready()?;
         }
+        let part = if what == "part" { Some(made::check_folder(&work, &url)?) } else { None };
         copy(&work, &to, 0).map_err(|e| format!("{}: {e}", to.display()))?;
+        if let Some(part) = part { made::mark(&part, &to)?; }
         Ok((what, id))
     });
     let _ = std::fs::remove_dir_all(&work);

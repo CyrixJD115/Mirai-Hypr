@@ -1,4 +1,5 @@
 import qs
+import qs.panel
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
@@ -30,7 +31,7 @@ Scope {
 
             anchors.top: true
             margins {
-                top: Config?.options.bar.vertical ? Appearance.sizes.hyprlandGapsOut : Appearance.sizes.barHeight + Appearance.sizes.hyprlandGapsOut
+                top: Appearance.sizes.hyprlandGapsOut + 40
             }
 
             mask: Region {

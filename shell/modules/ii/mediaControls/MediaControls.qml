@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import qs
+import qs.panel
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
@@ -71,6 +72,7 @@ Scope {
 
         sourceComponent: PanelWindow {
             id: panelWindow
+            readonly property bool low: Panels.reach(screen?.name, "top") === 0 && Panels.reach(screen?.name, "bottom") > 0
             visible: true
 
             exclusionMode: ExclusionMode.Ignore
@@ -81,16 +83,14 @@ Scope {
             WlrLayershell.namespace: "quickshell:mediaControls"
 
             anchors {
-                top: !Config.options.bar.bottom || Config.options.bar.vertical
-                bottom: Config.options.bar.bottom && !Config.options.bar.vertical
-                left: !(Config.options.bar.vertical && Config.options.bar.bottom)
-                right: Config.options.bar.vertical && Config.options.bar.bottom
+                top: !low
+                bottom: low
+                left: true
             }
             margins {
-                top: Config.options.bar.vertical ? ((panelWindow.screen.height / 2) - widgetHeight * 1.5) : Appearance.sizes.barHeight
-                bottom: Appearance.sizes.barHeight
-                left: Config.options.bar.vertical ? Appearance.sizes.barHeight : ((panelWindow.screen.width / 2) - (osdWidth / 2) - widgetWidth)
-                right: Appearance.sizes.barHeight
+                top: Panels.reach(panelWindow.screen?.name, "top")
+                bottom: Panels.reach(panelWindow.screen?.name, "bottom")
+                left: Math.max(Panels.reach(panelWindow.screen?.name, "left"), (panelWindow.screen.width / 2) - (osdWidth / 2) - widgetWidth)
             }
 
             mask: Region {

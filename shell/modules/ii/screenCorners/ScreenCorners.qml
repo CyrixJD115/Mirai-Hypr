@@ -1,4 +1,5 @@
 import qs
+import qs.panel
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.services
@@ -20,7 +21,7 @@ Scope {
     })
 
     function toggleSide(left) {
-        if (left !== BarLayout.swapped) GlobalStates.sidebarLeftOpen = !GlobalStates.sidebarLeftOpen;
+        if (left !== Panels.swapped) GlobalStates.sidebarLeftOpen = !GlobalStates.sidebarLeftOpen;
         else GlobalStates.sidebarRightOpen = !GlobalStates.sidebarRightOpen;
     }
 

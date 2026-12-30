@@ -134,7 +134,7 @@ options and reserve local properties for transient presentation state.
 | `opt(key)` | Saved override or manifest default |
 | `updateOption(key, value)` | Edit a declared option on this instance through Den |
 | `actions` | Rows for right-click and Compact menus, each with `label`, `run` and optional `glyph` and `enabled` |
-| `host.surface` | `desktop`, `gamebar` (Spread and pins) or `compact` |
+| `host.surface` | `desktop`, `gamebar` (Spread and pins), `compact` or `panel` ([a part of a panel](PANELS.md#widgets-in-panels)) |
 | `host.screenName`, `host.availableWidth` | Output and width in logical pixels |
 | `host.arranging`, `host.barOpen` | Desktop editing state and whether the Game Bar is expanded on a floating instance |
 | `tone`, `colorOf(name)` | Selected colour and theme or hex colour conversion |

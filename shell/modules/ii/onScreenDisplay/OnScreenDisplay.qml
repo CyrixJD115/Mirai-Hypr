@@ -1,4 +1,5 @@
 import qs
+import qs.panel
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
@@ -98,6 +99,8 @@ Scope {
 
         sourceComponent: PanelWindow {
             id: osdRoot
+            // Beside the panel, wherever that is.
+            readonly property bool low: Panels.reach(screen?.name, "top") === 0 && Panels.reach(screen?.name, "bottom") > 0
             color: "transparent"
 
             Connections {
@@ -110,8 +113,8 @@ Scope {
             WlrLayershell.namespace: "quickshell:onScreenDisplay"
             WlrLayershell.layer: WlrLayer.Overlay
             anchors {
-                top: !Config.options.bar.bottom
-                bottom: Config.options.bar.bottom
+                top: !osdRoot.low
+                bottom: osdRoot.low
             }
             mask: Region {
                 item: osdValuesWrapper
@@ -120,8 +123,8 @@ Scope {
             exclusionMode: ExclusionMode.Ignore
             exclusiveZone: 0
             margins {
-                top: Appearance.sizes.barHeight
-                bottom: Appearance.sizes.barHeight
+                top: Panels.reach(osdRoot.screen?.name, "top") + 6
+                bottom: Panels.reach(osdRoot.screen?.name, "bottom") + 6
             }
 
             implicitWidth: columnLayout.implicitWidth

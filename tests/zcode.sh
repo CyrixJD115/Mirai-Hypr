@@ -12,7 +12,7 @@ click 390 839  # Save
 shot saved .45
 click 337 562  # Only open the native review screen
 sleep .5
-click 153 18   # Reopen from the ZCode meter
+click $(part zcode)  # Reopen from the ZCode meter
 shot bar .8
 key r; sleep .3
 key 2; shot activity .4
@@ -27,9 +27,9 @@ click 330 264
 jq -e '(.sidebar.zcodeCards.overview.hidden | index("allowance")) != null and .sidebar.codexCards == {} and .sidebar.claudeCards == {}' "$HOME/.config/furarchy/shell/config.json"
 ui sidebarLeft close
 sleep .5
-den set shell:bar.zcodeMeter model
-den set shell:bar.zcodeBudget 2
+den panel set zcode style model
+den panel set zcode budget 2
 den widget add zcode .5 .5 gamebar
 den widget check
-den set shell:bar.vertical true
+den panel set bar edge left
 shot vertical .85

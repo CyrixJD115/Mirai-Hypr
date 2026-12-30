@@ -9,7 +9,7 @@ use serde_json::{Map, Value, json};
 use std::path::{Path, PathBuf};
 
 mod fork;
-mod manifest;
+pub(super) mod manifest;
 pub use fork::fork;
 pub use manifest::check_folder;
 
@@ -128,6 +128,15 @@ pub fn types() -> Vec<Type> {
     }
     all.sort_by(|a, b| (b.own, &a.title).cmp(&(a.own, &b.title)));
     all
+}
+
+/// One kind, without reading all of them.
+pub fn named(name: &str) -> Option<Type> {
+    if crate::plain_name(name).as_deref() != Some(name) { return types().into_iter().find(|t| t.name == name); }
+    [(own_dir(), true), (crate::shell_dir().join("widgets"), false)].into_iter().find_map(|(dir, own)| {
+        let path = dir.join(name);
+        (path.join("Widget.qml").is_file() || path.join("widget.json").is_file()).then(|| manifest::widget(&path, own)).flatten()
+    })
 }
 
 /// A new one of this kind, with an id nobody has.

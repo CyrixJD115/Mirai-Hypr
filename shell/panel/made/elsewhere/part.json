@@ -1,0 +1,15 @@
+{
+  "title": "Time elsewhere",
+  "help": "The time in a place of your choice",
+  "symbol": "public",
+  "pieces": [
+    {"kind": "icon", "symbol": "public", "size": 80},
+    {"kind": "text", "words": "{own.name}", "tone": "dim", "size": 80},
+    {"kind": "text", "words": "{out}", "bold": true}
+  ],
+  "set": {"reads": "TZ=\"$OWN_ZONE\" date +%H:%M", "every": 10},
+  "options": [
+    {"key": "name", "title": "Name", "kind": "text", "hint": "for people", "default": "Tokyo"},
+    {"key": "zone", "title": "Time zone", "kind": "text", "hint": "such as Asia/Tokyo", "default": "Asia/Tokyo"}
+  ]
+}

@@ -58,12 +58,28 @@ tool("control_window", action="to_workspace", window=w, workspace="3"); expect("
 tool("go_to_workspace", workspace="3"); tool("control_window", action="focus", window=w); tool("control_window", action="center", window=w); tool("control_window", action="tile", window=w); expect("tile", win()["floating"], False)
 tool("control_window", action="focus", window="0x1 }) os.exit(", fails=True)
 tool("go_to_workspace", workspace="1")
-s = tool("find_settings", words="corner radius")[0]; tool("find_settings", page="dock")
-tool("change_settings", changes=[{"id": s["id"], "value": 21}, {"id": "shell:dock.size", "value": 5000}], fails=True)
+s = tool("find_settings", words="corner radius")[0]; tool("find_settings", page="bar")
+tool("change_settings", changes=[{"id": s["id"], "value": 21}, {"id": "shell:resources.updateInterval", "value": 5}], fails=True); tool("change_settings", changes=[{"id": "shell:dock.size", "value": 50}], fails=True)
 expect("none changed", tool("find_settings", words="corner radius")[0]["value"], s["value"])
 tool("change_settings", changes=[{"id": s["id"], "value": 21}]); expect("changed", tool("find_settings", words="corner radius")[0]["value"], 21)
 tool("undo_my_change"); expect("undone", tool("find_settings", words="corner radius")[0]["value"], s["value"])
 tool("recent_changes")
+kinds = {k["kind"] for k in tool("list_panels")["kinds"]}; expect("knows the parts", {"clock", "apps", "run", "space"} <= kinds, True)
+p1 = tool("add_panel", name="Agent's strip", set={"edge": "left", "thick": 60}, parts=["clock", "space", "clock"]); one, _, two = p1["parts"]
+def panels(): return {p["id"]: p for p in tool("list_panels")["here"]["panels"]}
+def parts(): return [q["id"] for q in panels()[p1["id"]]["parts"]]
+tool("change_panel_part", id=two, set={"zone": "Asia/Tokyo"}); expect("each has its own", [q["set"] for q in panels()[p1["id"]]["parts"]], [{}, {}, {"zone": "Asia/Tokyo"}])
+tool("change_panel_part", id=two, set={"zone": "Europe/Oslo", "nope": 1}, fails=True); tool("change_panel", id=p1["id"], set={"thick": 9999}, fails=True); tool("change_panel", id=one, set={"tone": "red"}, fails=True)
+expect("none of it changed", panels()[p1["id"]]["parts"][2]["set"], {"zone": "Asia/Tokyo"})
+tool("change_panel", id=p1["id"], set={"thick": None, "screens": ["nowhere"], "name": "Strip"}); p2 = panels()[p1["id"]]; expect("panel set", (p2["name"], p2["screens"], p2["set"]), ("Strip", ["nowhere"], {"edge": "left", "where": "chosen"}))
+b = tool("add_panel_part", panel=p1["id"], kind="run", place=0, set={"words": "Hi", "click": "true"})["id"]; expect("in its place", parts(), [b, *p1["parts"]]); tool("add_panel_part", panel=p1["id"], kind="nope", fails=True)
+tool("move_panel_part", id=b, place=2); expect("moved", parts(), [p1["parts"][0], p1["parts"][1], b, p1["parts"][2]]); tool("undo_my_change"); expect("moved back", parts()[0], b)
+tool("change_panel", main="nowhere"); expect("main screen", tool("list_panels")["here"]["main"], "nowhere"); tool("undo_my_change")
+expect("sees the panels", p1["id"] in [p["id"] for p in tool("look_at_desktop")["panels"]], True)
+w1 = tool("add_panel_part", panel=p1["id"], kind="widget", set={"widget": "calendar", "own.monday": True})["id"]; m1 = tool("add_panel_part", panel=p1["id"], kind="made", set={"pieces": [{"kind": "ring", "value": "memory"}]})["id"]; r1 = tool("add_panel_part", panel=p1["id"], kind="own:heat")["id"]
+tool("change_panel_part", id=m1, set={"pieces": [{"kind": "ring", "value": "nope"}]}, fails=True); tool("change_panel_part", id=w1, set={"own.nope": 1}, fails=True); tool("add_panel_part", panel=p1["id"], kind="own:nope", fails=True)
+sets = {q["id"]: q["set"] for q in panels()[p1["id"]]["parts"]}; expect("widget and pieces", (sets[w1], sets[m1], sets[r1]["saved"]), ({"widget": "calendar", "own.monday": True}, {"pieces": [{"kind": "ring", "value": "memory"}]}, "heat"))
+tool("remove_from_panels", id=b); tool("remove_from_panels", id=p1["id"]); tool("remove_from_panels", id=p1["id"], fails=True)
 i = tool("add_widget", kind="note", set={"text": "made by an agent", "x": .3, "y": .3, "tone": "violet"})["id"]
 tool("change_widget", id=i, set={"scale": 1.4}); tool("change_widget", id=i, set={"nope": 1}, fails=True); tool("list_widgets"); tool("read_widget", kind="fox")
 about = {"title": "Pulse", "back": "glass", "options": [{"key": "size", "title": "Size", "kind": "number", "min": 20, "max": 300, "step": 5, "default": 90}]}

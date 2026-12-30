@@ -14,7 +14,7 @@ use std::time::Duration;
 
 const PARTS: [&str; 7] = ["readings", "sound", "media", "power", "network", "gaming", "updates"];
 /// Name, and how the shell opens it: a call, or a shortcut with a `:`.
-const PANELS: [(&str, &[&str]); 13] = [
+const PANELS: [(&str, &[&str]); 14] = [
     ("launcher", &["ui", "launcher"]),
     ("quick_settings", &["ui", "control"]),
     ("themes", &["ui", "themes"]),
@@ -27,7 +27,8 @@ const PANELS: [(&str, &[&str]); 13] = [
     ("shortcuts", &["quickshell:cheatsheetToggle"]),
     ("game_bar", &["quickshell:overlayToggle"]),
     ("island", &["furarchy:island"]),
-    ("bar_editor", &["bar", "edit"]),
+    ("panel_editor", &["panels", "edit"]),
+    ("panel_keys", &["panels", "walk"]),
 ];
 
 type Tool = (&'static str, &'static str, Value, bool);

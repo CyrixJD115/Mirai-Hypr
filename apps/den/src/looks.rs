@@ -88,7 +88,7 @@ pub fn view(den: &Den) -> El<'_, M> {
     ]
     .spacing(10)
     .align_y(Center);
-    let words = "Theme, wallpapers, windows, animations, bar, dock, island, sidebars and widgets, all in one. Shortcuts, input and permissions stay as they are.";
+    let words = "Theme, wallpapers, windows, animations, panels, island, sidebars and widgets, all in one. Shortcuts, input and permissions stay as they are.";
     let mut out = column![heading(den, "Looks", "One desktop, many moods"), gap(20), arrive(k, a, container(column![form, gap(12), iced::widget::text(words).size(12).font(FONT).color(k.dim)]).padding([18, 22]).width(Fill).panel(k, 22.0)), gap(16)];
     let all = list();
     for (i, (name, about)) in all.into_iter().enumerate() {
