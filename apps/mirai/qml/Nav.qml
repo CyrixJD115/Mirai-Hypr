@@ -24,7 +24,7 @@ Rectangle {
 
     Column {
         x: 28; y: 26; spacing: 4
-        Words { text: Rt.state.title.toLowerCase(); font { pixelSize: 30; weight: Font.Light } }
+        Words { text: "mirai"; font { pixelSize: 30; weight: Font.Light } }
         Words { caps: true; text: "Den"; color: Look.second }
     }
     DragHandler { target: null; onActiveChanged: if (active) root.Window.window.startSystemMove() }

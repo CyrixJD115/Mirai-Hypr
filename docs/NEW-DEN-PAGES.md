@@ -76,6 +76,12 @@ before you build it: this list says what, not how.
 - [ ] Sounds: a button to hear each group, the switch for key sounds, which builds its plugin.
 - [ ] Fyzen Explorer: missing, or its version, Fyzen's settings, open it.
 
+## Terminal
+
+New with this Den; the old one has its rows.
+
+- [x] The hologram in Kitty: a sample that shows each value at once, what stands in the way, a Kitty to try it.
+
 ## Widgets
 
 - [ ] Desktop and Game Bar with counts. Arrange, open the Game Bar. Compact. Search. Look again.

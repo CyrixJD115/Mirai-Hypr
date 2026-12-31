@@ -25,7 +25,7 @@ den="$ROOT/apps/target/release/den"
 pointer="$ROOT/build/mouse/release/mouse"
 click() { "$pointer" click "$@"; }
 shot() { sleep "${2:-.4}"; grim "$OUT/$1.png"; }
-"$den" open Hologram >"$OUT/den.log" 2>&1 &
+"$den" legacy Hologram >"$OUT/den.log" 2>&1 &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true' EXIT
 for i in {1..100}; do

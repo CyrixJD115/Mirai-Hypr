@@ -167,6 +167,7 @@ pub fn view<'a>(den: &'a Den, name: &'a str) -> El<'a, Message> {
         "bar" => "At the edges of your screens",
         "hologram" => "Light and motion",
         "fyzen" => "Your file manager",
+        "terminal" => "Where you type",
         "island" => "What matters now",
         "launcher" => "Finding things",
         "sidebars" => "Left and right",

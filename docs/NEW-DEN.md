@@ -113,7 +113,7 @@ cannot be met, say so with the number. Do not hide it.
 - Colours only through `Look`. No colours, fonts or durations written into a page.
 - Everything works with the mouse, the keyboard and touch. Focus is always seen.
 - Every change takes effect at once and is one step to undo. Ask before what cannot be undone.
-- Keep the page names, so that `den open NAME` and `mirai-den NAME` lead to the same page. Search finds what is on the new pages.
+- Keep the page names, so that `den legacy NAME` and `mirai-den NAME` lead to the same page. Search finds what is on the new pages.
 - Match the code around you: small files, few comments that say why, plain words in the interface.
 
 ## Stages
@@ -127,7 +127,13 @@ Do one stage at a time and tick it here. Then stop and let me try it.
 - [ ] **4. System:** Agents, Reactions, Plugins, Login & lock, Backups
 - [ ] **5. Computer and extras:** Displays, Sound, Network, Power, Updates, Screenshots, Gaming, Dictation, Lights, Phone
 - [ ] **6. Ready to take over:** no `Old` or `Part` left, all pages compared again, the slowest things made faster, the installer
-  and its tests ready for it. Ask me for its name, and whether **Super+,** and `den open` should lead to it.
+  and its tests ready for it.
+
+Decided on 2026-12-30: it is called **Mirai Den** (未来電 would be the electricity of the future) and is the
+Den of this desktop. **Super+,**, `den` and `den open PAGE` lead to it. The old window is **Mirai Den Legacy**,
+`mirai-den-legacy` or `den legacy PAGE`, and stays for the pages that are not here yet. `den` itself stays: it has
+the commands and what runs in the background. Without `mirai-den` beside it or in PATH it opens the old window.
+The installer does not build Mirai Den yet.
 
 ## Test it
 

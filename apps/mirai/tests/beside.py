@@ -36,7 +36,7 @@ with Desk(out / "desk", desktop=desktop) as d:
     shot = lambda name: subprocess.run([sys.executable, "-c", SHOT, str(out / name)], env=env, check=True)
     for page in args[3:]:
         for name, program in (("old", old), ("new", new)):
-            p = subprocess.Popen([str(program), *(["open"] if name == "old" else []), start or page], env=env, stdout=subprocess.DEVNULL, stderr=open(out / f"{name}.log", "w"))
+            p = subprocess.Popen([str(program), *(["legacy"] if name == "old" else []), start or page], env=env, stdout=subprocess.DEVNULL, stderr=open(out / f"{name}.log", "w"))
             if not start:
                 for i in range(3): time.sleep(.12); shot(f"{page}-{name}-{i}.png")
             time.sleep(4); shot(f"{page}-{name}.png")

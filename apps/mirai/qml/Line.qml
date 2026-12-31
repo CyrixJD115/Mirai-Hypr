@@ -90,5 +90,5 @@ Item {
         }
     }
     Component { id: entry; Entry { width: root.wide ? root.room : 250; value: root.v ?? ""; hint: root.kind === "places" ? "Dallas, Texas (TX); Oslo, Norway" : root.s.hint ?? ""; onDone: words => root.chosen(words) } }
-    Component { id: draw; Press { words: "Draw it"; hint: "In the old Den"; onClicked: root.elsewhere() } }
+    Component { id: draw; Press { words: "Draw it"; hint: "In Mirai Den Legacy"; onClicked: root.elsewhere() } }
 }

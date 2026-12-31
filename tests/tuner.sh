@@ -90,7 +90,7 @@ echo 'Cap, floor, shared curve, independent curves, pause and disable passed'
 for name in fpsLimit tunerFloor tunerCurve tunerWidgets tunerWallpaper tunerStill tuner; do
     "$den" reset "desktop:$name"
 done
-"$den" open Animations >"$OUT/den.log" 2>&1 &
+"$den" legacy Animations >"$OUT/den.log" 2>&1 &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true' EXIT
 for _ in {1..100}; do

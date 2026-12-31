@@ -59,8 +59,8 @@ Rt is an alpha too, and has just had a large update:
 - **`cargo rt`** starts a project, checks your tools and packages the finished app
 - **Four examples,** from a notes app to a log viewer, and tests on five versions of Qt, from 6.8 to 6.12
 
-The [new Den](../apps/mirai) is the first app of the desktop made with Rt. For now it stands beside the Den that is
-installed, until it can do everything. The other apps are to follow, one at a time.
+[Mirai Den](../apps/mirai) is the first app of the desktop made with Rt. The window from before stays beside it as
+Mirai Den Legacy, until the new one can do everything. The other apps are to follow, one at a time.
 
 ## Who makes it
 

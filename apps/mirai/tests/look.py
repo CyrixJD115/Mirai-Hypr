@@ -35,6 +35,13 @@ SHOTS = {
     "about": ({}, ['root.go("About")', "0", "0"], 1200, 1560),
     "about-furarchy": ({"theme": "furarchy-vortex", "hologram": False}, ['root.go("About")', "0", "0"], 1200, 1560),
     "about-small": ({}, ['root.go("About")', "0", "0"], 760, 900),
+    "terminal": ({"kittyHolo": True}, ['root.go("Terminal")', *["0"] * 9], 1200, 1300),
+    "terminal-opening": ({}, ['root.go("Terminal")', "0", "0", "0", 'hand.tap("replay")'], 1200, 820),
+    "terminal-running": ({}, ['root.go("Terminal")', "0", 'hand.tap("replay")', "0", "0", "0"], 1200, 820),
+    "terminal-writing": ({}, ['root.go("Terminal")', "0", 'hand.tap("replay")', "0", "0", "0", "0"], 1200, 820),
+    "terminal-synth": ({"theme": "furarchy-synth", "kittyGlow": 2, "kittyDots": 2}, ['root.go("Terminal")', *["0"] * 9], 760, 520),
+    "terminal-soft": ({"hologram": False}, ['root.go("Terminal")', "0", "0"], 1200, 820),
+    "terminal-still": ({"motion": False}, ['root.go("Terminal")', "0", "0"], 1200, 820),
     "opening": ({"holoDuration": 1200, "motionSpeed": 0.5}, [*ADOPT, "0", 'root.arrive()'], 1200, 820),
 }
 for name, (desktop, steps, w, h) in SHOTS.items():

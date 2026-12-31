@@ -94,6 +94,32 @@ measures the letters again, should they ever need another font.
 It fits the logo to the width of the terminal, and puts it on top in a narrow one.
 Hologram off gives flat lines. A file or `NO_COLOR` gets plain text.
 
+## The hologram in Kitty
+
+**Den → Terminal** (`den set desktop:kittyHolo true`) puts the frame, the dots and the light around
+what you type, in the theme's colours. It needs Kitty 0.49 or newer and `shader-slang`. The page has a
+sample that shows each value while you drag it. Hologram, motion, their speed and the fine grid
+of the whole desktop stand above the values there. Switched off, `kitty.conf` is as it was.
+
+[kitty.rs](../apps/crates/den-core/src/kitty.rs) fills the values into `assets/kitty-holo.pipeline`
+and writes that with `assets/kitty-holo.slang` to `~/.config/kitty/shaders`. `den-holo.conf` beside
+`kitty.conf` names them together with the shaders you chose yourself, and one line at the end of
+`kitty.conf` includes it. New text arrives in one of five ways (`desktop:kittyStyle`: `light`, `typewriter`, `bar`, `cipher`,
+`glitch`), over one of four patterns (`desktop:kittyBack`: `dots`, `grid`, `hexagons`, `lines`).
+`desktop:kittyErase` lets erased text break up, which also trails behind when you scroll, so it is
+off at first. For another way, add it to `STYLES` in `kitty.rs`, to `written` in the shader and in the
+sample, and to the choice in `catalog.rs`. Marked text is left alone: the shader knows its colour.
+
+Three things to know before you change this:
+
+- Kitty builds a shader for about three seconds, and all its windows wait. Den builds it before, in a
+  folder of its own, and puts the result into Kitty's cache. What is left is about a third of a second.
+- Kitty sees only by the name that a shader is another one, so the name has a sum of the content in it.
+- The old files go a moment later, once Kitty has read the new ones.
+
+The sample is `apps/mirai/qml/terminal.frag`. Change its light together with the shader's.
+`tests/kitty-holo.sh build/kitty-holo` and `tests/kitty-holo.sh build/kitty-styles styles` try all of it on a real Kitty in a hidden session.
+
 ## Rebuild Qt effects
 
 The shell loads Qt shader bundles directly. Fyzen packages a matching copy

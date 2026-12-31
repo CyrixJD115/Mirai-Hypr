@@ -95,6 +95,8 @@ pub struct Store {
     reload: bool,
     /// Colour the programs again once this is saved.
     redress: bool,
+    /// The same for the hologram in kitty alone, which takes longer.
+    kitty: bool,
 }
 
 const DESK: usize = 0;
@@ -191,6 +193,7 @@ fn shell_default(id: &str) -> Value {
         s if s.starts_with("desktop:soundVolume") => json!(1.0),
         s if s.starts_with("desktop:sounds") => json!(true),
         "desktop:terminal" => json!("kitty"),
+        s if s.starts_with("desktop:kitty") => crate::kitty::default(s),
         "desktop:fyzenTheme" => json!("desktop"),
         "desktop:fyzenMotion" => json!("full"),
         "desktop:fyzenSpeed" | "desktop:fyzenScrollSpeed" => json!(1.0),
@@ -217,7 +220,7 @@ impl Store {
     fn at(config: PathBuf, state: PathBuf, live: bool) -> Self {
         let mut s = Self {
             config, state, live, aside: false, all: catalog(), hypr: HashMap::new(), desk: Desk::default(), shell: json!({}), desktop: Map::new(),
-            history: History::default(), last: None, seen: vec![], widgets: vec![], widget_lock: None, panels: Layout::default(), panel_lock: None, policy: Policy::default(), reactions: vec![], by: String::new(), unsaved: [false; 8], base: Base::default(), reload: false, redress: false,
+            history: History::default(), last: None, seen: vec![], widgets: vec![], widget_lock: None, panels: Layout::default(), panel_lock: None, policy: Policy::default(), reactions: vec![], by: String::new(), unsaved: [false; 8], base: Base::default(), reload: false, redress: false, kitty: false,
         };
         s.read_again();
         s.add_the_rest();
@@ -887,6 +890,7 @@ impl Store {
                     if k.starts_with("dress") {
                         self.redress = true;
                     }
+                    self.kitty |= crate::kitty::cares(k);
                     // The file keeps keys it is not told about, so going
                     // back to "not set" has to write the default.
                     match if v.is_null() { shell_default(id) } else { v.clone() } {
@@ -921,7 +925,7 @@ impl Store {
     /// Only files the shell reads: cheap enough to write while something is
     /// being dragged, so that it shows.
     pub fn is_light(&self) -> bool {
-        !self.reload && !self.unsaved[DESK]
+        !self.reload && !self.unsaved[DESK] && !self.kitty
     }
 
     /// Write what changed. Call it when things have calmed down.
@@ -989,6 +993,9 @@ impl Store {
             if let Some(pack) = packs::resolve(&folders, &self.theme()) {
                 if self.aside { drop(std::thread::spawn(move || packs::dress_programs(&pack))) } else { packs::dress_programs(&pack) }
             }
+        }
+        if std::mem::take(&mut self.kitty) && self.live {
+            crate::kitty::dress(self.aside);
         }
         if std::mem::take(&mut self.reload) && self.live {
             let _ = hypr::request("reload");

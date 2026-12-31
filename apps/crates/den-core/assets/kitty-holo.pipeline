@@ -1,0 +1,122 @@
+# Mirai's hologram for kitty. Den fills in the values and writes it to
+# ~/.config/kitty/shaders. What is between {motion and } is left out when the
+# desktop is to stand still.
+textures a b persist
+
+var float3 ACCENT 0
+var float3 SECOND 0
+var float3 ALARM 0
+var float3 MARKED 0
+var float FRAME 0
+var float LATTICE 0
+var float LIGHT 0
+var float GLOW 0
+var float WRITE 0
+var float SPEED 0
+var float UNFOLD 0
+var float TRAIL 0
+var float GLITCH 0
+var float MOTION 0
+var float RATE 0
+var float LIFE 0
+var float ERASE 0
+var int STYLE 0
+var int BACK 0
+
+# {motion
+# Asks for frames right after something was written or moved. Draws a few pixels.
+# Listening for the cursor also turns kitty's own trail off.
+startgroup
+    animation_start cursor-trail-move | os-window-focus-in | window-focus-in | tab-change | command-start | command-finish | alternate-screen-enter | alternate-screen-exit
+    animation_stop os-window-focus-out | LASTS
+    animation_duration 1
+    animation_reverse 120
+    animation_step EACH
+    var int STAGE 9
+    viewport_pos 0.25 0.2
+    viewport_size 0.01 0.01
+    output_texture a
+    shaders SHADER
+endgroup
+
+# The slow light: until 12 seconds after you last did something, and only with
+# focus. After that nothing is drawn and the light stands still.
+startgroup
+    animation_start os-window-focus-in | user-activity | command-start | command-finish
+    animation_stop os-window-focus-out | 12000
+    animation_duration 1
+    animation_reverse 700
+    animation_step 45
+    var int STAGE 9
+    viewport_pos 0.40 0.2
+    viewport_size 0.01 0.01
+    output_texture a
+    shaders SHADER
+endgroup
+# }
+
+# How far did it scroll?
+startgroup
+    animation_step 0
+    var int STAGE 6
+    viewport_size 0.07 0.01
+    output_texture a
+    shaders SHADER
+endgroup
+startgroup
+    animation_step 0
+    var int STAGE 0
+    viewport_size 0.01 0.01
+    output_texture b
+    shaders SHADER
+endgroup
+
+# What is new, what is gone. Kept for the next frame.
+startgroup
+    animation_step 0
+    var int STAGE 1
+    output_texture a
+    shaders SHADER
+endgroup
+startgroup
+    animation_step 0
+    var int STAGE 2
+    output_texture persist
+    shaders SHADER
+endgroup
+
+# The same, letter by letter.
+startgroup
+    animation_step 0
+    var int STAGE 7
+    viewport_size 0.24 0.19
+    output_texture a
+    shaders SHADER
+endgroup
+
+# The light of the letters.
+startgroup
+    animation_step 0
+    var int STAGE 3
+    viewport_pos 0.5 0.5
+    viewport_size 0.5 0.5
+    output_texture b
+    shaders SHADER
+endgroup
+
+# The text, the frame and the living backdrop.
+startgroup
+    animation_step 0
+    var int STAGE 4
+    shaders SHADER
+endgroup
+
+# {motion
+startgroup
+    animation_start bell-in-window
+    animation_stop 280
+    animation_step 16
+    var int STAGE 5
+    shaders SHADER
+endgroup
+# }

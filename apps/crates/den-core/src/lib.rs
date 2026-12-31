@@ -13,6 +13,7 @@ pub mod fetch;
 pub mod gaming;
 pub mod greet;
 pub mod hypr;
+pub mod kitty;
 pub mod ambience;
 pub mod lch;
 pub mod live;

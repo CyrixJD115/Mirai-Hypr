@@ -26,6 +26,7 @@ Column {
         }
         Press { anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter } words: "Replay"; glyph: "\u{F044E}"; tone: "main"; enabled: Look.motion; onClicked: root.win.arrive() }
     }
+    Loader { active: root.page.name === "Terminal"; visible: active; width: parent.width; sourceComponent: Terminal { win: root.win } }
     Column {
         visible: root.page.kind === "everything"
         width: parent.width; spacing: 8
@@ -52,8 +53,8 @@ Column {
             x: 20; anchors.verticalCenter: parent.verticalCenter; spacing: 5
             width: parent.width - open.width - 60
             Words { text: root.page.kind === "old" ? "This page is not here yet" : "There is more to this page"; font.pixelSize: 14 }
-            Words { width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.2; color: Look.dim; font.pixelSize: 11; text: root.page.kind === "old" ? "The old Den still has it. What you change there shows here as well." : "What is more than a row of settings is still in the old Den." }
+            Words { width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.2; color: Look.dim; font.pixelSize: 11; text: root.page.kind === "old" ? "Mirai Den Legacy still has it. What you change there shows here as well." : "What is more than a row of settings is still in Mirai Den Legacy." }
         }
-        Press { id: open; objectName: "old"; anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter } words: "Open the old Den"; tone: "main"; onClicked: root.win.old(root.page.name) }
+        Press { id: open; objectName: "old"; anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter } words: "Open Legacy"; tone: "main"; onClicked: root.win.old(root.page.name) }
     }
 }

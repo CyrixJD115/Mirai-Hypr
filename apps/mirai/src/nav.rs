@@ -66,6 +66,7 @@ pub const NAV: [(&str, &[Entry]); 6] = [
     ]),
     ("Extras", &[
         e("General", "\u{F0493}", Rows("general", "Hands on")),
+        e("Terminal", "\u{F018D}", Rows("terminal", "Where you type")),
         e("Fyzen Explorer", "\u{F024B}", Rows("fyzen", "Your file manager")),
         e("Screenshots", "\u{F0E51}", Part("shots", "What you catch")),
         e("Gaming", "\u{F0297}", Part("gaming", "While you play")),

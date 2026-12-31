@@ -6,7 +6,7 @@ use crate::nav::{self, Entry, How};
 use den_core::settings::catalog::places;
 use den_core::settings::panels::Catalog;
 use den_core::settings::{Kind, PAGES, Setting, Store};
-use den_core::{packs, theme};
+use den_core::{kitty, packs, theme};
 use rt::Handle;
 use serde_json::{Map, Value, json};
 use std::path::PathBuf;
@@ -20,6 +20,8 @@ pub struct Den {
     /// The panel, or the part of one, that is being looked at.
     pub picked: String,
     pub catalog: Result<Catalog, String>,
+    /// Asked when its page is opened.
+    kitty: Option<String>,
 }
 
 /// What one row needs to know about a setting that does not change.
@@ -33,7 +35,7 @@ impl Den {
     pub fn open() -> Self {
         let mut store = Store::open();
         store.aside = true;
-        Self { store, page: nav::find("Home").expect("in the list"), filter: String::new(), picked: String::new(), catalog: Catalog::read() }
+        Self { store, page: nav::find("Home").expect("in the list"), filter: String::new(), picked: String::new(), catalog: Catalog::read(), kitty: None }
     }
 
     pub fn begin(&mut self, rt: &Handle) {
@@ -48,6 +50,13 @@ impl Den {
 
     pub fn go(&mut self, name: &str) -> Result<(), String> {
         self.page = nav::find(name).ok_or_else(|| format!("there is no page \u{201C}{name}\u{201D}"))?;
+        if self.page.name == "Terminal" {
+            self.kitty = kitty::version();
+            // Installed since it was switched on, or taken out by hand.
+            if self.store.get("desktop:kittyHolo") == true && !kitty::conf_file().exists() {
+                kitty::dress(true);
+            }
+        }
         Ok(())
     }
 
@@ -85,6 +94,9 @@ impl Den {
         // Before the page itself: its rows look for their values at once.
         rt.set("values", rows.iter().map(|s| (s.id.clone(), json!({ "v": self.value(s), "set": self.store.is_set(&s.id) }))).collect::<Map<_, _>>());
         self.show_panels(rt);
+        if self.page.name == "Terminal" {
+            rt.set("terminal", self.terminal());
+        }
         let sections: Vec<Value> = sections.into_iter().map(|(name, rows)| json!({ "name": name, "deep": rows.iter().filter(|r| r["deep"] == true).count(), "rows": rows })).collect();
         let (large, kind) = match self.page.how {
             How::Rows(_, large) => (large, "rows"),
@@ -102,6 +114,14 @@ impl Den {
         self.follow(rt);
     }
 
+    /// How it stands with the hologram in kitty, and what the sample shows.
+    fn terminal(&self) -> Value {
+        let mut v = kitty::state(self.kitty.as_deref());
+        let worn = self.store.look().theme;
+        v["themes"] = packs::list().iter().filter(|p| !p.auto).take(8).map(|p| json!({ "title": p.title, "accent": theme::Palette::from_colors(&p.colors).accent, "worn": p.name == worn })).collect();
+        v
+    }
+
     fn value(&self, s: &Setting) -> Value {
         let v = self.store.get(&s.id);
         if s.kind == Kind::Places { places(&v).into() } else { v }
@@ -112,6 +132,7 @@ impl Den {
         let config = den_core::config_dir().join("furarchy");
         let mut all: Vec<PathBuf> = ["hyprland.json", "hypr-shell.json", "shell/config.json", "panels.json", "widgets.json", "agents.json", "reactions.json"].iter().map(|f| config.join(f)).collect();
         all.extend(["den-history.json", "panel-profile"].map(|f| den_core::state_dir().join(f)));
+        all.push(kitty::conf_file());
         all.extend(theme::folders().iter().map(|d| d.join(self.store.look().theme).join("colors.toml")));
         rt.follow(all);
     }
@@ -189,12 +210,12 @@ pub fn number(v: f64, step: f64, unit: &str) -> String {
     if unit.is_empty() { n } else if unit == "%" || unit == "x" { format!("{n}{unit}") } else { format!("{n} {unit}") }
 }
 
-/// The Den there was: the one beside this program, or the one in PATH.
+/// `den`, which has the commands and the window from before: the one beside this program, or the one in PATH.
 pub fn old(args: &[&str], wait: bool) -> Result<(), String> {
     let beside = std::env::current_exe().ok().map(|p| p.with_file_name("den")).filter(|p| p.is_file());
     let mut c = light::child(beside.unwrap_or_else(|| "den".into()));
     c.args(args).stdin(Stdio::null()).stdout(Stdio::null());
-    let gone = |e: std::io::Error| format!("the old Den does not start: {e}");
+    let gone = |e: std::io::Error| format!("Mirai Den Legacy does not start: {e}");
     if wait {
         let out = c.stderr(Stdio::piped()).output().map_err(gone)?;
         let said = String::from_utf8_lossy(&out.stderr);

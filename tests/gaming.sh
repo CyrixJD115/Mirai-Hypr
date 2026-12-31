@@ -134,7 +134,7 @@ eventually reduced
 kill "$native"
 eventually restored
 
-"$den" open Gaming >"$OUT/den.log" 2>&1 &
+"$den" legacy Gaming >"$OUT/den.log" 2>&1 &
 window=$!
 eventually active den
 sleep 2

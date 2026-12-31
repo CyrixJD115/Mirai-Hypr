@@ -154,4 +154,4 @@ den about                # where all this comes from
 
 The shell builds on [illogical-impulse](https://github.com/end-4/dots-hyprland) by end-4, so `shell/` is
 [GPL-3](shell/LICENSE). [Quickshell](https://quickshell.org) draws it, and [Rt](https://github.com/CyrixJD115/Rt)
-joins Rust and QML in the new Den.
+joins Rust and QML in Mirai Den.

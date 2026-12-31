@@ -38,8 +38,9 @@ use std::process::ExitCode;
 const HELP: &str = "\
 den: control the Mirai desktop
 
-  den                     open the window
+  den                     open the window, Mirai Den
   den open PAGE           open it there: den open widgets, den open displays
+  den legacy [PAGE]       the window from before, for what the new one cannot do yet
   den theme list|next|NAME [PACK_WALLPAPER]
   den theme template|prompt
   den theme check FILE | import FILE | export NAME NEW_DIRECTORY
@@ -127,8 +128,14 @@ fn main() -> ExitCode {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     let json = args.iter().position(|a| a == "--json").map(|i| args.remove(i)).is_some();
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
-    if words.is_empty() {
-        return run_app();
+    // `mirai-den-legacy` is a link to this program.
+    let legacy = std::env::args_os().next().is_some_and(|p| std::path::Path::new(&p).file_name().is_some_and(|n| n == "mirai-den-legacy"));
+    match words[..] {
+        _ if legacy => return window(&words),
+        ["legacy", ref page @ ..] => return window(page),
+        [] => return mirai(&[]).unwrap_or_else(|| window(&[])),
+        ["open", page] => return mirai(&[page]).unwrap_or_else(|| window(&[page])),
+        _ => {}
     }
     if let ["do", command @ ..] = &words[..] && !command.is_empty() {
         return follow(command);
@@ -254,10 +261,6 @@ fn act(words: &[&str], json: bool) -> Result<(), String> {
         ["plugin", state @ ("on" | "off"), name] => plugin(name, state == "on", ""),
         ["widget", ref rest @ ..] => widget(rest, json),
         ["panel", ref rest @ ..] => panel::act(rest, json),
-        ["open", page] => {
-            app::open_at(page)?;
-            return app::run().map_err(|e| e.to_string());
-        }
         ["dress", ..] => Store::open().redress(),
         ["wall", "sort", file] => spots::sort(std::path::Path::new(file)).map(|s| println!("{s}")),
         ["wall", "next"] => walls::next(&mut Store::open(), false).map(|p| println!("{p}")),
@@ -666,8 +669,22 @@ fn lock() -> Result<(), String> {
     den_core::hypr::eval("hl.dispatch(hl.dsp.global('quickshell:lock'))")
 }
 
-fn run_app() -> ExitCode {
-    match app::run() {
+/// The window is Mirai Den, the one beside this program or in PATH. It takes this
+/// program's place, so this only comes back when it is not here.
+fn mirai(page: &[&str]) -> Option<ExitCode> {
+    use std::os::unix::process::CommandExt;
+    let beside = std::env::current_exe().ok().map(|p| p.with_file_name("mirai-den")).filter(|p| p.is_file());
+    let e = std::process::Command::new(beside.unwrap_or_else(|| "mirai-den".into())).args(page).exec();
+    if e.kind() != std::io::ErrorKind::NotFound {
+        eprintln!("den: Mirai Den does not start: {e}");
+    }
+    None
+}
+
+/// The window from before.
+fn window(page: &[&str]) -> ExitCode {
+    let at = if page.is_empty() { Ok(()) } else { app::open_at(&page.join(" ")) };
+    match at.and_then(|()| app::run().map_err(|e| e.to_string())) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("den: {e}");

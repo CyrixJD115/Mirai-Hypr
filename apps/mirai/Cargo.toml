@@ -8,9 +8,8 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.90"
 license = "GPL-3.0-or-later"
-description = "The new Den, beside the old one until it can do all of it"
+description = "Mirai Den: the window for all of the desktop's settings"
 
-# The name may still change: it is here, in src/main.rs and in the desktop file.
 [[bin]]
 name = "mirai-den"
 path = "src/main.rs"

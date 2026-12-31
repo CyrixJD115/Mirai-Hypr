@@ -10,13 +10,13 @@ mod panels;
 use den::Den;
 use rt::{Handle, Result};
 use serde_json::Value;
-use std::process::ExitCode;
+use std::process::{ExitCode, Stdio};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, mpsc};
 use std::thread;
 use std::time::{Duration, Instant};
 
 /// Not settled yet. These two, `[[bin]]` in Cargo.toml and the desktop file.
-const NAME: &str = "Mirai";
+const NAME: &str = "Mirai Den";
 const ID: &str = "org.mirai.Den";
 
 /// The settings, for the commands and for the thread that saves them.
@@ -82,10 +82,16 @@ fn main() -> ExitCode {
         .begin(move |rt| {
             rings.begin(rt);
             began.lock().begin(rt);
+            let (shared, rt) = (began.clone(), rt.clone());
+            den_core::kitty::tell(move || shared.lock().show(&rt));
         })
         .opened(move |rt, words| {
             let first = !std::mem::replace(&mut here, true);
             let words = words.join(" ");
+            if !first {
+                // Hyprland lets no window take the focus by itself. Without Hyprland Rt has asked already.
+                let _ = den_core::hypr::eval(&format!("hl.dispatch(hl.dsp.focus({{ window = 'class:^({})$' }}))", ID.replace('.', "[.]")));
+            }
             match nav::find(&words) {
                 _ if words.is_empty() => {}
                 None => rt.emit("say", format!("there is no page \u{201C}{words}\u{201D}")),
@@ -105,7 +111,10 @@ fn main() -> ExitCode {
             }
             den.show(rt);
         })
-        .finish(move |_| last.lock().store.flush())
+        .finish(move |_| {
+            last.lock().store.flush();
+            den_core::kitty::settle();
+        })
         .on("go", with(|s, rt, page| {
             s.act(rt, |d| d.go(page.as_str().unwrap_or_default()))?;
             Ok(Value::Null)
@@ -154,6 +163,11 @@ fn main() -> ExitCode {
             thread::spawn(move || child.wait());
             Ok(())
         })
+        .on("kitty", |_, _: Value| {
+            let mut child = light::child("kitty").stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().map_err(|e| format!("Kitty does not start: {e}"))?;
+            thread::spawn(move || child.wait());
+            Ok(())
+        })
         .on("panel", with(|s, rt, op| {
             let op: panels::Op = serde_json::from_value(op)?;
             Ok(s.act(rt, |d| d.arrange(&op))?.into())
@@ -172,7 +186,7 @@ fn main() -> ExitCode {
         // The old Den, at a page this one does not have yet.
         .on("old", with(|s, _, page| {
             s.lock().store.flush();
-            den::old(&["open", page.as_str().unwrap_or_default()], false)?;
+            den::old(&["legacy", page.as_str().unwrap_or_default()], false)?;
             Ok(Value::Null)
         }))
         // The shell goes to it, and keeps which one it is.

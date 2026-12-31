@@ -82,7 +82,7 @@ class Program:
 
 def round_(program, env, mouse, rest):
     old = program.name == "den"
-    at = lambda page: [str(program), "open", page] if old else [str(program), page]
+    at = lambda page: [str(program), "legacy", page] if old else [str(program), page]
     out = {}
     for page in rest:
         run = Program(at(page), env); time.sleep(4)
@@ -120,7 +120,7 @@ def main():
         d.screen(1600, 1000)
         mouse, env = Mouse(d.run_dir / "wl"), d.env
         for p in programs: # what is only done the first time is not what we ask
-            run = Program([str(p)], env); time.sleep(2.5); run.end()
+            run = Program([str(p), *(["legacy"] if p.name == "den" else [])], env); time.sleep(2.5); run.end()
         for _ in range(rounds):
             for p in programs:
                 for what, v in round_(p, env, mouse, rest).items():

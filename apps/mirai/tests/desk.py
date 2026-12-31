@@ -32,10 +32,19 @@ class Desk:
         self.server.screens, self.server.heard, self.server.daemon_threads = screens, [], True
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         home = self.at / "home"
+        # Stand-ins, which note what they were asked: a real pkill would reach the user's own programs.
+        self.tools = self.at / "tools"
+        shutil.rmtree(self.tools, ignore_errors=True); self.tools.mkdir()
+        self.tool("pkill"); self.tool("slangc")
+        self.tool("kitty", '[ "$1" = --version ] && echo "kitty 0.51.1 created by a fox"')
         # Of the user's session only what finds programs and fonts.
         self.env = {k: v for k, v in os.environ.items() if k in ("PATH", "LANG", "LD_LIBRARY_PATH")} | {
-            "HOME": str(home), "XDG_CONFIG_HOME": str(home / ".config"), "XDG_STATE_HOME": str(home / ".local/state"), "XDG_DATA_HOME": str(home / ".local/share"),
+            "PATH": f"{self.tools}:{os.environ['PATH']}", "HOME": str(home), "XDG_CONFIG_HOME": str(home / ".config"), "XDG_STATE_HOME": str(home / ".local/state"), "XDG_DATA_HOME": str(home / ".local/share"),
             "XDG_CACHE_HOME": str(home / ".cache"), "XDG_RUNTIME_DIR": str(self.run_dir), "HYPRLAND_INSTANCE_SIGNATURE": "test", "FURARCHY_SHELL": str(ROOT / "shell"), "FURARCHY_QUIET": "1", "USER": "fox"}
+
+    def tool(self, name, does=""):
+        (self.tools / name).write_text(f'#!/bin/sh\necho "$@" >>{self.tools}/{name}.log\n{does}\nexit 0\n'); (self.tools / name).chmod(0o755)
+    def asked(self, name): return (self.tools / f"{name}.log").read_text() if (self.tools / f"{name}.log").exists() else ""
 
     own = ()
     def __enter__(self): return self

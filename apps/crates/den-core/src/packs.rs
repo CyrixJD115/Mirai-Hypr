@@ -141,6 +141,22 @@ pub fn find<'a>(packs: &'a [Pack], name: &str) -> Option<&'a Pack> {
     packs.iter().find(|p| p.name == name).or_else(|| packs.iter().find(|p| short_name(&p.name) == name || (name == "vortex" && p.name == theme::FURARCHY)))
 }
 
+/// A colour by the name a template has for it, which is not always ours.
+fn named<'a>(key: &str, colors: &'a Colors) -> &'a str {
+    // foot writes its colours without the #.
+    if let Some(key) = key.strip_suffix("_strip") {
+        return named(key, colors).trim_start_matches('#');
+    }
+    let key = match key {
+        "selection_background" => "selection",
+        "selection_foreground" => "foreground",
+        "purple" => "magenta",
+        "theme_type" => "mode",
+        key => key,
+    };
+    colors.get(key).or_else(|| colors.get("foreground")).map_or("", String::as_str)
+}
+
 fn fill(template: &str, colors: &Colors) -> String {
     let mut out = String::new();
     let mut rest = template;
@@ -151,7 +167,9 @@ fn fill(template: &str, colors: &Colors) -> String {
             rest = after;
             continue;
         };
-        out += colors.get(key.trim()).or_else(|| colors.get("foreground")).map_or("", String::as_str);
+        // One that the template makes see-through itself (…}}60) would hardly be seen.
+        let thin = tail.len() > 1 && tail.as_bytes()[..2].iter().all(u8::is_ascii_hexdigit);
+        out += named(if thin && key.trim() == "selection_background" { "accent" } else { key.trim() }, colors);
         rest = tail;
     }
     out + rest
@@ -308,6 +326,7 @@ pub fn dress_programs(pack: &Pack) {
     quiet("pkill", &["-USR2", "-x", "btop"]);
     quiet("pkill", &["-USR2", "-x", "ghostty"]);
     dress_others(&home, pack, &colors);
+    crate::kitty::dress(false);
 }
 
 fn mix(a: &str, b: &str, t: f64) -> String {
@@ -589,5 +608,16 @@ mod tests {
         assert!(!c.contains_key("junk"));
         assert_eq!(fill("a {{ accent }} b {{nope}} {{ open", &c), format!("a #FFFFFF b {} {{{{ open", c["foreground"]));
         assert_eq!(mix("#000000", "#FFFFFF", 0.5), "#808080");
+    }
+
+    #[test]
+    fn templates_have_names_of_their_own() {
+        let c = complete(&Colors::new());
+        // Marked text was white on white, as were all colours of foot.
+        assert_eq!(fill("{{ selection_foreground }} {{ selection_background }}", &c), format!("{} {}", c["foreground"], c["selection"]));
+        assert_ne!(c["foreground"], c["selection"]);
+        assert_eq!(fill("{{ purple_strip }} {{ selection_background_strip }}", &c), format!("{} {}", &c["magenta"][1..], &c["selection"][1..]));
+        assert_eq!(fill("{{ theme_type }}", &c), "dark");
+        assert_eq!(fill("{{ selection_background }}60", &c), format!("{}60", c["accent"]));
     }
 }

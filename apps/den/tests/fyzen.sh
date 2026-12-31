@@ -80,7 +80,7 @@ for _ in {1..130}; do
 done
 test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"
 hyprctl dismissnotify -1 >/dev/null
-/tmp/den open 'Fyzen Explorer' >"$out/den.log" 2>&1 &
+/tmp/den legacy 'Fyzen Explorer' >"$out/den.log" 2>&1 &
 den=$!
 for _ in {1..100}; do
     hyprctl -j clients | jq -e 'any(.[]; .class == "den" and .at == [360,130] and .size == [1200,820])' >/dev/null && break

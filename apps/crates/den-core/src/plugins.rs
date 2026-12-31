@@ -11,7 +11,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 #[derive(Clone, Copy, PartialEq, Debug, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -86,6 +86,53 @@ fn running() -> Result<(String, String), String> {
     Ok((text("version"), text("commit")))
 }
 
+/// When the Hyprland that runs was made. A package can come again under the
+/// same version, so what was made before it is for another Hyprland.
+fn hyprland_built() -> Option<SystemTime> {
+    let exe = folders(Path::new("/proc")).into_iter().find_map(|p| std::fs::read_link(p.join("exe")).ok().filter(|e| e.file_name().is_some_and(|f| f.to_string_lossy().starts_with("Hyprland"))))?;
+    let at = PathBuf::from(exe.to_string_lossy().trim_end_matches(" (deleted)"));
+    std::fs::metadata(at).ok()?.modified().ok()
+}
+
+/// Where a build leaves the library, before it is copied beside the others.
+fn library_in(p: &Plugin) -> Option<PathBuf> {
+    if let Some((_, output)) = &p.make {
+        return Some(p.source.join(output)).filter(|f| f.is_file());
+    }
+    let work = p.source.join("build");
+    [format!("furarchy-{}.so", p.name), format!("lib{}.so", p.name), format!("{}.so", p.name)].iter().map(|f| work.join(f)).find(|f| f.is_file())
+}
+
+/// When it was last made, where it was made. The copy beside the others is
+/// made again with every try, and says nothing about what is in it.
+fn made(p: &Plugin) -> Option<SystemTime> {
+    std::fs::metadata(library_in(p)?).ok()?.modified().ok()
+}
+
+/// Make every C++ source newer than `before`, so that whatever reads the dates
+/// makes every object again. Only those older than that; the rest keep their turn.
+fn touch_sources(at: &Path, before: SystemTime) {
+    let now = SystemTime::now();
+    let mut stack = vec![at.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        for e in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
+            let p = e.path();
+            let Ok(kind) = e.file_type() else { continue };
+            if kind.is_dir() {
+                if p.file_name().is_some_and(|n| n != ".git") {
+                    stack.push(p);
+                }
+            } else if kind.is_file() && matches!(p.extension().and_then(|x| x.to_str()), Some("c" | "cc" | "cpp" | "cxx")) {
+                if std::fs::metadata(&p).and_then(|m| m.modified()).is_ok_and(|t| t < before) {
+                    if let Ok(f) = std::fs::File::options().write(true).open(&p) {
+                        let _ = f.set_modified(now);
+                    }
+                }
+            }
+        }
+    }
+}
+
 fn folders(at: &Path) -> Vec<PathBuf> {
     let mut all: Vec<PathBuf> = std::fs::read_dir(at).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect();
     all.sort();
@@ -126,10 +173,12 @@ pub fn list() -> Vec<Plugin> {
     all.extend(folders(&net_dir()).iter().flat_map(|r| offered(r)).filter(|p| plugin_dir().join(format!("{}.so", p.name)).is_file()));
     let mut seen = vec![];
     all.retain(|p| !seen.contains(&p.name) && { seen.push(p.name.clone()); true });
+    let hyprland = hyprland_built();
     for p in &mut all {
         let beside = |end: &str| std::fs::read_to_string(plugin_dir().join(format!("{}.{end}", p.name))).ok().map(|t| t.trim().to_owned());
         p.built_for = beside("for");
-        p.fits = p.built_for.is_some() && p.built_for == now;
+        // Also for another Hyprland when it is older than the one that runs: a package can come again under the same version.
+        p.fits = p.built_for.is_some() && p.built_for == now && hyprland.is_none_or(|h| made(p).is_some_and(|m| m >= h));
         // Ours grow with FurArchy: a build older than its source is made again.
         let when = |f: PathBuf| f.metadata().and_then(|m| m.modified()).ok();
         let newest = std::fs::read_dir(&p.source).into_iter().flatten().flatten().map(|e| e.path()).filter(|f| f.is_file()).filter_map(when).max();
@@ -158,8 +207,13 @@ pub fn build(name: &str) -> Result<(), String> {
 fn make(p: &Plugin) -> Result<(), String> {
     let name = &p.name;
     let (version, _) = running()?;
+    let hyprland = hyprland_built();
     let fail = |out: std::process::Output| if out.status.success() { Ok(()) } else { Err(format!("{name} does not build with this Hyprland: {}", trouble(&out))) };
-    let library = if let Some((steps, output)) = &p.make {
+    if let Some((steps, _)) = &p.make {
+        // Their make rarely looks at the headers, so after an upgrade it would keep every object made for the Hyprland before.
+        if let Some(h) = hyprland {
+            touch_sources(&p.source, h);
+        }
         for step in steps {
             // Somebody else's commands: without the net and without the home.
             let at = p.source.to_string_lossy().into_owned();
@@ -168,16 +222,20 @@ fn make(p: &Plugin) -> Result<(), String> {
             c.args(["--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp", "--tmpfs", &home, "--tmpfs", "/run", "--bind", &at, &at, "--unshare-net", "--unshare-pid", "--die-with-parent", "--chdir", &at, "bash", "-c", step]);
             fail(c.output().map_err(|e| format!("bwrap: {e}"))?)?;
         }
-        Some(p.source.join(output)).filter(|f| f.is_file())
     } else {
         let work = p.source.join("build");
         let (from, to) = (p.source.to_string_lossy().into_owned(), work.to_string_lossy().into_owned());
         for args in [&["-S", &from, "-B", &to, "-DCMAKE_BUILD_TYPE=Release"][..], &["--build", &to, "-j", "4"][..]] {
             fail(Command::new("cmake").args(args).output().map_err(|e| format!("cannot run cmake: {e}"))?)?;
         }
-        [format!("furarchy-{name}.so"), format!("lib{name}.so"), format!("{name}.so")].iter().map(|f| work.join(f)).find(|f| f.is_file())
     }
-    .ok_or("the build made no library")?;
+    let library = library_in(p).ok_or("the build made no library")?;
+    // One that kept a library from before the Hyprland that runs made nothing for it, whatever it said.
+    if let (Some(h), Some(m)) = (hyprland, made(p)) {
+        if m < h {
+            return Err(format!("{name} was not made again: {} is from before the Hyprland that runs", library.display()));
+        }
+    }
     // A new file each time: Hyprland may still be using the old one, and
     // writing into that would crash it.
     let keep = |end: &str, data: &[u8]| desktop::write(&plugin_dir().join(format!("{name}.{end}")), data).map_err(|e| format!("{name}: {e}"));
@@ -209,13 +267,15 @@ pub fn unload(name: &str) -> bool {
     builds(name).iter().filter(|p| hypr::request(&format!("plugin unload {}", p.display())).is_ok_and(|a| a.trim() == "ok")).count() > 0
 }
 
-/// If Hyprland has it loaded, load what was built last instead.
+/// If Hyprland has it loaded, load what was built last instead; and read the
+/// config again either way, as a build has a name of its own that den.lua gives.
 pub fn renew(name: &str) {
     if unload(name) {
         // Hyprland does not load by itself what it was told to unload.
         let _ = hypr::request(&format!("plugin load {}", library(name).display()));
-        let _ = hypr::request("reload");
     }
+    // One that never loaded is only tried as Hyprland reads den.lua again.
+    let _ = hypr::request("reload");
     let (now, plain) = (library(name), plugin_dir().join(format!("{name}.so")));
     builds(name).into_iter().filter(|p| *p != now && *p != plain).for_each(|p| { let _ = std::fs::remove_file(p); });
 }
@@ -548,6 +608,29 @@ mod tests {
         std::fs::write(d.join("hyprpm.toml"), "[repository]\nname='x'\ncommit_pins=[['aaaaaaaa','bbbbbbbb']]\n[one]\noutput='one/one.so'\nbuild=['make']\n[bad]\noutput='../../x.so'\nbuild=[]\n").unwrap();
         assert_eq!(offered(&d).iter().map(|p| p.name.as_str()).collect::<Vec<_>>(), ["one"]);
         assert_eq!((pinned(&d, "aaaaaaaa").as_deref(), pinned(&d, "cc")), (Some("bbbbbbbb"), None));
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn touches_only_the_sources_older_than_hyprland() {
+        let d = std::env::temp_dir().join(format!("den-touch-{}", std::process::id()));
+        let files = ["src/a.cpp", "src/deep/b.cc", "c.txt", ".git/x.cpp"];
+        for f in files {
+            std::fs::create_dir_all(d.join(f).parent().unwrap()).unwrap();
+            std::fs::write(d.join(f), "").unwrap();
+        }
+        let set = |f: &str, t: SystemTime| std::fs::File::options().write(true).open(d.join(f)).unwrap().set_modified(t).unwrap();
+        let [old, fresh, hyprland] = [1_000_000, 2_000_000, 1_500_000].map(|s| SystemTime::UNIX_EPOCH + Duration::from_secs(s));
+        for f in files {
+            set(f, old);
+        }
+        set("src/deep/b.cc", fresh);
+        touch_sources(&d, hyprland);
+        let at = |f: &str| std::fs::metadata(d.join(f)).unwrap().modified().unwrap();
+        assert!(at("src/a.cpp") > hyprland, "a source older than Hyprland is made new");
+        assert_eq!(at("src/deep/b.cc"), fresh, "a newer one keeps its turn");
+        assert_eq!(at("c.txt"), old, "not a source");
+        assert_eq!(at(".git/x.cpp"), old, "not in .git");
         std::fs::remove_dir_all(&d).unwrap();
     }
 }

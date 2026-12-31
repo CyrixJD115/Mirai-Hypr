@@ -59,7 +59,7 @@ pub const NAV_ITEMS: [(&str, &[Entry]); 6] = [
     ("Shell", &[(Page::Settings("hologram"), "\u{F0AFA}", "Hologram"), (Page::Performance, "\u{F04C5}", "Performance"), (Page::Extras(extras::Part::Sounds), "\u{F0313}", "Sounds"), (Page::Settings("bar"), "\u{F10AB}", "Panels"), (Page::Settings("island"), "\u{F1050}", "Island"), (Page::Settings("launcher"), "\u{F14DE}", "Launcher"), (Page::Settings("sidebars"), "\u{F10AC}", "Sidebars"), (Page::Settings("widgets"), "\u{F0379}", "Desktop"), (Page::Widgets, "\u{F072C}", "Widgets"), (Page::Settings("alerts"), "\u{F009A}", "Alerts")]),
     ("System", &[(Page::Agents, "\u{F06A9}", "Agents"), (Page::Reactions, "\u{F0241}", "Reactions"), (Page::Plugs, "\u{F0431}", "Plugins"), (Page::Login, "\u{F033E}", "Login & lock"), (Page::Settings("input"), "\u{F037D}", "Input"), (Page::Everything, "\u{F0493}", "Everything")]),
     ("Computer", &[(Page::System(system::Part::Displays), "\u{F0379}", "Displays"), (Page::System(system::Part::Sound), "\u{F057E}", "Sound"), (Page::System(system::Part::Network), "\u{F05A9}", "Network"), (Page::System(system::Part::Power), "\u{F0079}", "Power"), (Page::System(system::Part::Updates), "\u{F06B0}", "Updates"), (Page::System(system::Part::Backups), "\u{F006F}", "Backups")]),
-    ("Extras", &[(Page::Settings("general"), "\u{F0493}", "General"), (Page::Settings("fyzen"), fyzen::ICON, "Fyzen Explorer"), (Page::Extras(extras::Part::Shots), "\u{F0E51}", "Screenshots"), (Page::Extras(extras::Part::Gaming), "\u{F0297}", "Gaming"), (Page::Extras(extras::Part::Voice), "\u{F036C}", "Dictation"), (Page::Extras(extras::Part::Lights), "\u{F0335}", "Lights"), (Page::Extras(extras::Part::Phone), "\u{F011C}", "Phone")]),
+    ("Extras", &[(Page::Settings("general"), "\u{F0493}", "General"), (Page::Settings("terminal"), "\u{F018D}", "Terminal"), (Page::Settings("fyzen"), fyzen::ICON, "Fyzen Explorer"), (Page::Extras(extras::Part::Shots), "\u{F0E51}", "Screenshots"), (Page::Extras(extras::Part::Gaming), "\u{F0297}", "Gaming"), (Page::Extras(extras::Part::Voice), "\u{F036C}", "Dictation"), (Page::Extras(extras::Part::Lights), "\u{F0335}", "Lights"), (Page::Extras(extras::Part::Phone), "\u{F011C}", "Phone")]),
 ];
 const ITEM: f32 = 33.0;
 const GROUP: f32 = 29.0;
@@ -274,7 +274,7 @@ pub fn beside<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static, done
 pub fn run() -> iced::Result {
     fur_ui::prefer_low_power();
     iced::application(Den::new, Den::update, Den::view)
-        .title("Den")
+        .title("Mirai Den Legacy")
         .default_font(FONT)
         .antialiasing(true)
         .style(|den: &Den, _| iced::theme::Style { background_color: den.skin().ink, text_color: den.skin().fg })
@@ -662,6 +662,7 @@ impl Den {
             Message::Close => {
                 self.hear(false);
                 self.store.flush();
+                den_core::kitty::settle();
                 return iced::exit();
             }
             Message::Go(page) => return Task::batch([self.reveal_page(page), self.handle(Message::Select(page))]),
@@ -1286,7 +1287,7 @@ impl Den {
             tool(icon::REDO, Message::Redo, again.is_some(), format!("Redo: {} · Ctrl Shift Z", again.unwrap_or("nothing"))),
         ]
         .spacing(6);
-        let head = mouse_area(container(column![fur_ui::widgets::thin("den", 30.0, k.fg), caps("Mirai", k.second)].spacing(2)).padding([4, 14]).width(Fill)).on_press(Message::Drag);
+        let head = mouse_area(container(column![fur_ui::widgets::thin("den", 30.0, k.fg), caps("Mirai Legacy", k.second)].spacing(2)).padding([4, 14]).width(Fill)).on_press(Message::Drag);
         container(column![head, gap(16), container(iced::widget::scrollable(items).id(NAV_SCROLL).direction(iced::widget::scrollable::Direction::Vertical(iced::widget::scrollable::Scrollbar::hidden()))).height(Fill), gap(8), container(tools).center_x(Fill)])
             .width(NAV)
             .height(Fill)
@@ -1383,6 +1384,6 @@ mod tests {
         let mut seen: Vec<f32> = NAV_ITEMS.iter().flat_map(|(_, i)| i.iter()).map(|(p, ..)| place(*p)).collect();
         assert_eq!((place(Page::Studio), seen[0]), (place(Page::Themes), 0.0));
         seen.dedup();
-        assert!(seen.len() == 37 && seen.is_sorted());
+        assert!(seen.len() == 38 && seen.is_sorted());
     }
 }

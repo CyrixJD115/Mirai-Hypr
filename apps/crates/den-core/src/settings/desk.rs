@@ -332,13 +332,28 @@ pub fn plugin_dir() -> PathBuf {
     set("XDG_DATA_HOME").or_else(|| set("HOME").map(|h| h.join(".local/share"))).unwrap_or_default().join("furarchy/hypr-plugins")
 }
 
-/// Loads a plugin only with the Hyprland it was built for, and not if the
-/// last Hyprland that loaded it did not live for another 20 seconds.
-const LOAD: &str = r#"local function den_load(at)
+/// Loads a plugin only with the Hyprland it was built for, only if it was made
+/// after the Hyprland that runs, and not if the last Hyprland that loaded it
+/// did not live for another 20 seconds.
+const LOAD: &str = r#"-- When the Hyprland that runs was made: a package can come again under the same version.
+local s = io.open("/proc/self/stat")
+local line = s and s:read("l") or ""
+if s then s:close() end
+local pipe = io.popen("stat -L -c %Y /proc/" .. (line:match("%d+") or "0") .. "/exe 2>/dev/null")
+local hyprland_made = pipe and tonumber(pipe:read("l")) or nil
+if pipe then pipe:close() end
+local function den_load(at)
     local f = io.open(at .. ".for")
     if not f then return false end
     local built = f:read("l"); f:close()
     if built ~= hl.version() then return false end
+    -- Each build has a file of its own, named for when it was made: Hyprland never takes one name twice.
+    f = io.open(at .. ".now")
+    local now = f and f:read("l") or ""
+    if f then f:close() end
+    -- One made before the Hyprland that runs is for another one.
+    local stamp = tonumber(now)
+    if hyprland_made and stamp and math.abs(stamp) < hyprland_made then return false end
     local me, mark = os.getenv("HYPRLAND_INSTANCE_SIGNATURE") or "?", at .. ".trying"
     f = io.open(mark)
     if f then
@@ -347,10 +362,6 @@ const LOAD: &str = r#"local function den_load(at)
     end
     f = io.open(mark, "w")
     if f then f:write(me); f:close() end
-    -- Each build has a file of its own: Hyprland never takes one name twice.
-    f = io.open(at .. ".now")
-    local now = f and f:read("l") or ""
-    if f then f:close() end
     hl.plugin.load(at .. now .. ".so")
     hl.timer(function() os.remove(mark) end, { timeout = 20000, type = "oneshot" })
     hl.on("hyprland.shutdown", function() os.remove(mark) end)

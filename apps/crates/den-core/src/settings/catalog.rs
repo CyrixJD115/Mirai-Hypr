@@ -94,13 +94,13 @@ pub struct Setting {
     pub words: &'static str,
 }
 
-pub const PAGES: [(&str, &str); 21] = [
+pub const PAGES: [(&str, &str); 22] = [
     ("performance", "Performance"),
     ("hologram", "Hologram"),
     ("wallpapers", "Wallpapers"), ("themes", "Themes"), ("lock", "Login and lock"), ("backups", "Backups"),
     ("windows", "Windows"), ("animations", "Animations"), ("bar", "Panels"), ("island", "Island"), ("launcher", "Launcher"), ("sidebars", "Sidebars"), ("widgets", "Desktop"),
     ("alerts", "Alerts"), ("input", "Input"), ("gaming", "Gaming"), ("lights", "Lights"), ("sounds", "Sounds"),
-    ("shots", "Screenshots"), ("general", "General"), ("fyzen", "Fyzen Explorer"),
+    ("shots", "Screenshots"), ("general", "General"), ("terminal", "Terminal"), ("fyzen", "Fyzen Explorer"),
 ];
 
 struct List {
@@ -162,7 +162,34 @@ pub fn catalog() -> Vec<Setting> {
     performance(&mut l);
     input(&mut l);
     fyzen(&mut l);
+    terminal(&mut l);
     l.out
+}
+
+fn terminal(l: &mut List) {
+    const MUCH: (f64, f64, f64) = (0.0, 2.0, 0.1);
+    l.at("terminal", "Hologram in Kitty");
+    l.switch("desktop:kittyHolo", "Hologram", "Frame, dots and light around what you type, in every theme's colours. Off gives Kitty back as it was.").words("kitty shader terminal holographic effects");
+    l.at("terminal", "The look");
+    l.num("desktop:kittyFrame", "Frame", "0 hides it", MUCH, "").words("kitty shader border corners edge");
+    l.choice("desktop:kittyBack", "Behind the text", "Also needs Fine grid inside on the Hologram page",
+        &[(json!("dots"), "Dots"), (json!("grid"), "Grid"), (json!("hexagons"), "Hexagons"), (json!("lines"), "Scan lines")]).words("kitty shader pattern backdrop honeycomb crt");
+    l.num("desktop:kittyDots", "How bright that is", "0 hides it", MUCH, "").words("kitty shader lattice grid dots");
+    l.num("desktop:kittyLight", "Drifting light", "", MUCH, "").words("kitty shader background mist");
+    l.num("desktop:kittyGlow", "Glow of the letters", "", MUCH, "").words("kitty shader bloom text");
+    l.at("terminal", "Motion");
+    l.choice("desktop:kittyStyle", "How new text appears", "Light condenses. A block types. One bar writes every line. Letters turn until they are right. Slices snap into place.",
+        &[(json!("light"), "Light"), (json!("typewriter"), "Typewriter"), (json!("bar"), "Holobar"), (json!("cipher"), "Cipher"), (json!("glitch"), "Glitch")]).words("kitty shader style effect rotate decode matrix scan typing");
+    l.num("desktop:kittyWrite", "How much of it", "0 shows new text at once", (0.0, 1.0, 0.1), "").words("kitty shader typing writes new text");
+    l.num("desktop:kittyErase", "Erased text breaks up", "Into bits that trail behind, also when you scroll; 0 is off", (0.0, 1.0, 0.1), "").words("kitty shader trail dots scroll fade");
+    l.num("desktop:kittyPace", "How fast", "Of writing and erasing", (0.5, 3.0, 0.1), "x").deep().words("kitty shader speed");
+    l.num("desktop:kittyOpen", "Opening", "How long a new window unfolds; 0 is at once", (0.0, 2.0, 0.1), "s").words("kitty shader unfold animation");
+    l.num("desktop:kittyTrail", "Light behind the cursor", "Rests while a cursor shader of your own is on", MUCH, "").words("kitty shader cursor trail blade");
+    l.num("desktop:kittyBell", "Glitch on a bell", "", MUCH, "").words("kitty shader alert");
+    l.at("terminal", "Together with the rest");
+    l.choice("desktop:kittyFps", "Frames a second", "At most. It draws only while something happens, and rests 12 seconds later.",
+        &[(json!(30), "30"), (json!(60), "60"), (json!(120), "120"), (json!(240), "240")]).words("kitty fps battery gpu performance");
+    l.switch("desktop:kittyOwn", "Your own shaders too", "Those that custom_shaders names in your kitty.conf").words("kitty custom shaders cursor warp");
 }
 
 fn fyzen(l: &mut List) {

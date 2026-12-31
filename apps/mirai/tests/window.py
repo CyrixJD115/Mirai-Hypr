@@ -101,7 +101,7 @@ with Desk(out / "desk") as d:
     check("search leads to the page", "SAID Windows true " in log, log)
     code, log = d.run(program, ['hand.key("Ctrl+H")', "0", say('inside.item.all[0].name + " " + inside.item.all[0].was + " " + inside.item.all[0].now'), 'hand.key("Escape")', "0", say('"over:" + root.over'), 'hand.tap("nav Shortcuts")', "0", 'hand.tap("old")', "0", say("here.kind")], "Windows")
     check("the history says what was and what is", "SAID Glow (The look) as usual 2.0" in log, log)
-    check("pages of the old Den open there", "open Shortcuts" in (out / "den.log").read_text(), log)
+    check("pages of the old Den open there", "legacy Shortcuts" in (out / "den.log").read_text(), log)
     code, log = d.run(program, ["0"], "nowhere")
     code, log2 = d.run(program, [say('root.here.name'), 'hand.tap("filter")', 'hand.type("blur")', "0", say("here.kind + Rt.state.values")], "everything")
     check("a page that is not there is no reason to stop", code == 0 and "SAID Everything" in log2, log + log2)
@@ -112,6 +112,28 @@ with Desk(out / "desk") as d:
 
     code, log = d.run(program, [say(f'{P}.o.themes.map(t => t.title) + " " + {P}.o.story.length + " " + Look.o.theme'), 'hand.tap("wear Furarchy")', "0", say("Look.o.theme")], "About")
     check("About tells the story, and its themes can be worn", "SAID Furarchy,Mirai 5 Mirai" in log and "SAID Furarchy" in log.splitlines()[-1] and d.desktop()["theme"] == "furarchy-vortex", log)
+
+    # The hologram in kitty: its page, the switch, and kitty's own file as it was after it.
+    kitty = d.config.parent / "kitty"; kitty.mkdir(); (kitty / "kitty.conf").write_text("custom_shaders cursor-warp")
+    S = 'hand.find("kitty says").text'
+    def there(): return (kitty / "den-holo.conf").read_text() if (kitty / "den-holo.conf").exists() else ""
+    code, log = d.run(program, [say(S), *reach("desktop:kittyHolo"), f'const l = {P}.find("desktop:kittyHolo").line; hand.tap(l, l.width - 30)', "0", "0", say(S), *reach("desktop:kittyGlow"),
+        f'const l = {P}.find("desktop:kittyGlow").line; hand.tap(l, l.width - 18 - 94 - 210 + 202)', "0", 'page.contentY = 0', "0", 'hand.tap("open kitty")', "0"], "terminal")
+    def worn(): return (kitty / "shaders" / (there().split("custom_shaders ")[1].split()[0] + ".pipeline")).read_text()
+    shader = worn()
+    check("the terminal's page says how it stands", "SAID A sample. Kitty 0.51.1 stays" in log and "SAID On in every window of Kitty 0.51.1, together with cursor-warp." in log, log)
+    check("kitty gets the shader, built before it is told", "var float GLOW 2.000" in shader and "cursor-warp\n" in there() and (kitty / "kitty.conf").read_text().endswith("include den-holo.conf\n") and "+runpy" in d.asked("kitty") and "-USR1 -x kitty" in d.asked("pkill"), shader + there())
+    check("nothing is wrong in its words", all("SAID" in l for l in log.strip().splitlines()), log)
+    check("a kitty to try", d.asked("kitty").endswith("\n\n"), d.asked("kitty"))
+    code, log = d.run(program, ['root.wear("furarchy-ember")', "0", "0", 'set("desktop:kittyStyle", "cipher"); set("desktop:kittyBack", "hexagons"); set("desktop:kittyErase", 0.5)', "0", 'set("desktop:kittyOpen", 0.3); Qt.callLater(() => root.close())'], "Terminal", shot="", RT_SHOT="")
+    now = worn()
+    check("another theme and closing at once reach kitty", "UNFOLD 0.300" in now and "ACCENT float3(1.000" in now, now[:900] + log)
+    check("a way of writing and a pattern can be chosen", all(l in now for l in ("var int STYLE 3\n", "var int BACK 2\n", "var float ERASE 0.500\n")) and not log.strip(), now[:900] + log)
+    code, log = d.run(program, [*reach("desktop:kittyHolo"), 'hand.key("Ctrl+K")', "0", 'hand.type("glitch")', "0", 'hand.key("Return")', "0", "0", "0", say("here.name"), 'set("desktop:kittyHolo", false)', "0", "0"], "Terminal")
+    check("search finds it, and off gives back what was there", "SAID Terminal" in log and (kitty / "kitty.conf").read_text() == "custom_shaders cursor-warp" and not there() and not list((kitty / "shaders").iterdir()), log + (kitty / "kitty.conf").read_text())
+    d.tool("kitty", "exit 127")
+    code, log = d.run(program, ['set("desktop:kittyHolo", true)', "0", say(S), say('hand.find("open kitty").enabled')], "Terminal")
+    check("without kitty nothing is written, and that is said", "SAID Kitty is not installed." in log and "SAID false" in log and not there(), log)
 
     for how in ({"hologram": False}, {"motion": False}):
         (d.config / "hypr-shell.json").write_text(json.dumps({"theme": "mirai", "tuner": False} | how))
