@@ -18,6 +18,7 @@ layout(std140, binding = 0) uniform buf {
     float grid;
     float rim;
     float lit;
+    float amount;    // 0 to 1: how much of all this there is, from plain to projected
 };
 layout(binding = 1) uniform sampler2D artwork;
 
@@ -43,7 +44,7 @@ void main() {
         float value = dot(tex.rgb, vec3(0.2126, 0.7152, 0.0722));
         tex.rgb = mix(tex.rgb, tint.rgb * (0.36 * tex.a + 0.64 * value), mono);
     }
-    if (line <= 0.0) {
+    if (line <= 0.0 || amount <= 0.0) {
         color = tex * qt_Opacity;
         return;
     }
@@ -52,10 +53,10 @@ void main() {
     vec3 light = mix(second.rgb, accent.rgb, clamp(1.0 - uv.y, 0.0, 1.0));
     float scan = 0.5 + 0.5 * cos(p.y * 2.094395);
     float strength = smoothstep(18.0, 48.0, min(face.x, face.y));
-    vec3 faceColor = mix(tex.rgb, light * tex.a, 0.13 + 0.08 * lit);
-    faceColor *= 1.0 - 0.12 * scan * grid * strength;
+    vec3 faceColor = mix(tex.rgb, light * tex.a, (0.13 + 0.08 * lit) * amount);
+    faceColor *= 1.0 - 0.12 * scan * grid * strength * amount;
     vec3 white = mix(light, vec3(1.0), 0.42);
-    faceColor += white * max(0.0, tex.a - near_) * line * (0.72 + 0.36 * lit);
-    float halo = min(0.85, (0.42 * near_ + 0.28 * far_) * glow * (0.78 + 0.42 * lit)) * (1.0 - tex.a);
+    faceColor += white * max(0.0, tex.a - near_) * line * amount * (0.72 + 0.36 * lit);
+    float halo = min(0.85, (0.42 * near_ + 0.28 * far_) * glow * amount * (0.78 + 0.42 * lit)) * (1.0 - tex.a);
     color = vec4(min(faceColor, vec3(tex.a)) + light * halo, tex.a + halo) * qt_Opacity;
 }
