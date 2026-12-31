@@ -29,7 +29,7 @@ Singleton {
         left = until > now ? Math.ceil((until - now) / 1000) : 0
         seconds = film ? Math.max(0, ((film.paused || film.finishing ? film.at : now) - film.since - (film.held ?? 0)) / 1000) : other ? (now - other) / 1000 : 0
     }
-    onFilmChanged: count()
+    onFilmChanged: { other = 0; count() }
 
     component Note: FileView {
         property var now: null
@@ -48,9 +48,10 @@ Singleton {
         property int turn: 0
         onTriggered: {
             // The folder is made with the first film, and can only be watched from then on.
-            if (!root.film) filmNote.reload()
-            if (!root.until) waitNote.reload()
-            if (!look.running && (!root.film || ++turn % 5 === 0)) look.running = true
+            // The first turn comes while they are still being read.
+            if (++turn > 1 && !root.film) filmNote.reload()
+            if (turn > 1 && !root.until) waitNote.reload()
+            if (!look.running && (!root.film || turn % 5 === 0)) look.running = true
             root.count()
         }
     }

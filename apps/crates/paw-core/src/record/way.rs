@@ -92,6 +92,16 @@ pub fn arguments(piece: &Piece, file: &Path, way: &Way, video: Video, fps: u32, 
         a.extend(["-r".into(), fps.to_string()]);
     }
     let vp9 = video == Video::Webm;
+    // Left to itself, wf-recorder says that black is 0 and writes it as 16: every film would be
+    // grey. So all of it is said, to who turns the colours and to who writes them down.
+    let (turn, space) = match way {
+        // In VP9 chips always write down the older way to turn colours.
+        Way::Chip(..) if vp9 => ("scale_vaapi=format=nv12:out_range=limited:out_color_matrix=smpte170m", "colorspace=smpte170m"),
+        Way::Chip(..) => ("scale_vaapi=format=nv12:out_range=limited:out_color_matrix=bt709:out_color_primaries=bt709:out_color_transfer=bt709", "colorspace=bt709"),
+        Way::Processor => ("scale=out_range=limited:out_color_matrix=bt709", "colorspace=bt709"),
+    };
+    a.extend(["-F".into(), turn.into()]);
+    a.extend(["color_range=tv", space, "color_primaries=bt709", "color_trc=bt709"].iter().flat_map(|c| ["-p".into(), (*c).into()]));
     let mut with = |all: &[&str]| a.extend(all.iter().map(|s| (*s).to_owned()));
     match way {
         Way::Chip(chip, small) => {
@@ -120,7 +130,7 @@ pub struct Ears {
 
 pub fn ears(sound: Sound) -> Result<Ears, String> {
     let ask = |what: &str| {
-        let said = crate::run("pactl", &[what]).map_err(|e| format!("the sound cannot be found: {e}"))?;
+        let said = crate::run("pactl", &[what]).map_err(|e| format!("the sound cannot be found: {e}. Without sound it works"))?;
         Ok::<_, String>(String::from_utf8_lossy(&said).trim().to_owned())
     };
     let desktop = if sound.desktop { Some(ask("get-default-sink")?).filter(|s| !s.is_empty() && !s.starts_with('@')).map(|s| format!("{s}.monitor")) } else { None };
@@ -169,7 +179,7 @@ mod tests {
     fn what_the_recorder_is_told() {
         let piece = Piece { screen: "DP-1; rm".into(), place: Place { x: -5.0, y: 7.0, w: 100.0, h: 50.0 }, scale: 1.0, whole: false };
         let a = arguments(&piece, Path::new("/w/0-0.mkv"), &Way::Chip("/dev/dri/renderD128".into(), true), Video::Mp4, 60, Some("sink.monitor"));
-        assert_eq!(a.join("|"), "-y|-f|/w/0-0.mkv|-m|matroska|-o|DP-1; rm|-g|-5,7 100x50|-D|-r|60|-c|h264_vaapi|-d|/dev/dri/renderD128|-b|0|-p|low_power=1|--audio=sink.monitor|-C|aac");
+        assert_eq!(a.join("|"), "-y|-f|/w/0-0.mkv|-m|matroska|-o|DP-1; rm|-g|-5,7 100x50|-D|-r|60|-F|scale_vaapi=format=nv12:out_range=limited:out_color_matrix=bt709:out_color_primaries=bt709:out_color_transfer=bt709|-p|color_range=tv|-p|colorspace=bt709|-p|color_primaries=bt709|-p|color_trc=bt709|-c|h264_vaapi|-d|/dev/dri/renderD128|-b|0|-p|low_power=1|--audio=sink.monitor|-C|aac");
         let a = arguments(&piece, Path::new("/w/0-0.mkv"), &Way::Processor, Video::Webm, 0, None);
         assert!(a.contains(&"libvpx-vp9".into()) && !a.contains(&"-r".into()) && !a.iter().any(|a| a.starts_with("--audio")));
         assert_eq!(ways(&[piece], Video::Mp4), [Way::Processor], "too low for a chip");

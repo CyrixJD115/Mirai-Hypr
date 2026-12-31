@@ -254,6 +254,11 @@ pub enum Found {
     Window(Thing),
 }
 
+/// The shell knows what is seen of its panels. Nothing else needs to wait for its answer.
+pub fn desk_for(what: &What) -> Result<Desk, String> {
+    if matches!(what, What::Pointer | What::Panel { .. }) { desk::look() } else { desk::quick() }
+}
+
 pub fn find(what: &What, desk: &Desk) -> Result<Found, String> {
     let thing = |t: &Thing| if t.sort == Sort::Window { Found::Window(t.clone()) } else { Found::Place(t.place, t.title.clone()) };
     Ok(match what {
@@ -307,8 +312,7 @@ pub fn take(what: &What, how: &How) -> Result<Shot, String> {
     if !wait(how.delay, &AtomicBool::new(false)) {
         return Err("called off".into());
     }
-    // The shell knows what is seen of its panels; nothing else needs to wait for its answer.
-    let desk = if matches!(what, What::Pointer | What::Panel { .. }) { desk::look()? } else { desk::quick()? };
+    let desk = desk_for(what)?;
     let part = |place: Place, title: String| {
         let touched = desk.screens.iter().filter(|s| s.place.within(&place).is_some());
         let (image, scale) = cut(&screens(touched, how.pointer)?, place)?;

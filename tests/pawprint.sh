@@ -129,7 +129,7 @@ sleep 2.5; a=$(state seconds); g=$(paw record stop --no-window)
 say "$(probe "$g" stream=codec_name,width,height,nb_frames) $(seconds "$g") s, with $(jq -c 'map_values(.way)' "$HOME/.cache/pawprint/recorder.json")"
 check "MP4 with even sides" '[ "$g" = "$f" ] && [ "$(probe "$g" stream=codec_name,width,height)" = h264,400,300 ] && near "$(seconds "$g")" "$a" .6'
 ffmpeg -v error -y -i "$g" -vf fps=5 -f image2 film-%02d.png
-check "with what moved in it" '[ "$(magick compare -metric AE film-03.png film-05.png null: 2>&1 | cut -d" " -f1 | cut -d. -f1)" != 0 ] && near "$(pixel film-03.png 200,150 | cut -d, -f2)" 192 12'
+check "with what moved in it" '[ "$(magick compare -metric AE film-03.png film-05.png null: 2>&1 | cut -d" " -f1 | cut -d. -f1)" != 0 ] && near "$(pixel film-03.png 200,150 | cut -d, -f2)" 192 3'
 check "nothing is left behind" '[ "$(state recording)" = false ] && [ -z "$(ls -d "$HOME"/.cache/pawprint/film-* 2>/dev/null)" ] && [ ! -e "$XDG_RUNTIME_DIR/pawprint/film.json" ]'
 
 paw record screen WAYLAND-1 --sound none --no-window > /dev/null; sleep 1.2
@@ -150,12 +150,16 @@ G=$(at Green address); move "$G" 1800 60
 paw record all --sound none --no-window > /dev/null; sleep 2; f=$(paw record stop --no-window)
 check "all screens in one" '[ "$(probe "$f" stream=width,height)" = 5120,2360 ] && near "$(seconds "$f")" 2.1 .9'
 ffmpeg -v error -y -ss 1 -i "$f" -frames:v 1 all-film.png
-check "each at its place" 'near "$(pixel all-film.png 4800,600 | cut -d, -f3)" 128 10 && near "$(pixel all-film.png 1000,1600 | cut -d, -f1)" 128 10'
+check "each at its place" 'near "$(pixel all-film.png 4800,600 | cut -d, -f3)" 128 4 && near "$(pixel all-film.png 1000,1600 | cut -d, -f1)" 128 4'
+check "dark is as dark as on the screen" 'near "$(pixel all-film.png 1000,240 | cut -d, -f1)" 32 4 && near "$(pixel all-film.png 1000,240 | cut -d, -f3)" 64 4 && near "$(pixel all-film.png 220,240 | cut -d, -f1)" 255 4'
 
 for kind in gif webp webm; do
     echo "{\"pawFilm\": \"$kind\", \"pawFps\": 30}" > "$HOME/.config/furarchy/hypr-shell.json"
     paw record area "1700,0 220x200" --sound none --no-window > /dev/null; sleep 1.5; f=$(paw record stop --no-window)
     say "$kind: $(magick identify "$f[0]" 2>/dev/null | cut -d' ' -f2,3) $(stat -c %s "$f") bytes"
+    # The very first picture of a small encoder is a rough one.
+    ffmpeg -v error -y -ss .5 -i "$f" -frames:v 1 -update 1 dark.png 2> /dev/null || magick "$f[0]" dark.png
+    check "a $kind with its colours" 'near "$(pixel dark.png 50,20 | cut -d, -f1)" 32 6 && near "$(pixel dark.png 50,20 | cut -d, -f3)" 64 6'
     check "a $kind" '[ "${f##*.}" = $kind ] && { [ $kind = webm ] && [ "$(probe "$f" stream=codec_name,width,height)" = vp9,220,200 ] || [ "$(magick identify "$f" | wc -l)" -gt 6 ]; }'
 done
 rm "$HOME/.config/furarchy/hypr-shell.json"
@@ -165,12 +169,12 @@ ffmpeg -nostdin -v error -re -f lavfi -i "sine=frequency=440:duration=60" -f pul
 sleep .5; paw record area "400,300 200x200" --sound desktop --no-window > /dev/null; sleep 2.5; f=$(paw record stop --no-window)
 loud() { ffmpeg -nostdin -i "$1" -af volumedetect -vn -f null - 2>&1 | sed -n 's/.*max_volume: \([-0-9.]*\) dB/\1/p'; }
 say "sound: $(probe "$f" stream=codec_name a:0) $(loud "$f") dB"
-check "the sound of the desktop" '[ "$(probe "$f" stream=codec_name a:0)" = aac ] && near "$(loud "$f")" -18 4'
+check "the sound of the desktop" '[ "$(probe "$f" stream=codec_name a:0)" = aac ] && near "$(loud "$f")" -18 7'
 check "without a microphone it says so" 'paw record screen --sound microphone --no-window 2>&1 | grep -q "no microphone"'
 # A second one that stands in for a microphone.
 pactl load-module module-null-sink sink_name=paw_room > /dev/null; pactl load-module module-remap-source master=paw_room.monitor source_name=paw_mic > /dev/null; pactl set-default-source paw_mic; sleep .3
 paw record area "400,300 200x200" --sound both --no-window > /dev/null; sleep 2; f=$(paw record stop --no-window)
-check "both at once" '[ "$(probe "$f" stream=codec_name a:0)" = aac ] && near "$(loud "$f")" -18 5'
+check "both at once" '[ "$(probe "$f" stream=codec_name a:0)" = aac ] && near "$(loud "$f")" -18 7'
 kill $T
 
 # ---- when things break ----

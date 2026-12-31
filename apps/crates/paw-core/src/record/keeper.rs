@@ -4,7 +4,7 @@ use super::join::{self, Plan};
 use super::way::{self, Ears, Piece, Way};
 use super::{Film, Order, Said, door, lock_file, millis, note};
 use crate::take::{self, Found};
-use crate::{Choices, desk, keep as files};
+use crate::{Choices, keep as files};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, VecDeque};
 use std::fs::File;
@@ -70,8 +70,14 @@ fn hold() -> Result<File, String> {
     let dir = crate::runtime_dir();
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let lock = File::create(lock_file()).map_err(|e| e.to_string())?;
-    lock.try_lock().map_err(|_| super::BUSY.to_owned())?;
-    Ok(lock)
+    // Whoever only looks whether there is a film has it for a moment too.
+    for _ in 0..10 {
+        if lock.try_lock().is_ok() {
+            return Ok(lock);
+        }
+        std::thread::sleep(Duration::from_millis(30));
+    }
+    Err(super::BUSY.into())
 }
 
 /// The plan in a film's folder, for the one who works on it.
@@ -120,7 +126,7 @@ impl Keeper {
         let lock = hold()?;
         let (tell, hear) = channel();
         mind_signals(tell.clone());
-        let look = desk::look()?;
+        let look = take::desk_for(&order.what)?;
         let (place, title) = match take::find(&order.what, &look)? {
             Found::Place(place, title) => (place, title),
             // As it lies there: a film shows the screen, also when the window is moved away.
@@ -151,6 +157,8 @@ impl Keeper {
         let video = if self.pieces.len() > 1 && self.plan.video == crate::choice::Video::Webm { crate::choice::Video::Mp4 } else { self.plan.video };
         let name = video.ending();
         let mut ways = way::ways(&self.pieces, video);
+        // Small areas never go to a chip, which says nothing about larger ones.
+        let choice = ways.len() > 1;
         let mut all = known();
         let last = all.get(name).filter(|k| millis().saturating_sub(k.at) < WEEK).map(|k| k.way.clone());
         // Only one that would be tried anyway: the chip may be gone.
@@ -166,7 +174,7 @@ impl Keeper {
             let trial = if sure.as_ref() == Some(&self.way) { 150 } else if self.way == Way::Processor { 300 } else { 900 };
             match self.roll(Duration::from_millis(trial)) {
                 Ok(()) => {
-                    if sure.as_ref() != Some(&self.way) && !way::moving(video) {
+                    if choice && sure.as_ref() != Some(&self.way) {
                         all.insert(name.into(), Known { way: self.way.clone(), at: millis() });
                         let _ = den_core::desktop::write(&known_file(), &serde_json::to_vec(&all).unwrap_or_default());
                     }

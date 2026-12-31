@@ -82,11 +82,13 @@ fn strings(all: &[&str]) -> Vec<String> {
 
 /// How the pictures of such a film are written anew.
 fn pictures(video: Video) -> Vec<String> {
-    if video == Video::Webm {
+    let colours = strings(&["-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"]);
+    let how = if video == Video::Webm {
         strings(&["-c:v", "libvpx-vp9", "-pix_fmt", "yuv420p", "-deadline", "realtime", "-cpu-used", "6", "-row-mt", "1", "-crf", "32", "-b:v", "0"])
     } else {
         strings(&["-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "veryfast", "-crf", "19"])
-    }
+    };
+    [how, colours].concat()
 }
 
 fn sounds(video: Video) -> Vec<String> {

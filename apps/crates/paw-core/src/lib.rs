@@ -56,7 +56,8 @@ pub fn tell(title: &str, words: &str, picture: Option<&Path>) {
     if let Some(p) = picture {
         c.arg("-h").arg(format!("string:image-path:{}", p.display()));
     }
-    // Angle brackets would be read as marks.
+    // The words of a whole screen are too many, and angle brackets would be read as marks.
+    let words = if words.chars().count() > 400 { words.chars().take(400).chain(std::iter::once('\u{2026}')).collect() } else { words.to_owned() };
     let words = words.replace('&', "&amp;").replace('<', "&lt;");
     let _ = c.args(["--", title, &words]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
 }
