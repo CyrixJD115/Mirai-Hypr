@@ -64,6 +64,10 @@ def test(t):
         check("agents: automatic is the fourth answer, and all of it can be undone", "SAID auto null ask" in log and "SAID undone allow" in log and policy(d)["acts"] == {"delete": "deny", "close": "allow"}, log + str(policy(d)))
         check("agents: nothing is wrong in its words", clean(log), log)
 
+        code, log = d.run(t.program, ['page.reveal(hand.find("say build Auto")); hand.find("say build Auto").forceActiveFocus(Qt.TabFocusReason)', "0", 'hand.key("Right")', 'hand.key("Right")', 'hand.key("Right")', say(f'"looks " + {P}.o.acts[6].chosen + " " + activeFocusItem.objectName'), 'hand.key("Return")', "0", say(f'"then " + {P}.o.acts[6].chosen'), 'hand.key("Tab")', say("activeFocusItem.objectName")], "Agents")
+        check("agents: the arrows only look, Enter chooses, Tab goes on", "SAID looks null say build Never" in log and "SAID then deny" in log and "SAID say delete Never" in log, log)
+        (d.config / "agents.json").write_text('{"acts": {"delete": "deny", "close": "allow"}}')
+
         mode = lambda n: f'hand.tap(hand.find("modes").children[{n}])'
         code, log = d.run(t.program, ['page.reveal(hand.find("modes"))', "0", mode(0), "0", say(f'"careful " + {P}.o.mode + " " + root.over'), mode(1), "0", say('root.question.text'), 'hand.key("Return")', "0", say(f'"kept " + {P}.o.mode'),
             mode(2), "0", say('root.question.text'), 'hand.tap("yes")', "0", "0", say(f'"free " + {P}.o.mode + " " + {P}.o.acts.map(a => a.now)')], "Agents")

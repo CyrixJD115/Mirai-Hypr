@@ -140,6 +140,7 @@ stops being shown as one of the old Den once it no longer uses `Later`.
 | --- | --- |
 | `win.part(i)` | how far the i-th thing on the page has arrived: give it to `a` of every `Frame` and `Card` |
 | `win.ask(name, args)` | a command; what it refuses is said |
+| `win.tell(name, args)` | the same, and the words it answers are said too, also when the page was left meanwhile |
 | `win.latest(key, () => …)` | the same while something is dragged: only the last one counts |
 | `win.set(id, value)`, `win.step(true)`, `win.go("Themes")` | a setting, undo, another page |
 | `win.say(words, bad, undo)` | the message at the bottom, with Undo |

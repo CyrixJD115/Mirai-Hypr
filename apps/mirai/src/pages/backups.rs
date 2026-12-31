@@ -27,7 +27,7 @@ impl Page for Backups {
         let (all, now) = (system::backups(&system::backup_dir()), when::now());
         rt.list("backups", "name", &all.iter().map(|(name, size)| {
             let (at, why) = system::read_backup(name);
-            json!({ "name": name, "when": at.map_or_else(|| name.clone(), |t| when::said(t, now)), "why": why, "size": size_of(*size) })
+            json!({ "name": name, "when": at.map_or_else(|| name.clone(), |t| when::was(t, now)), "why": why, "size": size_of(*size) })
         }).collect::<Vec<Value>>());
     }
 
@@ -44,7 +44,7 @@ pub fn add(mut app: App, s: &Shared, all: &mut Pages) -> App {
     let page = Arc::new(Backups::default());
     app = s.slow(app, "backups.make", |s, _, _: Value| {
         s.lock().store.flush();
-        system::back_up(&config_dir(), &system::backup_dir(), "mine")
+        system::back_up(&config_dir(), &system::backup_dir(), "mine").map(|name| format!("Your desktop is saved as {name}."))
     });
     let p = page.clone();
     app = s.slow(app, "backups.restore", move |s, _, name: String| {
@@ -60,7 +60,7 @@ pub fn add(mut app: App, s: &Shared, all: &mut Pages) -> App {
         .map_err(|e| e.0)?;
         let _ = hypr::request("reload");
         let shell = den::old(&["shell", "restart"], true);
-        shell.map(|()| true).map_err(|e| format!("Your desktop is back as it was then, but {e}"))
+        shell.map(|()| "Your desktop is back as it was then. What was there a moment ago is a backup too.").map_err(|e| format!("Your desktop is back as it was then, but {e}"))
     });
     all.push(("Backups", page));
     app

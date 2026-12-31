@@ -11,13 +11,13 @@ Page {
     property int most: 20
     function make() {
         busy = "make";
-        win.ask("backups.make").then(name => { busy = ""; if (name) win.say("Your desktop is saved as " + name + ".") });
+        win.tell("backups.make").then(() => busy = "");
     }
     function back(name, when, why) {
-        win.confirm({ title: "Go back to " + when + "?", text: "Your themes, widgets, looks and settings become as they were then, and the bar and panels start again. How it is now is kept as a backup too, so you can come back.", yes: "Put it back", glyph: "\u{F054C}", danger: true }).then(yes => {
+        win.confirm({ title: "Go back to " + (/^(Today|Yesterday)/.test(when) ? when.toLowerCase() : when) + "?", text: "Your themes, widgets, looks and settings become as they were then, and the bar and panels start again. How it is now is kept as a backup too, so you can come back.", yes: "Put it back", no: "Stay here", glyph: "\u{F054C}", danger: true }).then(yes => {
             if (!yes) return;
             busy = name;
-            win.ask("backups.restore", name).then(done => { busy = ""; if (done !== null) win.say("Your desktop is back as it was then. What was there a moment ago is a backup too.") });
+            win.tell("backups.restore", name).then(() => busy = "");
         });
     }
     Card {
@@ -66,7 +66,7 @@ Page {
                     Column {
                         x: 30; anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - x - size.width - put.width - 30; spacing: 3
-                        Words { width: parent.width; elide: Text.ElideRight; text: one.model.when.charAt(0).toUpperCase() + one.model.when.slice(1); font.pixelSize: 14 }
+                        Words { width: parent.width; elide: Text.ElideRight; text: one.model.when; font.pixelSize: 14 }
                         Words { width: parent.width; elide: Text.ElideRight; text: one.mine ? "Putting it back…" : one.model.why; color: one.mine ? Look.accent : Look.dim; font.pixelSize: 11 }
                     }
                     Words { id: size; anchors { right: put.left; rightMargin: 14; verticalCenter: parent.verticalCenter } mono: true; text: one.model.size; color: Look.dim; font.pixelSize: 12 }

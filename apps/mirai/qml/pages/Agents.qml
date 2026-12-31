@@ -216,7 +216,7 @@ Page {
                 help: pending ? "One moment…" : e.connected ? "Can use this desktop, by your rules above" : "Does not know this desktop yet"
                 function connect(on) {
                     pending = true;
-                    root.win.ask("agents.connect", [e.id, on]).then(words => { pending = false; if (words) root.win.say(words) });
+                    root.win.tell("agents.connect", [e.id, on]).then(() => pending = false);
                 }
                 Press {
                     objectName: "connect " + engine.e.id
@@ -315,7 +315,7 @@ Page {
                         width: ListView.view.width; height: 36
                         Words { anchors.verticalCenter: parent.verticalCenter; width: 86; text: root.ago(change.model.at); color: Look.fade(Look.dim, 0.75); font.pixelSize: 11 }
                         Words { anchors.verticalCenter: parent.verticalCenter; x: 92; width: parent.width - x - back.width - 12; text: change.model.name; font.pixelSize: 12; elide: Text.ElideRight }
-                        Press { id: back; objectName: "take back"; anchors { right: parent.right; verticalCenter: parent.verticalCenter } words: "Undo"; glyph: "\u{F054C}"; onClicked: root.win.ask("back", [change.model.of, change.model.at]).then(words => { if (words) root.win.say(words) }) }
+                        Press { id: back; objectName: "take back"; anchors { right: parent.right; verticalCenter: parent.verticalCenter } words: "Undo"; glyph: "\u{F054C}"; onClicked: root.win.tell("back", [change.model.of, change.model.at]) }
                     }
                 }
             }

@@ -9,7 +9,7 @@ Fold {
     property var win
     /// Whose work this is.
     property string of: ""
-    readonly property var o: Rt.state.work ?? null
+    readonly property var o: Rt.state.pluginWork ?? null
     readonly property bool mine: !!o && o.name === of && o.what !== "" && (!o.over || o.bad !== "")
     property bool away: false
     // What it said stays to be read while it folds away.

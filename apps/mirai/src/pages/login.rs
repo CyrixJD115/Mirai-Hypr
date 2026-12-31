@@ -78,7 +78,13 @@ fn look() -> (Seen, Value) {
     let root = greet::root();
     let seen = greet::look(&root);
     let tiles = |all: &[String], dir: fn(&Path, &str) -> std::path::PathBuf| all.iter().map(|n| json!({ "id": n, "name": nice(n), "picture": greet::picture(&dir(&root, n)) })).collect::<Value>();
-    let designs = json!({ "login": tiles(&seen.logins, greet::login_dir), "splash": tiles(&seen.splashes, greet::splash_dir), "menu": tiles(&seen.menus, greet::menu_dir) });
+    let mut logins = tiles(&seen.logins, greet::login_dir);
+    // One without a picture is drawn in its colours, where Den knows them.
+    for d in logins.as_array_mut().into_iter().flatten().filter(|d| d["picture"].is_null()) {
+        let l = Login::of(&root, d["id"].as_str().unwrap_or_default());
+        d["colors"] = if l.is_known() { json!(l.known()) } else { Value::Null };
+    }
+    let designs = json!({ "login": logins, "splash": tiles(&seen.splashes, greet::splash_dir), "menu": tiles(&seen.menus, greet::menu_dir) });
     (seen, designs)
 }
 

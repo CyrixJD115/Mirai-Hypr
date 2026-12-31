@@ -20,7 +20,7 @@ Page {
             menu: ["Use this boot menu?", "The new menu is made beside the old one and checked before it takes its place."]
         }[part];
         win.confirm({ title: says[0], text: says[1] + " You are asked for your password. What was there before is kept in /var/backups/den.", yes: "Use it", no: "Not now", glyph: "\u{F033E}" })
-            .then(yes => { if (yes) win.ask("login.apply", part).then(words => { if (words) win.say(words) }) });
+            .then(yes => { if (yes) win.tell("login.apply", part) });
     }
 
     component Bar: Item { // what there is to do about a part

@@ -64,18 +64,18 @@ def test(t):
 
         # Slowly: its own lines and numbers, one at a time, and stopped halfway.
         prepare(d, "sleep 1.5;")
-        code, log = d.run(t.program, [*tap("plugin fox"), "0", 'hand.tap("plugin fox build")', "0", "0", "0", "0", say('hand.find("work what").text + " " + (Rt.state.work.share > 0.1) + " " + /part[0-9].cpp/.test(Rt.state.work.lines.join())'),
-            'Rt.call("plugins.build", "owl").catch(e => console.warn("SAID " + e.message))', "0", 'root.go("Windows")', "0", "0", 'root.go("Plugins")', "0", "0", say('"still " + (Rt.state.work.over === false)'), 'hand.tap("stop work")', "0", "0", toast, say('"over " + Rt.state.work.over')], "Plugins")
+        code, log = d.run(t.program, [*tap("plugin fox"), "0", 'hand.tap("plugin fox build")', "0", "0", "0", "0", say('hand.find("work what").text + " " + (Rt.state.pluginWork.share > 0.1) + " " + /part[0-9].cpp/.test(Rt.state.pluginWork.lines.join())'),
+            'Rt.call("plugins.build", "owl").catch(e => console.warn("SAID " + e.message))', "0", 'root.go("Windows")', "0", "0", 'root.go("Plugins")', "0", "0", say('"still " + (Rt.state.pluginWork.over === false)'), 'hand.tap("stop work")', "0", "0", toast, say('"over " + Rt.state.pluginWork.over')], "Plugins")
         check("plugins: what the build says, as it comes", "SAID Building it for your Hyprland true true" in log, log)
         check("plugins: one after the other", "one at a time: fox is not done yet" in log, log)
         check("plugins: it goes on while one is elsewhere, and can be stopped", "SAID still true" in log and "SAID toast Stopped." in log and "SAID over true" in log, log)
         failing(d)
-        code, log = d.run(t.program, [*tap("plugin fox"), "0", 'hand.tap("plugin fox build")', *["0"] * 4, say('hand.find("work what").text + ": " + Rt.state.work.bad'), 'hand.tap("copy work")', "0", toast], "Plugins")
+        code, log = d.run(t.program, [*tap("plugin fox"), "0", 'hand.tap("plugin fox build")', *["0"] * 4, say('hand.find("work what").text + ": " + Rt.state.pluginWork.bad'), 'hand.tap("copy work")', "0", toast], "Plugins")
         check("plugins: why it does not build, with all it said to copy", "SAID It did not work: fox does not build with this Hyprland: /x/main.cpp:12:9: error:" in log and "SAID toast Copied." in log, log)
 
         # One of your own proves itself in a second Hyprland, which here ends at once.
         prepare(d)
-        code, log = d.run(t.program, ['hand.tap("plugin owl switch")', *["0"] * 6, say("Rt.state.work.bad")], "Plugins")
+        code, log = d.run(t.program, ['hand.tap("plugin owl switch")', *["0"] * 6, say("Rt.state.pluginWork.bad")], "Plugins")
         check("plugins: one that ends Hyprland stays off", "SAID owl makes Hyprland crash, so it stays off" in log and not on(d).get("owl"), log + str(on(d)))
         # Built for another Hyprland; then one that ended with it.
         d.answers["j/version"] = {"version": "0.60.0", "commit": "ffff"}
@@ -91,7 +91,7 @@ def test(t):
 
         # From the net, with a stand-in for git that makes a project.
         d.tool("git", 'case "$*" in *checkout*) for a in "$@"; do [ "$b" = -C ] && at=$a; b=$a; done; mkdir -p "$at"; echo "Receiving objects:  40% (4/10)"; printf \'%s\' \'{"title":"Rain","options":[]}\' >"$at/addon.json"; echo >"$at/Bar.qml";; esac')
-        code, log = d.run(t.program, ['page.reveal(hand.find("address"))', "0", 'hand.tap("address")', 'hand.type("http://bad")', 'hand.key("Return")', *["0"] * 3, say('"bad " + Rt.state.work.bad'), 'hand.tap("address")', 'hand.key("Ctrl+A")', 'hand.type("https://github.com/who/rain")', 'hand.tap("get")', *["0"] * 4, toast, say('Rt.lists.addons.rowCount() + "|" + hand.find("address").input.text + "|"')], "Plugins")
+        code, log = d.run(t.program, ['page.reveal(hand.find("address"))', "0", 'hand.tap("address")', 'hand.type("http://bad")', 'hand.key("Return")', *["0"] * 3, say('"bad " + Rt.state.pluginWork.bad'), 'hand.tap("address")', 'hand.key("Ctrl+A")', 'hand.type("https://github.com/who/rain")', 'hand.tap("get")', *["0"] * 4, toast, say('Rt.lists.addons.rowCount() + "|" + hand.find("address").input.text + "|"')], "Plugins")
         check("plugins: an address that is none is refused", "SAID bad the address must begin with https://" in log or "must begin with https://" in log, log)
         check("plugins: an add-on from any address", "SAID toast The add-on rain is here. Switch it on above." in log and "SAID 5||" in log, log)
         check("plugins: the shell is told", "addon reload" in (t.out / "den.log").read_text(), "")

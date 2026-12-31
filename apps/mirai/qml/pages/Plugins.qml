@@ -6,21 +6,19 @@ import ".."
 Page {
     id: root
     property string open: ""
-    readonly property bool idle: !Rt.state.work || Rt.state.work.over
+    readonly property bool idle: !Rt.state.pluginWork || Rt.state.pluginWork.over
     readonly property bool looked: Rt.state.plugsLooked ?? false
     Component.onCompleted: Rt.call("plugins.look").catch(() => {})
     function find(key) { for (const l of [plugins, addons]) for (let i = 0; i < l.count; i++) { const row = l.itemAtIndex(i)?.find(key); if (row) { open = l.itemAtIndex(i).key; return row } } return null }
 
-    /// What went wrong with a build stands beside it already.
-    function long(what, args) { return Rt.call(what, args).catch(e => { if (!Rt.state.work?.bad) win.say(e.message, !e.message.startsWith("Stopped")); return null }) }
-    function go(what, name) { long(what, name).then(words => { if (words) win.say(words) }) }
+    function go(what, name) { win.tell(what, name) }
     function turn(sort, it) {
         if (sort === "addon") { win.ask("plugins.addon", [it.name, !it.on]); return }
         const on = !it.on;
-        long("plugins.switch", [it.name, on]);
+        win.tell("plugins.switch", [it.name, on]);
         if (on) open = "plugin " + it.name;
     }
-    function fetch(at) { long("plugins.get", at).then(words => { if (words) { win.say(words); if (at === address.value.trim()) wipe(address) } }) }
+    function fetch(at) { win.tell("plugins.get", at).then(words => { if (words && !words.startsWith("Stopped") && at === address.value.trim()) wipe(address) }) }
     function remove(it) {
         const name = it.name, title = it.title; // its row is gone before the words come
         win.confirm({ title: "Remove " + title + "?", text: "What was downloaded and built is deleted. You can get it again.", yes: "Remove", glyph: "\u{F0A7A}", danger: true })
@@ -88,6 +86,6 @@ Page {
     function wipe(entry) { root.forceActiveFocus(); entry.value = ""; entry.input.text = "" }
     function make(sort) {
         if (name.value.trim() === "") return;
-        win.ask("plugins.make", [sort, name.value]).then(words => { if (words) { wipe(name); win.say(words) } });
+        win.tell("plugins.make", [sort, name.value]).then(words => { if (words) wipe(name) });
     }
 }

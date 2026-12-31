@@ -46,6 +46,10 @@ Item {
                 Accessible.role: Accessible.RadioButton
                 Accessible.name: root.all[index][1]
                 Accessible.checked: on
+                // One stop for Tab; the arrows only look, so that nothing is chosen on the way.
+                activeFocusOnTab: on
+                Keys.onLeftPressed: parent.children[Math.max(0, index - 1)].forceActiveFocus(Qt.TabFocusReason)
+                Keys.onRightPressed: parent.children[Math.min(3, index + 1)].forceActiveFocus(Qt.TabFocusReason)
                 onClicked: if (!on) root.say(what)
                 Rectangle { anchors.fill: parent; radius: Look.round(15); color: "transparent"; border { width: 1; color: Look.fade(Look.accent, tap.activeFocus ? 0.9 : 0) } }
                 Words {

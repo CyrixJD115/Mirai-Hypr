@@ -58,6 +58,25 @@ pub fn clock(at: i64) -> String {
     format!("{:02}:{:02}", m / 60, m % 60)
 }
 
+const NAMES: [&str; 7] = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+/// What was, for people: `Yesterday 14:30`, `Friday 09:00`, `3 December, 09:00`.
+pub fn was(at: i64, now: i64) -> String {
+    const MONTHS: [&str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    let (day, today) = (at.div_euclid(DAY), now.div_euclid(DAY));
+    let clock = clock(at);
+    match today - day {
+        0 => format!("Today {clock}"),
+        1 => format!("Yesterday {clock}"),
+        2..=6 => format!("{} {clock}", NAMES[weekday(day)]),
+        _ => {
+            let (y, m, d) = date_of(day);
+            let month = MONTHS[usize::try_from(m - 1).unwrap_or(0) % 12];
+            if y == date_of(today).0 { format!("{d} {month}, {clock}") } else { format!("{d} {month} {y}, {clock}") }
+        }
+    }
+}
+
 /// For people: `today 14:30`, `tomorrow 9:00`, `Fri 9:00`, `2027-01-30 09:00`.
 pub fn said(at: i64, now: i64) -> String {
     let (day, today) = (at.div_euclid(DAY), now.div_euclid(DAY));
@@ -65,7 +84,7 @@ pub fn said(at: i64, now: i64) -> String {
         0 => "today".into(),
         1 => "tomorrow".into(),
         -1 => "yesterday".into(),
-        2..=6 => ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][weekday(day)].into(),
+        2..=6 => NAMES[weekday(day)].into(),
         _ => {
             let (y, m, d) = date_of(day);
             format!("{y:04}-{m:02}-{d:02}")
@@ -200,6 +219,13 @@ mod tests {
         for w in ["", "9", "25:00", "9:60", "mon", "someday 9:00", "every 1m", "every 9999999999999999999h", "every", "2026-02-30 9:00", "9:000", "é 9:00", "every é"] {
             assert!(When::read(w).is_err(), "{w}");
         }
+    }
+
+    #[test]
+    fn says_what_was() {
+        let now = at("2027-01-04", "12:10"); // a Monday
+        let said = |d: &str| was(at(d, "9:05"), now);
+        assert_eq!([said("2027-01-04"), said("2027-01-03"), said("2027-01-02"), said("2026-12-29"), said("2026-12-28"), said("2027-01-05")], ["Today 09:05", "Yesterday 09:05", "Saturday 09:05", "Tuesday 09:05", "28 December 2026, 09:05", "5 January, 09:05"]);
     }
 
     #[test]

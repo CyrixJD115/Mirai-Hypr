@@ -19,6 +19,12 @@ Tap {
         opacity: root.on || root.hot ? 1 : 0.72
         Behavior on opacity { NumberAnimation { duration: Look.quick } }
     }
+    Loader {
+        anchors.fill: picture
+        opacity: picture.opacity
+        active: !!root.it.colors
+        sourceComponent: LoginSample { colors: root.it.colors; clock24: colors.clock24 === "true"; ambient: colors.ambient === "true"; battery: colors.showBattery === "true"; effects: colors.effects }
+    }
     Rectangle {
         anchors.fill: picture
         color: "transparent"; radius: Look.round(6)

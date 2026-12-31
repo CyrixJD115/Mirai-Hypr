@@ -16,6 +16,8 @@ Window {
 
     /// A command; what it refuses is said.
     function ask(name, args) { return Rt.call(name, args).catch(e => { say(e.message, true); return null }) }
+    /// The same, and the words it answers are said, also when the page that asked was left meanwhile.
+    function tell(name, args) { return ask(name, args).then(words => { if (words && typeof words === "string") say(words); return words }) }
     // While something is dragged only the latest value counts.
     property var underway: ({})
     function latest(key, send) {

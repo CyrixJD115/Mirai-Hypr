@@ -62,6 +62,8 @@ struct Plugs {
     seen: Mutex<Seen>,
     work: Mutex<Option<Work>>,
     stop: AtomicBool,
+    /// Whether its page is the one that is open.
+    here: AtomicBool,
     window: OnceLock<Handle>,
 }
 
@@ -112,7 +114,16 @@ impl Plugs {
         (w.news, w.told) = (false, Some(Instant::now()));
         w.lines = w.all.iter().skip(w.all.len().saturating_sub(SHOWN)).cloned().collect();
         if let Some(rt) = self.window.get() {
-            rt.set("work", &*w);
+            rt.set("pluginWork", &*w);
+        }
+    }
+
+    /// What there is to say at the end. Why it did not work stands on the page already, if that is open.
+    fn end(&self, done: Result<String, String>) -> Result<String, String> {
+        match done {
+            Err(e) if e == STOPPED => Ok("Stopped. Everything is as it was.".into()),
+            Err(e) if self.here.load(Ordering::Relaxed) && lock(&self.work).as_ref().is_some_and(|w| w.bad == e) => Ok(String::new()),
+            done => done,
         }
     }
 
@@ -134,7 +145,7 @@ impl Plugs {
             w.bad = done.as_ref().err().filter(|e| *e != STOPPED).cloned().unwrap_or_default();
         }
         self.tell();
-        done.map_err(|e| if e == STOPPED { "Stopped. Everything is as it was.".into() } else { e })
+        done
     }
 
     fn look(&self, s: &Shared) {
@@ -194,6 +205,7 @@ fn open(dir: &Path) -> Result<(), String> {
 impl Page for Plugs {
     fn open(&self, _den: &mut Den, rt: &Handle) {
         let _ = self.window.set(rt.clone());
+        self.here.store(true, Ordering::Relaxed);
         {
             // Known the first time too, so that nothing comes in late. The page looks again by itself.
             let mut s = lock(&self.seen);
@@ -205,7 +217,7 @@ impl Page for Plugs {
         let mut work = lock(&self.work);
         if work.as_ref().is_none_or(|w| w.over) {
             *work = None;
-            rt.set("work", Value::Null);
+            rt.set("pluginWork", Value::Null);
         }
     }
 
@@ -216,6 +228,10 @@ impl Page for Plugs {
         let offers = OFFERS.iter().filter(|o| s.looked && !s.plugins.iter().any(|p| p.name == o.name));
         rt.list("offers", "name", &offers.map(|o| json!({ "name": o.name, "title": o.title, "help": o.help, "by": o.url.trim_start_matches("https://github.com/") })).collect::<Vec<_>>());
         rt.set("plugsLooked", s.looked);
+    }
+
+    fn left(&self, _den: &mut Den, _rt: &Handle) {
+        self.here.store(false, Ordering::Relaxed);
     }
 
     fn finish(&self) {
@@ -241,7 +257,7 @@ pub fn add(mut app: App, s: &Shared, all: &mut Pages) -> App {
             .map_err(|e| e.0)
         });
         p.look(s);
-        done
+        p.end(done.map(|()| String::new()))
     });
     let p = page.clone();
     app = s.slow(app, "plugins.build", move |s, task, name: String| {
@@ -251,10 +267,13 @@ pub fn add(mut app: App, s: &Shared, all: &mut Pages) -> App {
             s.lock().store.learn_plugins();
         }
         p.look(s);
-        done.map(|()| "It is built for this Hyprland.")
+        p.end(done.map(|()| format!("{name} is built for this Hyprland.")))
     });
     let p = page.clone();
-    app = s.slow(app, "plugins.try", move |_, task, name: String| p.work(task, &name, |ear| plugins::attempt_heard(&name, ear)).map(|()| "It works with this Hyprland."));
+    app = s.slow(app, "plugins.try", move |_, task, name: String| {
+        let done = p.work(task, &name, |ear| plugins::attempt_heard(&name, ear));
+        p.end(done.map(|()| format!("{name} works with this Hyprland.")))
+    });
     let p = page.clone();
     app = s.slow(app, "plugins.get", move |s, task, at: String| {
         let offer = OFFERS.iter().find(|o| o.name == at);
@@ -267,11 +286,11 @@ pub fn add(mut app: App, s: &Shared, all: &mut Pages) -> App {
             let _ = den::old(&["addon", "reload"], true);
         }
         p.look(s);
-        done.map(|(what, name)| match what {
+        p.end(done.map(|(what, name)| match what {
             "plugin" => format!("{name} is here and works. Switch it on above."),
             "add-on" => format!("The add-on {name} is here. Switch it on above."),
             _ => format!("The {what} {name} is here."),
-        })
+        }))
     });
     let p = page.clone();
     app = app.on("plugins.stop", move |_, _: Value| {
@@ -327,6 +346,6 @@ mod tests {
             p.stop.store(true, Ordering::Relaxed);
             if ear.off() { Err::<(), _>(STOPPED.to_owned()) } else { Ok(()) }
         });
-        assert!(stopped.is_err_and(|e| e.starts_with("Stopped")) && lock(&p.work).as_ref().is_some_and(|w| w.bad.is_empty()));
+        assert!(p.end(stopped.map(|()| String::new())).is_ok_and(|e| e.starts_with("Stopped")) && lock(&p.work).as_ref().is_some_and(|w| w.bad.is_empty()));
     }
 }

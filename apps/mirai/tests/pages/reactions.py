@@ -18,7 +18,7 @@ SHOTS = {
     "reactions": ({}, [*GO], 1200, 900, some),
     "reactions-first": ({}, [*GO, 'hand.tap("kind")', "0"], 1200, 820),
     "reactions-ember": ({"theme": "furarchy-ember"}, [*GO, 'hand.tap("edit r4")', "0", 'hand.tap("trust")', "0"], 1200, 900, some),
-    "reactions-small": ({}, [*GO, 'hand.tap("edit r1")', "0"], 760, 520, some),
+    "reactions-small": ({}, [*GO, 'hand.tap("edit r4")', "0"], 760, 520, some),
     "reactions-soft": ({"hologram": False}, [*GO, 'hand.tap("verb")', "0"], 1200, 900, some),
     "reactions-still": ({"motion": False}, [*GO], 1200, 900, some),
     "reactions-opening": ({"holoDuration": 1200, "motionSpeed": 0.5}, [*GO, "root.arrive()", "0"], 1200, 820, some),

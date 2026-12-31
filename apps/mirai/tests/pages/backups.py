@@ -33,7 +33,7 @@ def test(t):
         there = lambda: sorted(p.name for p in at.glob("*.tar.zst")) if at.exists() else []
         code, log = d.run(t.program, [say('Rt.lists.backups.rowCount() + " " + hand.find("folder").text'), 'hand.tap("back up")', "0", "0", "0", toast, say('hand.find("backups").count + " " + JSON.stringify(Rt.lists.backups.get(0))')], "Backups")
         check("backups: the first one", "SAID 0 ~/Backups/den" in log and len(there()) == 1 and there()[0].endswith("-mine.tar.zst") and "SAID toast Your desktop is saved as " in log, log)
-        check("backups: it is in the list at once, in words", 'SAID 1 {' in log and '"why":"By you"' in log and '"when":"today ' in log and "kB" in log, log)
+        check("backups: it is in the list at once, in words", 'SAID 1 {' in log and '"why":"By you"' in log and '"when":"Today ' in log and "kB" in log, log)
         check("backups: nothing is wrong in its words", clean(log), log)
 
         # Another theme since; then back to what was, seen in the window itself.

@@ -25,6 +25,8 @@ def prepare(d):
         put(sddm + name + "/metadata.desktop", f"[SddmGreeterTheme]\nName={name}\nScreenshot={shot}\n")
         if color: picture(root / sddm / name / shot, color)
     put(sddm + "fox-v4-vortex-greeter/theme.conf", CONF)
+    # One that Den knows, but without a picture of itself.
+    put(sddm + "owl-greeter/Main.qml", ""); put(sddm + "owl-greeter/theme.conf", CONF.replace("#00E0F0", "#F0B040").replace("#081020", "#201008"))
     put("etc/sddm.conf.d/10-theme.conf", "[Theme]\nCurrent=fox-v4-vortex-greeter\n")
     for name in ("bgrt", "details", "fox", "fox-v4", "spinner"): put(f"usr/share/plymouth/themes/{name}/{name}.plymouth", "")
     picture(root / "usr/share/plymouth/themes/fox-v4/bg.png", (150, 90, 250))
