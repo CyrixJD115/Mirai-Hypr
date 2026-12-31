@@ -58,6 +58,9 @@ def test(t):
         t.check("style and options are set", now["scale"] == 4 and now["tone"].startswith("#") and "SAID own true" in log and "SAID set true" in log, str(now) + log)
         t.check("an option goes back to its default", now["set"] == {} and "SAID back false" in log, str(now) + log)
 
+        code, log = d.run(t.program, ['root.go("Widgets")', *["0"] * 5, 'root.go("Home")', "0", "0", 'hand.key("Ctrl+K")', "0", 'hand.type("play time")', "0", "0", say("inside.item.hits.map(h => h.name + '/' + h.place)"), 'hand.key("Return")', *["0"] * 5, say('here.name + body.item.o.game')])
+        t.check("the search finds one, also in the other place", "SAID Play time/Widgets › Hidden in spread view" in log and "SAID Widgetstrue" in log and log.count("\n") == 2, log)
+
         # Adding, copies, the shelf and searching.
         put(d)
         code, log = d.run(t.program, ["root.height = 1900", "0", 'hand.tap("filter")', 'hand.type("scoreboard")', "0", "0", say(f'"found " + {cards} + "|" + body.item.shelf + " " + Rt.state.things.groups.filter(g => g.all.some(k => k.fits)).map(g => g.name)'), 'hand.tap("add score")', "0", "0", "0", say(f'"added " + {cards} + " " + body.item.o.open + " " + body.item.shelf + "|" + hand.find("filter").input.text'),

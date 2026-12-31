@@ -4,7 +4,7 @@
 
 use serde::Deserialize;
 use std::ffi::{CString, c_char};
-use xkbcommon_dl::{XkbCommon, xkb_context_flags, xkb_keymap, xkb_keymap_compile_flags, xkb_rule_names, xkbcommon_option};
+use xkbcommon_dl::{XkbCommon, xkb_context_flags, xkb_keymap, xkb_keymap_compile_flags, xkb_keysym_flags, xkb_rule_names, xkbcommon_option};
 
 /// A key press as Qt tells of it.
 #[derive(Clone, Copy, PartialEq, Debug, Default, Deserialize)]
@@ -168,6 +168,17 @@ fn by_sign(p: &Pressed) -> Option<String> {
     }
 }
 
+/// The sign that a key writes, where its name is another: `numbersign` is #.
+pub(super) fn sign_of(name: &str) -> Option<String> {
+    let xkb = xkbcommon_option()?;
+    let word = CString::new(name).ok()?;
+    // SAFETY: both only read what they are given.
+    let c = unsafe { char::from_u32((xkb.xkb_keysym_to_utf32)((xkb.xkb_keysym_from_name)(word.as_ptr(), xkb_keysym_flags::XKB_KEYSYM_NO_FLAGS)))? };
+    let mut large = c.to_uppercase();
+    let one = large.next().filter(|_| large.next().is_none()).unwrap_or(c);
+    (!c.is_control() && !c.is_whitespace()).then(|| one.to_string())
+}
+
 /// What stands on a key of the keypad.
 pub(super) fn keypad(name: &str) -> Option<String> {
     let k = name.strip_prefix("KP_")?;
@@ -225,6 +236,7 @@ mod tests {
         // Hyprland goes by the first layout, also while another one is in use.
         assert_eq!((of("us,de", 'Z', 29, SUPER).as_str(), of("us,ru", '\u{0419}', 24, SUPER).as_str()), ("SUPER + Y", "SUPER + Q"));
         assert_eq!(of("ru", '\u{0419}', 24, 0), "Cyrillic_shorti");
+        assert_eq!([sign_of("numbersign"), sign_of("odiaeresis"), sign_of("ssharp"), sign_of("Return"), sign_of("nothing")], [Some("#".into()), Some("Ö".into()), Some("ß".into()), None, None]);
         // Someone else types: that place has another sign here.
         assert_eq!(of("us", 'Q', 11, SUPER), "SUPER + Q");
     }

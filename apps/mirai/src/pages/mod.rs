@@ -5,12 +5,14 @@
 use crate::Shared;
 use crate::den::Den;
 use rt::{App, Handle};
+use serde_json::Value;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 mod agents;
 mod animations;
 mod backups;
+mod cards;
 mod dictation;
 mod displays;
 mod gaming;
@@ -51,6 +53,11 @@ pub trait Page: Send + Sync {
     fn follow(&self, _den: &Den) -> Vec<PathBuf> {
         vec![]
     }
+    /// What on it fits these words, in small letters, for the search. A hit has a `name`, a `place`, a
+    /// `value` and the `row` that the page's `find` knows.
+    fn find(&self, _den: &Den, _words: &str) -> Vec<Value> {
+        vec![]
+    }
     /// The window closes.
     fn finish(&self) {}
 }
@@ -85,6 +92,7 @@ pub fn add(mut app: App, s: &Shared) -> (App, Pages) {
     app = dictation::add(app, s, &mut all);
     app = lights::add(app, s, &mut all);
     app = phone::add(app, s, &mut all);
+    app = cards::add(app, s);
     (app, all)
 }
 

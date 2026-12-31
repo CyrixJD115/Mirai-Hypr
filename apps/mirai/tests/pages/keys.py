@@ -64,6 +64,9 @@ def test(t):
         code, log = d.run(t.program, ['hand.tap("change Terminal")', "0", "0", *["0"] * 9, say("body.item.open"), "0"], "Shortcuts", step=1100)
         t.check("so do ten seconds without a key", ["den_record" in h for h in d.heard if "submap" in h] == [True, False] and "SAID \n" in log + "\n", log)
 
+        code, log = d.run(t.program, ['hand.key("Ctrl+K")', "0", 'hand.type("super+e")', "0", say("inside.item.hits.map(h => h.name + '/' + h.place + '/' + h.value)"), 'hand.key("Return")', "0", "0", "0", "0", say('here.name + (page.contentY >= 0)')])
+        t.check("the search finds them by name and keys", "SAID Files/Shortcuts › Apps/Super E" in log and "SAID Shortcutstrue" in log and log.count("\n") == 2, log)
+
         # Taking one away, with undo.
         code, log = d.run(t.program, ['hand.tap("remove Files")', "0", "0", say("text.text"), say(names), 'root.step(true)', "0", "0", say(f'"back " + {names}'), say('hand.find("change Drag").enabled')], "Shortcuts")
         t.check("one is removed and comes back", "SAID Removed “Files”." in log and "SAID Apps1,Windows4" in log and "SAID back Apps2,Windows4" in log, log)

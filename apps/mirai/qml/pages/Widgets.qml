@@ -13,7 +13,13 @@ Page {
     property bool busy: false
     Component.onCompleted: look(false)
     function look(again) { busy = true; Rt.call("widgets.look", again).then(() => busy = false, () => busy = false) }
-    function find(key) { for (let i = 0; i < cards.count; i++) { const c = cards.itemAtIndex(i); if (c?.key === key) return c; const row = c?.find(key); if (row) return row } return null }
+    function find(key) {
+        for (let i = 0; i < cards.count; i++) { const c = cards.itemAtIndex(i); if (c?.key === key) return c; const row = c?.find(key); if (row) return row }
+        // The search may lead to one in the other place.
+        const all = Rt.lists.spots;
+        for (let i = 0; i < (all?.count ?? 0); i++) if (all.get(i).key === key && all.get(i).game !== o.game) win.ask("widgets.side", !o.game).then(() => Qt.callLater(win.show, key));
+        return null;
+    }
     function unfold(key) { picked = key; win.ask("widgets.open", [key, true]).then(() => win.show(key)) }
     function filter(words) { if (words && !o.words) browse = true; win.ask("widgets.filter", words) }
 
@@ -45,7 +51,7 @@ Page {
                 id: hint
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - (modes.shown ? modes.width + 16 : 0); wrapMode: Text.WordWrap; lineHeight: 1.2; font.pixelSize: 11; color: Look.fade(Look.dim, 0.85)
-                text: !root.o.real && root.o.seen ? "Hyprland does not answer: this screen is made up." : root.o.game && root.o.compact ? "Compact shows them one by one. These places count for Spread, and for those that are pinned." : "Drag one, or use Tab and the arrow keys: a pixel at a time, ten with Shift. Return opens its settings."
+                text: root.o.seen && root.here === 0 ? "Nothing lies here yet. What you add shows up here, to be dragged where it belongs." : !root.o.real && root.o.seen ? "Hyprland does not answer: this screen is made up." : root.o.game && root.o.compact ? "Compact shows them one by one. These places count for Spread, and for those that are pinned." : "Drag one, or use Tab and the arrow keys: a pixel at a time, ten with Shift. Return opens its settings."
             }
             Row {
                 id: modes

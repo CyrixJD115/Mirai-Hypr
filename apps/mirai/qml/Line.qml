@@ -8,6 +8,7 @@ Item {
     property var v
     property bool changed: false
     property bool small: false      // its name in the settings, underneath
+    property Component beside: null // something more, left of the control or below its name; `parent.s` is the setting
     signal chosen(var value)
     signal reset()
     signal elsewhere()
@@ -22,7 +23,9 @@ Item {
     Timer { id: still; interval: 2400; onTriggered: root.pulse = 0 }
 
     width: parent?.width ?? 0
-    implicitHeight: Math.max(below ? names.height + 9 + control.height : Math.max(names.height, control.height), 22) + 22 + colours.height
+    readonly property real apart: more.width > 0 && !below ? more.width + 20 : 0
+    readonly property bool tucked: apart > 0 && room - control.width - 20 - apart < 170
+    implicitHeight: Math.max(below ? names.height + 9 + control.height : Math.max(names.height, control.height), 22) + (tucked ? more.height + 4 : 0) + 22 + colours.height
     height: implicitHeight
 
     Rectangle { anchors.fill: parent; visible: root.pulse > 0; radius: Look.round(14); color: Look.fade(Look.accent, 0.2 * root.pulse); border { width: 1; color: Look.fade(Look.accent, root.pulse) } }
@@ -30,11 +33,11 @@ Item {
         id: names
         x: 18
         y: root.below ? 11 : 11 + Math.max(0, (control.height - height) / 2)
-        width: root.below ? root.room : root.room - control.width - 20
+        width: root.below ? root.room : root.room - control.width - 20 - (root.tucked ? 0 : root.apart)
         spacing: 3
         Row {
             spacing: 9
-            Words { id: title; text: root.s.title ?? ""; font.pixelSize: 14; elide: Text.ElideRight; width: Math.min(implicitWidth, names.width - 30) }
+            Words { id: title; text: root.s.title ?? ""; font.pixelSize: 14; elide: Text.ElideRight; width: Math.min(implicitWidth, names.width - (root.changed ? 30 : 0)) }
             Press {
                 height: 18; implicitHeight: 18
                 anchors.verticalCenter: title.verticalCenter
@@ -52,6 +55,13 @@ Item {
         x: root.below ? 18 : root.width - 18 - width
         y: root.below ? names.y + names.height + 9 : 11 + Math.max(0, (names.height - height) / 2)
         sourceComponent: ({ switch: toggle, number: slide, choice: pills, color: colour, text: entry, places: entry, curve: draw })[root.kind] ?? null
+    }
+    Loader {
+        id: more
+        readonly property var s: root.s
+        x: root.tucked ? 4 : control.x - width - 20
+        y: root.tucked ? 11 + Math.max(names.height, control.height) + 4 : 11 + (Math.max(names.height, control.height) - height) / 2
+        sourceComponent: root.beside
     }
     Fold {
         id: colours

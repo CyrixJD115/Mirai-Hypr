@@ -41,7 +41,8 @@ FocusScope {
         if (was) gone();
     }
     Component.onDestruction: if (listening) Rt.call("keys.listen", false).catch(() => {})
-    Connections { target: root.win; function onActiveChanged() { if (!root.win.active && root.listening) root.stop() } }
+    // Hyprland may take the focus away and give it back in the same moment.
+    Timer { running: root.listening && !root.win.active; interval: 200; onTriggered: root.stop() }
     SequentialAnimation {
         id: limit
         NumberAnimation { target: root; property: "rest"; from: 1; to: 0; duration: root.most * 1000 }

@@ -135,10 +135,14 @@ pub fn fits(b: &Bind, words: &str) -> bool {
 }
 
 /// While keys are recorded, Hyprland must not act on them. It goes back by
-/// itself after a while, so a crash of ours can't take the shortcuts away.
+/// itself after a while, so a crash of ours can't take the shortcuts away. A
+/// submap needs a shortcut in it, or Hyprland does not know it.
 pub fn hush(on: bool) -> Result<(), String> {
     hypr::eval(if on {
-        "(function() hl.define_submap('den_record', function() end) hl.dispatch(hl.dsp.submap('den_record')) hl.timer(function() if hl.get_current_submap() == 'den_record' then hl.dispatch(hl.dsp.submap('reset')) end end, { timeout = 12000, type = 'oneshot' }) end)()"
+        "(function() DEN_RECORD = (DEN_RECORD or 0) + 1 local me = DEN_RECORD \
+          hl.define_submap('den_record', function() hl.bind('SUPER + CTRL + ALT + SHIFT + F35', function() end) end) \
+          hl.dispatch(hl.dsp.submap('den_record')) \
+          hl.timer(function() if DEN_RECORD == me and hl.get_current_submap() == 'den_record' then hl.dispatch(hl.dsp.submap('reset')) end end, { timeout = 12000, type = 'oneshot' }) end)()"
     } else {
         "hl.dispatch(hl.dsp.submap('reset'))"
     })
@@ -156,7 +160,7 @@ pub fn caps(keys: &str) -> Vec<String> {
         "XF86AudioPlay" => "Play", "XF86AudioNext" => "Next track", "XF86AudioPrev" => "Previous track", "XF86AudioStop" => "Stop",
         "XF86MonBrightnessUp" => "Brighter", "XF86MonBrightnessDown" => "Darker",
         p if p.len() == 1 => return p.to_uppercase(),
-        p => return names::keypad(p).unwrap_or_else(|| p.trim_start_matches("XF86").to_owned()),
+        p => return names::keypad(p).or_else(|| names::sign_of(p)).unwrap_or_else(|| p.trim_start_matches("XF86").to_owned()),
     }.to_owned();
     // Somebody may have written them in another way.
     keys.split('+').map(str::trim).filter(|p| !p.is_empty()).map(|p| match p.to_uppercase().as_str() {

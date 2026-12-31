@@ -21,6 +21,7 @@ Column {
         Press { anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter } words: "Replay"; glyph: "\u{F044E}"; tone: "main"; enabled: Look.motion; onClicked: root.win.arrive() }
     }
     Loader { active: root.page.name === "Terminal"; visible: active; width: parent.width; sourceComponent: Terminal { win: root.win } }
+    Loader { active: root.page.name === "Fyzen Explorer"; visible: active; width: parent.width; sourceComponent: Files { win: root.win } }
     Column {
         visible: root.page.kind === "everything"
         width: parent.width; spacing: 8
@@ -28,6 +29,7 @@ Column {
         Words { color: Look.dim; font.pixelSize: 12; text: filter.input.text.trim() ? (root.page.sections[0]?.rows.length ?? 0) + " found" : root.page.total ? root.page.total + " options. The ones you changed come first; type to find any other." : "Hyprland does not answer, so its options cannot be listed." }
     }
     Sections { id: cards; win: root.win; small: root.page.kind === "everything" }
+    Loader { active: root.page.name === "Hologram"; visible: active; width: parent.width; sourceComponent: Speech { win: root.win; a: root.win.part(2 + cards.count * 2) } }
     Frame {
         visible: root.page.kind === "old" || root.page.kind === "part"
         a: root.win.part(2 + cards.count * 2)

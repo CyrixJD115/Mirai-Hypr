@@ -12,7 +12,7 @@ before you build it: this list says what, not how.
 - [x] Ctrl+1 Home, Ctrl+2 Themes. [ ] Ctrl+N new theme, Ctrl+S save the theme.
 - [x] Tab and Shift+Tab. What has the focus is seen and in sight.
 - [x] A message for 5 s, with Undo. A click puts it away.
-- [x] A setting that was found gets a light. [ ] Says to turn on Vortex or key sounds when that setting needs them.
+- [x] A setting that was found gets a light. Says to turn on Vortex or key sounds when that setting needs them. New here: shortcuts, rules and widgets are found as well.
 - [x] Shows what other programs change. Colour picker, also see-through. Reset for each row.
 
 ## Home
@@ -56,13 +56,16 @@ before you build it: this list says what, not how.
 
 ## Shortcuts
 
-- [ ] Filter by name, group or keys. Groups. Those used twice in red. Remove, with undo. Those of the mouse are only shown.
-- [ ] Record: Hyprland stays silent (12 s at most, ours 10 s), Escape ends it, so do losing the focus and closing. “X has these keys now. It will lose them.”
-- [ ] New: run, panel, window, go to, take to; name if wanted; says what is missing.
+- [x] Filter by name, group or keys, and by command. Groups. Those used twice in red, and which two. Remove, with undo. Those of the mouse are only shown.
+- [x] Record: Hyprland stays silent (12 s at most, ours 10 s), Escape ends it, so do losing the focus, leaving the page and closing. “X has these keys now. It will lose them.” Keys get the name that Hyprland knows them by, on any layout.
+- [x] New: run, a ready-made one (panels, tools, windows, session, media), go to, take to; name if wanted; says what is missing.
+- [x] New here: without any, the usual ones can be had.
+
+Ready-made ones are a list in `den_core::keys::ready`: one more is one line there.
 
 ## App rules
 
-- [ ] From open windows or a class. Per rule: part of the title, 10 switches, where it opens, size, opacity, corners. Remove. How many windows it met.
+- [x] From open windows or a class. Per rule: part of the title, 10 switches, where it opens, size, opacity, corners. Remove, with undo. How many windows it met.
 
 ## Performance
 
@@ -72,9 +75,9 @@ before you build it: this list says what, not how.
 
 ## Hologram, Sounds, Fyzen Explorer
 
-- [x] Hologram: preview with Replay that turns back halfway, rows. [ ] “Hear the voice”, “Play the startup”.
-- [ ] Sounds: a button to hear each group, the switch for key sounds, which builds its plugin.
-- [ ] Fyzen Explorer: missing, or its version, Fyzen's settings, open it.
+- [x] Hologram: preview with Replay that turns back halfway, rows. “Hear the voice”, “Play the startup”.
+- [x] Sounds: a button to hear each group, the switch for key sounds, which builds its plugin.
+- [x] Fyzen Explorer: missing, or its version, Fyzen's settings, open it.
 
 ## Terminal
 
@@ -84,10 +87,11 @@ New with this Den; the old one has its rows.
 
 ## Widgets
 
-- [ ] Desktop and Game Bar with counts. Arrange, open the Game Bar. Compact. Search. Look again.
-- [ ] Catalogue with counts. Broken ones with the reason and their folder.
-- [ ] Each one: set up, pin, show, order, remove with undo, duplicate, copy to the other place, folder. Screen, click-through, away, spot, lock, x and y. Own options with conditions. Tone, back, scale, turn, tilt, lean, opacity.
-- [ ] Make one, or make an own one of a given one.
+- [x] Desktop and Game Bar with counts. Arrange, open the Game Bar. Compact. Search. Look again.
+- [x] Catalogue with counts. Broken ones with the reason and their folder.
+- [x] Each one: set up, pin, show, order, remove with undo, duplicate, copy to the other place, folder. Screen, click-through, away, spot, lock, x and y. Own options with conditions. Tone, back, scale, turn, tilt, lean, opacity.
+- [x] Make one, or make an own one of a given one.
+- [x] New here: a plan of the screens to drag them on, also with the arrow keys. A colour of one's own.
 
 ## Agents and Reactions
 

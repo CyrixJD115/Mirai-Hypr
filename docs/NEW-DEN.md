@@ -132,6 +132,7 @@ stops being shown as one of the old Den once it no longer uses `Later`.
   moment. Look at `task.is_cancelled()`; a page that reads something every second waits with `task.wait_cancelled(…)`.
 - What a page knows between commands is behind its own lock. Take the settings' lock first, then the page's, never the other way.
 - State has the page's name (`rt.set("keys", …)`), long lists go through `rt.list` and `rt.edit_list`.
+- `find(den, words)` of a page is what the search finds on it.
 - Refuse with words for people: `Err("Hyprland does not answer".into())` becomes a message at the bottom of the window.
 
 **QML.** The file begins with `import QtQuick`, `import Rt`, `import ".."` and is a `Page { id: root; … }`. `root.win` is the window:
@@ -148,7 +149,7 @@ stops being shown as one of the old Den once it no longer uses `Later`.
 | `win.active` | whether anyone is looking: nothing is read or drawn when not |
 
 `Card` is a frame with a name, `Field` a line with a control on the right, `Line` a setting, `Sections { win: root.win; from: 4 }` the
-catalogue's rows of this page (name them in `rows: [ … ]` of the page, for the search), `Note` words where nothing is, `Thumb` a picture,
+catalogue's rows of this page (name them in `rows: [ … ]` of the page, for the search; `beside` puts something more into each row), `Note` words where nothing is, `Thumb` a picture,
 `Fold` what comes and goes. `Words` writes; `mono: true` is for numbers, codes, paths and keys, `caps: true` for labels.
 `Glyph` draws signs. Name no font, colour, radius or duration: `Look` has them, and they change with
 [the style](THEMING.md). Do not ask `Look.hologram` for a shape; `Look.round(12)` knows.
@@ -157,6 +158,8 @@ Things that a test or a person needs to find have an `objectName`.
 **Tests.** `tests/pages/keys.py` has `SHOTS` for `look.py` and `test(t)` for `window.py`; both take page names to run only those:
 `python3 -I apps/mirai/tests/window.py apps/target/debug/mirai-den build/t-window keys`. `t.Desk` is a made-up desktop: `d.answers["j/clients"] = […]`
 is what Hyprland says, `d.heard` what it was asked, `d.tool("nmcli", "echo …")` a stand-in for a program and `d.asked("nmcli")` what that was asked.
+
+`tests/recording.py` presses real keys in a real Hyprland, to see that recorded shortcuts work.
 
 ## Stages
 

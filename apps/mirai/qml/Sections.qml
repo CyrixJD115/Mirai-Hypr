@@ -11,6 +11,8 @@ Column {
     property var only: null
     property var but: []
     property bool small: false
+    /// Something more in each row, see `Line`.
+    property Component beside: null
     readonly property alias count: cards.count
     readonly property var page: Rt.state.page
     readonly property var shown: (page.sections ?? []).filter(s => (only === null || only.includes(s.name)) && !but.includes(s.name))
@@ -31,7 +33,7 @@ Column {
             required property int index
             win: root.win
             section: root.shown[index] ?? { name: "", rows: [] }
-            small: root.small
+            small: root.small; beside: root.beside
             a: root.win.part(root.from + index * 2)
         }
     }

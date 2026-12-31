@@ -75,6 +75,10 @@ impl Page for Rules {
         rt.list("rules", "key", &cards);
         rt.set("apps", json!({ "seen": s.windows.is_some(), "open": open.len(), "free": rules::without(open, all), "all": all.len() }));
     }
+
+    fn find(&self, den: &Den, words: &str) -> Vec<Value> {
+        den.store.rules().iter().filter(|r| r.app.to_lowercase().contains(words)).map(|r| json!({ "name": r.app, "place": "App rules", "value": "", "row": r.app })).collect()
+    }
 }
 
 /// What the page asks for. It calls a rule by the name it has there.

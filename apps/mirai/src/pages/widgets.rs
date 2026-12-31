@@ -178,6 +178,13 @@ impl Page for Widgets {
             "screens": s.screens.iter().zip(&s.walls).map(|(m, wall)| { let (w, h) = m.size(); json!({ "name": m.name, "x": m.x, "y": m.y, "w": w, "h": h, "main": m.name == main, "wall": wall }) }).collect::<Vec<_>>(),
         }));
     }
+
+    fn find(&self, den: &Den, words: &str) -> Vec<Value> {
+        let s = self.seen();
+        let kind = |w: &Widget| s.types.iter().flatten().find(|t| t.name == w.kind).map_or_else(|| w.kind.clone(), |t| t.title.clone());
+        den.store.widgets().iter().map(|w| (w, kind(w))).filter(|(w, title)| w.id.contains(words) || title.to_lowercase().contains(words))
+            .map(|(w, title)| json!({ "name": title, "place": format!("Widgets › {}", w.whereabouts()), "value": "", "row": w.id })).collect()
+    }
 }
 
 pub fn add(mut app: App, s: &Shared, all: &mut Pages) -> App {

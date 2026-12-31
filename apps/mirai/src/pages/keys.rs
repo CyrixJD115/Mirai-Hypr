@@ -4,7 +4,7 @@ use super::{Page, Pages};
 use crate::Shared;
 use crate::den::Den;
 use den_core::keys::{self, Draft, Layout, Pressed};
-use den_core::settings::desk::{Act, Bind, conflicts, default_binds};
+use den_core::settings::desk::{Act, Bind, conflicts, default_binds, normal};
 use rt::{App, Handle};
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -84,6 +84,12 @@ impl Page for Keys {
         self.finish();
     }
 
+    fn find(&self, den: &Den, words: &str) -> Vec<Value> {
+        let binds = den.store.binds();
+        let hit = |b: &Bind| b.name.to_lowercase().contains(words) || !b.keys.is_empty() && normal(&b.keys) == normal(words);
+        binds.iter().zip(ids(binds)).filter(|(b, _)| hit(b)).map(|(b, id)| json!({ "name": b.name, "place": format!("Shortcuts › {}", b.group), "value": keys::caps(&b.keys).join(" "), "row": id })).collect()
+    }
+
     fn finish(&self) {
         if self.listening.load(Ordering::Relaxed) && let Err(e) = self.hush(false) {
             eprintln!("mirai-den: {e}");
@@ -112,6 +118,9 @@ pub fn add(mut app: App, s: &Shared, all: &mut Pages) -> App {
         Ok(json!({ "keys": spelled, "caps": keys::caps(&spelled), "owner": owner.unwrap_or_default() }))
     });
     app = s.on(app, "keys.give", |den, (id, pressed): (String, String)| {
+        if pressed.is_empty() {
+            return Err("Record the keys first.".into());
+        }
         let mut all = den.store.binds().to_vec();
         let i = at(&all, &id)?;
         keys::assign(&mut all, i, &pressed);
