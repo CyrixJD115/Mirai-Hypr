@@ -31,8 +31,10 @@ fi
 [[ ${PART:-} == run && ${FURARCHY_QUIET:-} == 1 && -S "$XDG_RUNTIME_DIR/wl-host" && $SH == "$OUT/shell" ]] || return 2
 click() { "$ROOT/build/mouse/release/mouse" click "$@"; }
 check_selector() {
-    sleep 1
+    # On a busy computer its first frame takes a while.
+    for _ in {1..60}; do if hyprctl layers | grep -q 'namespace: quickshell:regionSelector'; then break; fi; sleep .1; done
     hyprctl layers | grep -q 'namespace: quickshell:regionSelector'
+    sleep .3
     wtype -k Escape
     sleep .4
     [[ ! -e "$OUT/images" ]]
