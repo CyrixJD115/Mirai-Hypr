@@ -62,7 +62,7 @@ class Installer(unittest.TestCase):
             if [ "$1" = --version ]; then echo 'cargo 1.91.0'; exit; fi
             echo "cargo $*" >> "$LOG"
             if [ -n "$FAIL" ]; then exit 3; fi
-            for name in den lupus-guard pawprint fyzen-explorer skulk skulkd skulk-sniff; do
+            for name in den mirai-den lupus-guard pawprint fyzen-explorer skulk skulkd skulk-sniff; do
                 if [ "$name" = "$OMIT" ]; then continue; fi
                 file="$LOG.$name"
                 echo "$name $BUILD" > "$file"
@@ -203,7 +203,7 @@ class Installer(unittest.TestCase):
         self.assertIn("pacman -Syu --needed", get(ok=False, PATH=str(self.no_git())))
         self.assertNotIn("sudo ", self.log() if (self.base / "commands").exists() else "")
 
-    def test_fyzen_comes_from_its_repository(self):
+    def test_others_come_from_their_repositories(self):
         theirs, ours, home = (self.base / name for name in ("fyzen", "mirai", "clone"))
         env = {f"GIT_CONFIG_{k}": v for k, v in dict(COUNT="1", KEY_0="protocol.file.allow", VALUE_0="always").items()}
         env |= {f"GIT_{who}_{what}": "t@t" for who in ("AUTHOR", "COMMITTER") for what in ("NAME", "EMAIL")}
@@ -212,35 +212,35 @@ class Installer(unittest.TestCase):
             (theirs / "Cargo.toml").write_text(words)
             git(theirs, "add", "-A")
             git(theirs, "commit", "-qm", words)
-        with patch.dict(os.environ, env), patch.object(payload, "ROOT", home):
+        with patch.dict(os.environ, env), patch.object(payload, "ROOT", home), patch.dict(payload.OTHERS, {payload.FYZEN: "Fyzen Explorer"}, clear=True):
             for at in (theirs, ours):
                 at.mkdir()
                 git(at, "init", "-qb", "main")
             release("first")
             git(ours, "submodule", "add", "-q", theirs.as_uri(), payload.FYZEN)
             git(ours, "commit", "-qm", "first")
-            self.assertRaisesRegex(ValueError, "git clone", payload.fyzen_wanted)
+            self.assertRaisesRegex(ValueError, "git clone", payload.wanted)
             git(self.base, "clone", "-q", ours.as_uri(), str(home))
             here, ui = home / payload.FYZEN, MagicMock()
-            self.assertTrue(payload.fyzen_wanted())
-            payload.fetch_fyzen(ui)
-            self.assertFalse(payload.fyzen_wanted())
+            self.assertTrue(payload.wanted())
+            payload.fetch(ui)
+            self.assertFalse(payload.wanted())
             self.assertEqual((here / "Cargo.toml").read_text(), "first")
             release("second")
             git(ours / payload.FYZEN, "pull", "-q")
             git(ours, "commit", "-qam", "second")
             git(home, "pull", "-q", "--ff-only")
-            self.assertTrue(payload.fyzen_wanted())
+            self.assertTrue(payload.wanted())
             # Edits of the user stop it, and one who works on a branch is left alone.
             (here / "Cargo.toml").write_text("mine")
-            self.assertRaisesRegex(ValueError, "Could not fetch", payload.fetch_fyzen, ui)
+            self.assertRaisesRegex(ValueError, "Could not fetch", payload.fetch, ui)
             self.assertEqual((here / "Cargo.toml").read_text(), "mine")
             git(here, "checkout", "-q", ".")
             git(here, "checkout", "-qb", "work")
-            self.assertFalse(payload.fyzen_wanted())
+            self.assertFalse(payload.wanted())
             git(here, "checkout", "-q", "--detach")
-            payload.fetch_fyzen(ui)
-            self.assertFalse(payload.fyzen_wanted())
+            payload.fetch(ui)
+            self.assertFalse(payload.wanted())
             self.assertEqual((here / "Cargo.toml").read_text(), "second")
 
     def test_plan_of_a_fresh_clone(self):
@@ -253,8 +253,9 @@ class Installer(unittest.TestCase):
             done = subprocess.run([clone / "install.sh", "--desktop", option], env=self.env, stdin=subprocess.DEVNULL,
                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=40)
             self.assertEqual(done.returncode, 0, done.stdout)
-            self.assertIn("from its own repository", done.stdout)
-        self.assertEqual(list((clone / payload.FYZEN).iterdir()), [])
+            self.assertIn("Fyzen Explorer and Rt, from their own repositories", done.stdout)
+        for path in payload.OTHERS:
+            self.assertEqual(list((clone / path).iterdir()), [])
 
     def no_git(self):
         bare = self.base / "bare"
@@ -280,6 +281,13 @@ class Installer(unittest.TestCase):
         self.assertEqual(set(f.name for f in self.bin.iterdir()), set(payload.BINS))
         fyzen = (self.data / "applications/org.furarchy.FyzenExplorer.desktop").read_text()
         self.assertIn(f'Exec="{self.bin}/fyzen-explorer" -- %U', fyzen)
+        den = (self.data / "applications/org.mirai.Den.desktop").read_text()
+        self.assertIn(f'Exec="{self.bin}/mirai-den"', den)
+        self.assertTrue((self.data / "icons/hicolor/scalable/apps/org.mirai.Den.svg").is_file())
+        # The window from before is there for whoever asks, not in the menu beside the new one.
+        legacy = (self.data / "applications/den.desktop").read_text()
+        self.assertIn(f'Exec="{self.bin}/den" legacy\n', legacy)
+        self.assertIn("NoDisplay=true", legacy)
 
     def test_existing_config_upgrade_and_recovery(self):
         self.lua.parent.mkdir(parents=True)

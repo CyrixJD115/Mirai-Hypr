@@ -17,8 +17,8 @@ from terminal import Terminal, MINT, CORAL
 
 APPS = (
     "git", "python", "rust", "gcc", "make", "pkgconf", "qt6-base>=6.8",
-    "qt6-declarative>=6.8", "qt6-svg", "qt6-wayland", "qt6-multimedia", "qt6-imageformats",
-    "libvterm>=0.3", "wayland", "libxkbcommon", "openssl", "hicolor-icon-theme",
+    "qt6-declarative>=6.8", "qt6-svg", "qt6-wayland", "qt6-multimedia", "qt6-imageformats", "qt6-shadertools",
+    "layer-shell-qt",     "libvterm>=0.3", "wayland", "libxkbcommon", "openssl", "hicolor-icon-theme",
     "ttf-jetbrains-mono-nerd", "ttf-material-symbols-variable", "xdg-utils",
     "grim", "slurp", "wl-clipboard",
 )
@@ -27,7 +27,7 @@ DESKTOP = ("hyprland>=0.57", "quickshell>=0.3", "qt6-5compat", "kirigami",
 # Mirai runs without these. Each brings something to life that is there already.
 EXTRAS = ("libnotify", "playerctl", "pipewire", "wireplumber", "pipewire-pulse", "brightnessctl", "ddcutil",
           "bluez-utils", "hyprpicker", "hyprsunset", "imagemagick", "cava", "wtype", "fd", "tesseract",
-          "tesseract-data-eng", "xdg-desktop-portal-hyprland", "cmake", "squashfs-tools", "bubblewrap", "fastfetch",
+          "tesseract-data-eng", "wf-recorder", "ffmpeg", "xdg-desktop-portal-hyprland", "cmake", "squashfs-tools", "bubblewrap", "fastfetch",
           "libappimage")
 AGENTS = {"claude": "Claude Code", "codex": "Codex", "opencode": "opencode"}
 
@@ -162,7 +162,7 @@ def run():
 
     ui.heading(f"{mode.replace('-', ' ')}  /  {'check' if args.check else 'plan'}")
     ui.row("Platform", "Arch Linux   /   " + platform.machine(), MINT)
-    ui.row("Apps", "Den, Fyzen Explorer, Lupus Guard, Pawprint, Skulk")
+    ui.row("Apps", "Mirai Den, Fyzen Explorer, Lupus Guard, Pawprint, Skulk")
     ui.row("Executables", str(paths["den"].parent))
     ui.row("Launchers", str(paths["den.desktop"].parent))
     ui.row("User unit", str(paths["skulkd.service"]) + " (keep enablement)")
@@ -250,8 +250,9 @@ def run():
         toolchain(desktop)
         ui.row("Packages", "Dependencies ready. No package changes.", MINT)
     sources = payload.sources() if desktop and shutil.which("git") else None
-    if (not missing or shutil.which("git")) and payload.fyzen_wanted():
-        ui.row("Fyzen", "Fetched from its own repository for the build.")
+    others = payload.wanted() if not missing or shutil.which("git") else []
+    if others:
+        ui.row("Fetched", " and ".join(payload.OTHERS[path] for path in others) + ", from their own repositories for the build.")
     if args.check:
         ui.row("Result", "Ready. No changes made.", MINT)
         return
@@ -269,8 +270,7 @@ def run():
                 raise ValueError("Dependencies still missing after pacman. Run --check.")
             toolchain(desktop)
         ui.heading("Build  /  locked release workspace")
-        if payload.fyzen_wanted():
-            payload.fetch_fyzen(ui)
+        payload.fetch(ui)
         files = payload.launchers(paths)
         if custom_service:
             del files["skulkd.service"]

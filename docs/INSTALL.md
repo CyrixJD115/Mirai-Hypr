@@ -72,15 +72,17 @@ for dependency checks and system upgrades. If you manage packages separately,
 install the missing requirements and run `--check` again. No AUR helper is used.
 
 - The suite needs Rust and Cargo 1.90+, GCC, Make, pkgconf, Qt 6.8+ with
-  Qt Quick and DBus, and libvterm 0.3+. Arch's `rust` package provides Cargo.
+  Qt Quick, DBus and the shader tools, and libvterm 0.3+. Arch's `rust` package provides Cargo.
   With rustup, select a working toolchain before installing.
 - Desktop mode adds Hyprland 0.57+, Quickshell 0.3+, the required QML modules,
   fonts and desktop utilities. A new starter config also needs Kitty. The
   [package lists](../installer/mirai.py) are shared by check and install.
 - The extras are programs Mirai uses when they are there: sound and media
-  control, brightness, Bluetooth, the colour picker, screen text and file search.
+  control, brightness, Bluetooth, the colour picker, screen text, films of the screen and file search.
   `--check` lists the missing ones and does not fail because of them. Fyzen shows
   the icons of AppImages by itself. `libappimage` only helps with rare, old ones.
+- Fyzen Explorer and Rt, which Mirai Den and Pawprint are made with, have repositories of their
+  own. The installer fetches both, and leaves one alone that is on a branch.
 - The first locked Cargo build downloads crates and can take a while. Keep
   `apps/target` for incremental rebuilds or set `CARGO_TARGET_DIR`. The installer
   reads Cargo's reported executables, so custom build paths work. In colour, one
@@ -159,8 +161,8 @@ while you work. Start a new Hyprland session when ready to use every change.
 
 | Default location | What changes |
 | --- | --- |
-| `~/.local/bin` | Seven executables including the Skulk helpers. Desktop mode adds `mirai-hypr`. |
-| `~/.local/share/applications` and `icons/hicolor` | Five launchers and icons |
+| `~/.local/bin` | Eight executables including the Skulk helpers. Desktop mode adds `mirai-hypr`. |
+| `~/.local/share/applications` and `icons/hicolor` | Six launchers and icons. The one of the old Den window is not shown in menus. |
 | `~/.config/systemd/user/skulkd.service` | User unit. Existing custom copies and enablement are preserved. |
 | `~/.local/share/mirai-hypr/releases` | Versioned copies of tracked shell, theme and plugin files |
 | `~/.local/share/mirai-hypr/current` | Relative link to the active release |

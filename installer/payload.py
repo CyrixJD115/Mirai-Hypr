@@ -15,14 +15,23 @@ from deploy import File, read
 
 ROOT = Path(__file__).resolve().parents[1]
 APPS = ROOT / "apps"
-BINS = ("den", "lupus-guard", "pawprint", "fyzen-explorer", "skulk", "skulkd", "skulk-sniff")
+BINS = ("den", "mirai-den", "lupus-guard", "pawprint", "fyzen-explorer", "skulk", "skulkd", "skulk-sniff")
 ENTRIES = {
-    "den": ("Den", "Control the Mirai desktop", "Settings;", "settings;theme;wallpaper;colors;hub;mirai;furarchy;"),
+    "den": ("Mirai Den Legacy", "The window from before Mirai Den", "Settings;", "settings;den;"),
     "lupus-guard": ("Lupus Guard", "Offline 2FA codes", "System;Security;", "2fa;totp;otp;code;authenticator;mfa;"),
     "pawprint": ("Pawprint", "Take a picture of the screen and mark it up", "Graphics;", "screenshot;capture;annotate;ocr;snip;"),
 }
-FYZEN = "apps/fyzen-explorer"
-NATIVE = {"fyzen-explorer": "org.furarchy.FyzenExplorer", "skulk": "org.furarchy.Skulk"}
+# Their windows are there, but nobody has to see them in a menu.
+QUIET = {"den": " legacy"}
+# From repositories of their own, as submodules here.
+FYZEN, RT = "apps/fyzen-explorer", "apps/rt"
+OTHERS = {FYZEN: "Fyzen Explorer", RT: "Rt"}
+# Program, the id of its window, its folder and its icon.
+NATIVE = {
+    "mirai-den": ("org.mirai.Den", "apps/mirai", "shell/assets/mirai-mark.svg"),
+    "fyzen-explorer": ("org.furarchy.FyzenExplorer", FYZEN, FYZEN + "/assets/org.furarchy.FyzenExplorer.svg"),
+    "skulk": ("org.furarchy.Skulk", "apps/skulk", "apps/skulk/assets/org.furarchy.Skulk.svg"),
+}
 STARTER = b"-- Mirai starter for a new Hyprland profile."
 START = b"""-- BEGIN Mirai-Hypr
 hl.on("hyprland.start", function()
@@ -45,7 +54,7 @@ def destinations():
         raise ValueError("HOME must be absolute and usable on PATH.")
     data, config = xdg("DATA", ".local/share"), xdg("CONFIG", ".config")
     paths = {name: home / ".local/bin" / name for name in BINS}
-    for name in (*ENTRIES, *NATIVE.values()):
+    for name in (*ENTRIES, *(app_id for app_id, _, _ in NATIVE.values())):
         paths[name + ".desktop"] = data / "applications" / (name + ".desktop")
         size, ext = ("256x256", ".png") if name in ENTRIES else ("scalable", ".svg")
         paths[name + ext] = data / "icons/hicolor" / size / "apps" / (name + ext)
@@ -75,30 +84,33 @@ def startup(path):
     return File(old.content + b"\n\n" + START, old.mode)
 
 
-def fyzen_wanted():
-    """Whether the build needs Fyzen Explorer from its repository, a submodule here.
+def wanted():
+    """What the build still needs from other repositories."""
+    return [path for path in OTHERS if outdated(path)]
 
-    One on a branch is being worked on and stays as it is.
-    """
-    here = ROOT / FYZEN
+
+def outdated(path):
+    """One on a branch is being worked on and stays as it is."""
+    here = ROOT / path
     if not (ROOT / ".git").exists():
         if (here / "Cargo.toml").is_file():
             return False
-        raise ValueError("Use a git clone, so the installer can fetch Fyzen Explorer.")
+        raise ValueError(f"Use a git clone, so the installer can fetch {OTHERS[path]}.")
     if not (here / ".git").exists():
         return True
     git = lambda at, *words: subprocess.run(["git", "-C", str(at), *words], stdout=subprocess.PIPE, text=True)
     if git(here, "symbolic-ref", "-q", "HEAD").returncode == 0:
         return False
-    recorded = git(ROOT, "ls-files", "-s", "--", FYZEN).stdout.split()
+    recorded = git(ROOT, "ls-files", "-s", "--", path).stdout.split()
     return len(recorded) > 1 and git(here, "rev-parse", "HEAD").stdout.strip() != recorded[1]
 
 
-def fetch_fyzen(ui):
-    command = ["git", "-C", str(ROOT), "submodule", "update", "--quiet", "--init", "--depth", "1", "--", FYZEN]
-    if subprocess.run(command).returncode:
-        raise ValueError(f"Could not fetch Fyzen Explorer. Try: {shlex.join(command)}")
-    ui.row("Fetched", "Fyzen Explorer")
+def fetch(ui):
+    for path in wanted():
+        command = ["git", "-C", str(ROOT), "submodule", "update", "--quiet", "--init", "--depth", "1", "--", path]
+        if subprocess.run(command).returncode:
+            raise ValueError(f"Could not fetch {OTHERS[path]}. Try: {shlex.join(command)}")
+        ui.row("Fetched", OTHERS[path])
 
 
 def build(ui, state):
@@ -159,13 +171,12 @@ def launchers(paths):
         files[name + ".png"] = File((APPS / name / "icon.png").read_bytes())
         files[name + ".desktop"] = File((
             f"[Desktop Entry]\nType=Application\nName={title}\nComment={description}\n"
-            f"Exec={desktop_exec(paths[name])}\nIcon={name}\nCategories={categories}\n"
-            f"Keywords={keywords}\nStartupWMClass={name}\n"
+            f"Exec={desktop_exec(paths[name])}{QUIET.get(name, '')}\nIcon={name}\nCategories={categories}\n"
+            f"Keywords={keywords}\nStartupWMClass={name}\n" + "NoDisplay=true\n" * (name in QUIET)
         ).encode())
-    for name, app_id in NATIVE.items():
-        src = APPS / name
-        files[app_id + ".svg"] = File((src / "assets" / (app_id + ".svg")).read_bytes())
-        text = (src / (app_id + ".desktop")).read_text()
+    for name, (app_id, folder, icon) in NATIVE.items():
+        files[app_id + ".svg"] = File((ROOT / icon).read_bytes())
+        text = (ROOT / folder / (app_id + ".desktop")).read_text()
         files[app_id + ".desktop"] = File(text.replace("Exec=" + name, "Exec=" + desktop_exec(paths[name])).encode())
     return files
 
