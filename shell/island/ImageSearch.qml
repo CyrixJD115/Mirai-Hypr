@@ -12,7 +12,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         spacing: 6
-        Label { text: "PROVIDER"; Layout.preferredWidth: 105 }
+        Label { sign: true; text: "Provider"; Layout.preferredWidth: 105 }
         IslandButton {
             Layout.fillWidth: true
             symbol: "filter_center_focus"; text: "Google Lens"
@@ -29,7 +29,7 @@ ColumnLayout {
     RowLayout {
         enabled: root.ready
         spacing: 6
-        Label { text: "SOURCE"; Layout.preferredWidth: 105 }
+        Label { sign: true; text: "Source"; Layout.preferredWidth: 105 }
         IslandButton {
             Layout.fillWidth: true
             symbol: "crop_free"; text: "Region"

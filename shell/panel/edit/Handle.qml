@@ -28,6 +28,7 @@ Item {
         opacity: root.held ? 0.35 : 1
         Behavior on opacity { NumberAnimation { duration: Theme.fast } }
         Rectangle {
+            radius: Style.between(0, 9)
             anchors.fill: parent
             color: Qt.alpha(root.tone, root.over || root.held ? 0.18 : root.picked ? (Edit.lifted ? 0.32 : 0.12) : 0.05)
             border { width: 1; color: Qt.alpha(root.tone, root.picked || root.over || root.held ? 0.9 : 0.32) }

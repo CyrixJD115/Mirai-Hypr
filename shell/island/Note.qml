@@ -47,7 +47,7 @@ Item {
         spacing: 3
         Item {
             width: parent.width; height: 16
-            Label { anchors.left: parent.left; text: (root.note?.appName || "Notification") + (root.more > 0 ? "  +" + root.more : ""); font.pixelSize: 10; track: 1.5; color: root.urgent ? Theme.rose : Theme.peri; font.capitalization: Font.AllUppercase }
+            Label { anchors.left: parent.left; text: (root.note?.appName || "Notification") + (root.more > 0 ? "  +" + root.more : ""); font.pixelSize: 10; track: 1.5; color: root.urgent ? Theme.rose : Theme.peri; sign: true }
             TextButton { anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: "✕"; pad: 4; onClicked: II.Notifications.discardNotification(root.note.notificationId) }
         }
         Label { width: parent.width; text: root.note?.summary ?? ""; color: Theme.fg; font.pixelSize: 14; track: 0 }

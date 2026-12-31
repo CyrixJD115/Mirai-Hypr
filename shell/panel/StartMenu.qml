@@ -4,6 +4,7 @@ import QtQuick.Controls as C
 import Quickshell
 import Quickshell.Widgets
 import qs
+import qs.modules.common
 import qs.core
 import qs.parts
 import qs.services as II
@@ -133,7 +134,7 @@ Item {
             id: input
             anchors { fill: parent; leftMargin: 46; rightMargin: 44 }
             focus: true; clip: true; selectByMouse: true
-            font.family: Theme.font; font.pixelSize: 14
+            font.family: Appearance.font.family.main; font.pixelSize: 14
             verticalAlignment: TextInput.AlignVCenter
             color: Theme.fg; selectionColor: Theme.steel
             Accessible.name: "Search applications"

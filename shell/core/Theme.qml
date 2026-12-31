@@ -54,7 +54,7 @@ Singleton {
     readonly property color dim: Qt.tint(pick("dark_foreground", "#6C8CB4"), Qt.alpha(fg, 0.15))
     // The last third of a scale turns to amber, its end to red.
     function heat(tone, at, key) { return Readings.good.includes(key) ? tone : at > 0.9 ? rose : at > 0.62 ? Qt.tint(tone, Qt.alpha(amber, Math.min(1, (at - 0.62) / 0.14))) : tone }
-    readonly property string font: "JetBrainsMono Nerd Font"
+    readonly property string font: Style.fonts.main // for widgets of one's own; the shell asks Appearance.font.family
     readonly property int fast: Settings.o.motion ? 160 : 0
     readonly property int slow: Settings.o.motion ? 260 : 0
 

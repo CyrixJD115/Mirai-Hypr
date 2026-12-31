@@ -1,4 +1,5 @@
 import QtQuick
+import qs.modules.common
 import qs.core
 
 // A numbered or dashed orbit ring. Painted once, then only rotated, so the
@@ -18,7 +19,7 @@ Canvas {
     onPaint: {
         const g = getContext("2d"), c = width / 2, u = unit
         g.reset(); g.lineCap = "round"; g.textAlign = "center"; g.textBaseline = "middle"
-        g.font = Math.round(12 * u) + "px '" + Theme.font + "'"
+        g.font = Math.round(12 * u) + "px '" + Appearance.font.family.numbers + "'"
         for (let i = 0; i < 60; ++i) {
             const a = i * Math.PI / 30, big = i % 5 === 0
             g.save(); g.translate(c, c); g.rotate(a)

@@ -25,7 +25,7 @@ Base {
                 Component.onCompleted: v = real
                 Behavior on v { NumberAnimation { duration: Settings.o.motion ? 700 : 0; easing.type: Easing.OutCubic } }
                 width: all.width; height: 30
-                Label { text: (Readings.names[one.modelData] ?? "").toUpperCase(); font.pixelSize: 10; track: 2 }
+                Label { sign: true; text: Readings.names[one.modelData] ?? ""; font.pixelSize: 10; track: 2 }
                 Label { anchors.right: parent.right; text: Readings.show(one.modelData); font.pixelSize: 11; track: 0; color: Theme.fg }
                 Row {
                     y: 18; spacing: 2

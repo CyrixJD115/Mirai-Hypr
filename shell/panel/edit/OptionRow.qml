@@ -23,6 +23,7 @@ Item {
     visible: fold > 0
     enabled: counts
     Rectangle {
+        radius: Style.between(0, 9)
         anchors { fill: parent; leftMargin: -6; rightMargin: -6 }
         color: Qt.alpha(Theme.amber, root.lit ? 0.16 : 0)
         border { width: 1; color: Qt.alpha(Theme.amber, root.lit ? 0.8 : 0) }

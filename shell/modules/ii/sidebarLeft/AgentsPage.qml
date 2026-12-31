@@ -4,6 +4,7 @@ import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
+import qs.modules.common
 import qs.core
 import qs.parts
 
@@ -86,7 +87,7 @@ FocusScope {
     component Input: Controls.TextField {
         Layout.fillWidth: true
         color: Theme.fg; placeholderTextColor: Theme.dim; selectionColor: Theme.neon; selectedTextColor: Theme.bg
-        font { family: Theme.font; pixelSize: 12 }
+        font { family: Appearance.font.family.main; pixelSize: 12 }
         padding: 9
         background: Rectangle { radius: 6; color: Qt.alpha(Theme.neon, 0.04); border.color: Qt.alpha(Theme.neon, parent.activeFocus ? 0.5 : 0.17) }
     }

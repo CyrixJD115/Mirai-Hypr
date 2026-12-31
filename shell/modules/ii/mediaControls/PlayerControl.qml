@@ -96,11 +96,7 @@ Item { // Player instance
         color: artDominantColor
     }
 
-    StyledRectangularShadow {
-        visible: !Settings.o.hologram
-        target: background
-    }
-    Holo { id: back; visible: Settings.o.hologram; anchors.fill: parent; anchors.margins: Appearance.sizes.elevationMargin; z: 1; body: 0; grid: 0; cut: 14; unfold: true; flat: true; sound: "panel"; tone: blendedColors.colPrimary }
+    Holo { id: back; raised: true; radius: root.radius; anchors.fill: parent; anchors.margins: Appearance.sizes.elevationMargin; z: 1; body: 0; grid: 0; cut: 14; unfold: true; flat: true; sound: "panel"; tone: blendedColors.colPrimary }
     Reveal {
         frame: back
         anchors.margins: Appearance.sizes.elevationMargin
@@ -116,7 +112,7 @@ Item { // Player instance
                     width: background.width
                     height: background.height
                     radius: background.radius
-                    topRightRadius: Settings.o.hologram ? 16 : radius
+                    topRightRadius: Math.max(radius, Style.ticks ? 0 : Style.cut * 16 / 14) // as much as the frame cuts off
                     bottomLeftRadius: topRightRadius
                 }
             }

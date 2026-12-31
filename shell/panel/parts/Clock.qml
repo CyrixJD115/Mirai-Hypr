@@ -130,7 +130,7 @@ BitPart {
                         readonly property bool mine: day.getMonth() === more.first.getMonth()
                         readonly property bool today: day.getDate() === more.now.d && day.getMonth() === more.now.o && day.getFullYear() === more.now.y
                         width: 34; height: 25
-                        Rectangle { visible: parent.today; anchors.fill: parent; anchors.margins: 1; color: Qt.alpha(root.tone, 0.2); border { width: 1; color: root.tone } }
+                        Rectangle { radius: Style.between(0, 9); visible: parent.today; anchors.fill: parent; anchors.margins: 1; color: Qt.alpha(root.tone, 0.2); border { width: 1; color: root.tone } }
                         Mirai.Label { anchors.centerIn: parent; text: parent.day.getDate(); track: 0; font.pixelSize: 12; color: parent.today ? root.tone : Theme.fg; opacity: parent.mine ? 1 : 0.28 }
                     }
                 }

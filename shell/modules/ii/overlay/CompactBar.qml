@@ -111,7 +111,7 @@ Holo {
     Item {
         id: name
         y: head.height + 4; x: 22; width: parent.width - 44; height: 34
-        Label { anchors.verticalCenter: parent.verticalCenter; width: parent.width - widgetTools.width - 6; text: root.about(root.page)[1].toUpperCase(); font.pixelSize: 11; track: 2.5; color: Theme.neon }
+        Label { anchors.verticalCenter: parent.verticalCenter; width: parent.width - widgetTools.width - 6; sign: true; text: root.about(root.page)[1]; font.pixelSize: 11; track: 2.5; color: Theme.neon }
         Row {
             id: widgetTools
             anchors { right: parent.right; verticalCenter: parent.verticalCenter }

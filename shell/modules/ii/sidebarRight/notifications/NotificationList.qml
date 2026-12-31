@@ -21,9 +21,9 @@ Item {
         spacing: 5
         clip: true
 
-        // Rectangular clipping is enough for the hologram. Only the round
-        // theme needs a separate texture and mask over the entire list.
-        layer.enabled: !Settings.o.hologram
+        // Rectangular clipping is enough where corners are cut. Only round
+        // ones need a separate texture and mask over the entire list.
+        layer.enabled: Appearance.rounding.normal > 6
         layer.effect: OpacityMask {
             maskSource: Rectangle {
                 width: listview.width

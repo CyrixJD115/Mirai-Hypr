@@ -72,6 +72,7 @@ BitPart {
                 width: root.vertical ? root.cell : long; height: root.vertical ? long : root.cell
                 opacity: there
                 Rectangle {
+                    radius: Style.between(0, 8)
                     x: root.vertical ? 3 : 0; y: root.vertical ? 0 : 3
                     width: parent.width - 2 * x; height: parent.height - 2 * y
                     color: Qt.alpha(root.tone, 0.1)
@@ -93,8 +94,8 @@ BitPart {
             readonly property real long: (Math.abs(quick - late) + 1) * root.cell - 2
             x: root.vertical ? 1 : from; y: root.vertical ? from : 1
             width: root.vertical ? root.cell - 2 : long; height: root.vertical ? long : root.cell - 2
-            Rectangle { anchors.fill: parent; anchors.margins: 1; radius: Settings.o.hologram ? 0 : 7; color: Qt.alpha(root.tone, 0.2) }
-            Mirai.Holo { anchors.fill: parent; visible: Settings.o.hologram; cut: root.cell * 0.24; glow: 0.35; grid: 0; body: 0; lit: 1; tone: root.tone }
+            Rectangle { anchors.fill: parent; anchors.margins: 1; radius: Style.between(0, 7); color: Qt.alpha(root.tone, 0.2) }
+            Mirai.Holo { anchors.fill: parent; cut: root.cell * 0.24; radius: 8; glow: 0.35; grid: 0; body: 0; lit: 1 - 0.6 * Style.shade; tone: root.tone }
         }
         Repeater {
             model: root.count
@@ -113,7 +114,7 @@ BitPart {
                 Accessible.role: Accessible.Button
                 Accessible.name: "Workspace " + ws
                 Accessible.onPressAction: root.go(ws)
-                Rectangle { anchors.fill: parent; anchors.margins: 3; color: Qt.alpha(root.tone, 0.16); opacity: area.containsMouse && !one.open ? 1 : 0; Behavior on opacity { NumberAnimation { duration: Theme.fast } } }
+                Rectangle { radius: Style.between(0, 7); anchors.fill: parent; anchors.margins: 3; color: Qt.alpha(root.tone, 0.16); opacity: area.containsMouse && !one.open ? 1 : 0; Behavior on opacity { NumberAnimation { duration: Theme.fast } } }
                 Rectangle {
                     anchors.centerIn: parent
                     width: Math.max(4, root.cell * (one.open ? 0.24 : 0.17)); height: width; rotation: 45; antialiasing: true
@@ -175,8 +176,8 @@ BitPart {
         scale: 0.85 + 0.15 * opacity
         Behavior on opacity { NumberAnimation { duration: Theme.slow } }
         width: root.vertical ? root.cell : Math.min(root.width, aside.implicitWidth + 24); height: root.vertical ? Math.min(root.height, aside.implicitWidth + 24) : root.cell
-        Rectangle { anchors.fill: parent; radius: Settings.o.hologram ? 0 : 7; color: Theme.ink; border { width: Settings.o.hologram ? 0 : 1; color: Theme.amber } }
-        Mirai.Holo { anchors.fill: parent; visible: Settings.o.hologram; cut: root.cell * 0.24; grid: 0; body: 0; lit: 1; tone: Theme.amber }
+        Rectangle { anchors.fill: parent; radius: Style.between(0, 8); color: Theme.ink }
+        Mirai.Holo { anchors.fill: parent; cut: root.cell * 0.24; radius: 8; grid: 0; body: 0; lit: 1; tone: Theme.amber }
         Mirai.Label {
             id: aside
             property string name: ""
@@ -185,7 +186,7 @@ BitPart {
             Component.onCompleted: name = now
             anchors.centerIn: parent
             rotation: root.vertical ? (root.host.far ? 90 : -90) : 0
-            text: (name === "special" ? "Aside" : name).toUpperCase(); track: 1.5; color: Theme.amber; font.pixelSize: root.mid
+            sign: true; text: name === "special" ? "Aside" : name; track: 1.5; color: Theme.amber; font.pixelSize: root.mid
         }
     }
 }

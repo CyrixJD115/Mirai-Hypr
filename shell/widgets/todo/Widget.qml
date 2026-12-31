@@ -13,7 +13,7 @@ Base {
         id: col
         width: parent.width
         spacing: 8
-        Label { text: "TO DO"; track: 3; color: root.tone }
+        Label { sign: true; text: "To do"; track: 3; color: root.tone }
         Label { visible: root.open.length === 0; text: "All done."; track: 0 }
         Repeater {
             model: root.open.slice(0, root.opt("count"))

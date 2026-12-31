@@ -20,7 +20,7 @@ Item {
         anchors.leftMargin: root.pad; anchors.rightMargin: root.pad
         horizontalAlignment: root.align
         track: 2
-        font.capitalization: Font.AllUppercase
+        sign: true
         color: root.danger ? Theme.rose : root.on || area.containsMouse ? Theme.neon : Theme.dim
         Behavior on color { ColorAnimation { duration: Theme.fast } }
     }

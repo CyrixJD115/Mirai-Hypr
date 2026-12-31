@@ -138,7 +138,7 @@ PanelWindow {
             Slide on width {}
             Slide on height {}
             Behavior on opacity { NumberAnimation { duration: Theme.fast } }
-            Rectangle { anchors.fill: parent; color: Qt.alpha(Theme.neon, 0.1); border { width: 1; color: Qt.alpha(Theme.neon, 0.45) } }
+            Rectangle { radius: Style.between(0, 10); anchors.fill: parent; color: Qt.alpha(Theme.neon, 0.1); border { width: 1; color: Qt.alpha(Theme.neon, 0.45) } }
             Repeater {
                 model: 4
                 Item {

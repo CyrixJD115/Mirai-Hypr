@@ -25,6 +25,7 @@ Item {
     Component.onDestruction: Edit.leave(known, root)
 
     Rectangle {
+        radius: Style.between(0, 14)
         x: root.host.trunk.x; y: root.host.trunk.y; width: root.host.trunk.width; height: root.host.trunk.height
         color: Qt.alpha(Theme.amber, free.containsMouse || root.carriedNow ? 0.05 : 0)
         border { width: 1; color: Qt.alpha(root.here ? Theme.amber : Theme.neon, root.here ? 0.75 : root.chosen ? 0.45 : free.containsMouse ? 0.6 : 0.2) }

@@ -46,18 +46,14 @@ Item {
     implicitHeight: sidebarRightBackground.implicitHeight
     implicitWidth: sidebarRightBackground.implicitWidth
 
-    readonly property bool gone: !Settings.o.hologram || back.gone
-    StyledRectangularShadow {
-        visible: !Settings.o.hologram
-        target: sidebarRightBackground
-    }
+    readonly property bool gone: back.gone
     Rectangle {
         id: sidebarRightBackground
 
         anchors.fill: parent
         implicitHeight: parent.height - Appearance.sizes.hyprlandGapsOut * 2
         implicitWidth: sidebarWidth - Appearance.sizes.hyprlandGapsOut * 2
-        color: Settings.o.hologram ? "transparent" : Appearance.colors.colLayer0
+        color: "transparent"
         Backing {
             id: back
             shown: GlobalStates.sidebarRightOpen
@@ -65,8 +61,6 @@ Item {
             cut: 20
             sound: "panel"
         }
-        border.width: Settings.o.hologram ? 0 : 1
-        border.color: Appearance.colors.colLayer0Border
         radius: Appearance.rounding.screenRounding - Appearance.sizes.hyprlandGapsOut + 1
 
         Reveal {

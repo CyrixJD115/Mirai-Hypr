@@ -13,9 +13,9 @@ Item {
     property real held: -1
     readonly property real now: Math.max(0, Math.min(1, held >= 0 ? held : value))
     implicitWidth: 160; implicitHeight: 18
-    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 2; color: Qt.alpha(root.tone, 0.16) }
-    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width * root.now; height: 2; color: Qt.alpha(root.tone, root.live < 0 ? 0.9 : 0.4) }
-    Rectangle { visible: root.live >= 0; anchors.verticalCenter: parent.verticalCenter; width: parent.width * Math.min(root.now, root.live * root.now); height: 2; color: root.tone }
+    Rectangle { radius: Style.between(0, 1); anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 2; color: Qt.alpha(root.tone, 0.16) }
+    Rectangle { radius: Style.between(0, 1); anchors.verticalCenter: parent.verticalCenter; width: parent.width * root.now; height: 2; color: Qt.alpha(root.tone, root.live < 0 ? 0.9 : 0.4) }
+    Rectangle { radius: Style.between(0, 1); visible: root.live >= 0; anchors.verticalCenter: parent.verticalCenter; width: parent.width * Math.min(root.now, root.live * root.now); height: 2; color: root.tone }
     Rectangle { x: Math.round((parent.width - width) * root.now); anchors.verticalCenter: parent.verticalCenter; width: 3; height: area.containsMouse || area.pressed ? 14 : 10; color: Theme.amber }
     MouseArea {
         id: area

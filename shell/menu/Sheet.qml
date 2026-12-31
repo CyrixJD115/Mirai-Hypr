@@ -36,7 +36,7 @@ Holo {
     MouseArea { anchors.fill: parent; onClicked: root.forceActiveFocus() }
     Label {
         x: 22; y: 14; height: 24; width: parent.width - done.width - 48
-        text: (root.type?.title ?? root.entry?.kind ?? "").toUpperCase()
+        sign: true; text: root.type?.title ?? root.entry?.kind ?? ""
         track: 3; font.pixelSize: 13; color: Theme.neon
     }
     TextButton { id: done; anchors { right: parent.right; rightMargin: 14; top: parent.top; topMargin: 12 } text: "Done"; onClicked: Menus.close() }

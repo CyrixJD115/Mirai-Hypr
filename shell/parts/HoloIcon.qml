@@ -32,7 +32,7 @@ Item {
         id: light
         anchors.fill: parent
         anchors.margins: -4
-        readonly property bool holographic: root.project && Settings.o.hologram
+        readonly property bool holographic: root.project && Style.icon > 0
         visible: (holographic || root.monochrome || root.circular) && art.status === Image.Ready
             && root.width > 0 && root.height > 0 && GraphicsInfo.api !== GraphicsInfo.Software
         property var artwork: art
@@ -46,7 +46,8 @@ Item {
         property real line: holographic ? Settings.o.holoLine : 0
         property real glow: Settings.o.holoGlow * (Motion.plain ? 0.6 : 1)
         property real grid: Settings.o.holoDots && !Motion.plain ? 1 : 0
-        property real rim: Settings.o.holoFrame === "heavy" ? 1.35 : 1
+        property real amount: Style.icon
+        property real rim: Style.heavy ? 1.35 : 1
         property real lit: root.lit
         fragmentShader: Qt.resolvedUrl("../shaders/icon.frag.qsb")
     }

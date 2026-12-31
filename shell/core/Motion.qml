@@ -15,7 +15,7 @@ Singleton {
     property int turn: 0
     signal beat(int turn, real seconds)
     readonly property var o: Settings.o
-    readonly property int panelMs: o.motion && panelFps > 0 ? Math.max(120, Math.min(1200, o.holoDuration)) : 0
+    readonly property int panelMs: o.motion && panelFps > 0 ? Style.duration : 0
     readonly property bool resting: game && o.motionGames
     readonly property bool low: Sys.hasBattery && !Sys.charging && o.motionBattery !== "same"
     readonly property bool paused: resting || (low && o.motionBattery === "still")

@@ -118,7 +118,7 @@ PopupWindow {
                         required property var modelData
                         spacing: 6
                         ClippingRectangle {
-                            radius: Settings.o.hologram ? 0 : 10
+                            radius: Style.between(0, 10)
                             color: Theme.ink
                             border { width: 1; color: over.hovered || one.modelData.activated ? Theme.neon : Qt.alpha(Theme.steel, 0.7) }
                             width: root.menu ? (root.windows.length > 1 ? 109 : 228) : Math.max(120, view.implicitWidth)
@@ -129,6 +129,7 @@ PopupWindow {
                             TapHandler { onTapped: { root.apps.show(one.modelData); root.close() } }
                             TapHandler { acceptedButtons: Qt.MiddleButton; onTapped: one.modelData.close() }
                             Rectangle {
+                                radius: Style.between(0, 8)
                                 visible: over.hovered
                                 anchors { top: parent.top; right: parent.right; margins: 5 }
                                 width: 22; height: 22; color: Qt.alpha(Theme.ink, 0.85); border { width: 1; color: Qt.alpha(Theme.rose, 0.6) }

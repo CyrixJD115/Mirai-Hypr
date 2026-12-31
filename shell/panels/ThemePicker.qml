@@ -140,7 +140,7 @@ LazyLoader {
                         }
                         Label {
                             anchors { left: crest.right; right: dots.left; bottom: parent.bottom; leftMargin: 10; rightMargin: 6; bottomMargin: root.compact ? 22 : 31 }
-                            text: card.modelData.title.toUpperCase(); track: 1.1; color: card.modelData.colors.foreground
+                            sign: true; text: card.modelData.title; track: 1.1; color: card.modelData.colors.foreground
                             font.pixelSize: root.compact ? 11 : 13; font.weight: Font.DemiBold
                         }
                         Label {
@@ -168,7 +168,7 @@ LazyLoader {
                 width: parent.width; height: root.compact ? 28 : 34
                 Label {
                     anchors { left: parent.left; right: hint.left; verticalCenter: parent.verticalCenter }
-                    text: (Theme.pack?.title ?? "").toUpperCase() + "   /   WALLPAPERS"
+                    sign: true; text: (Theme.pack?.title ?? "") + "   /   Wallpapers"
                     track: 1.4; font.pixelSize: root.compact ? 11 : 12; color: Theme.neon
                 }
                 Label {

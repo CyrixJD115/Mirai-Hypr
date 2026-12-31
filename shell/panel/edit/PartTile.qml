@@ -21,6 +21,7 @@ Item {
     opacity: area.taken && Panels.drag ? 0.4 : 1
     Behavior on opacity { NumberAnimation { duration: Theme.fast } }
     Rectangle {
+        radius: Style.between(0, 10)
         anchors.fill: parent
         color: Qt.alpha(Theme.neon, area.pressed ? 0.18 : area.containsMouse ? 0.1 : 0.03)
         border { width: 1; color: Qt.alpha(Theme.neon, area.containsMouse ? 0.7 : 0.16) }

@@ -76,6 +76,7 @@ BitPart {
         Row {
             spacing: 14
             Rectangle {
+                radius: Style.between(0, 8)
                 width: 84; height: 84
                 color: Qt.alpha(root.tone, 0.08); border { width: 1; color: Qt.alpha(root.tone, 0.4) }
                 BitSign { anchors.centerIn: parent; visible: art.status !== Image.Ready; symbol: "album"; size: 38; color: Qt.alpha(root.tone, 0.6) }

@@ -22,7 +22,9 @@ Base {
         id: dig
         property string time
         text: time
-        font.family: root.opt("font") || Theme.font; font.weight: root.opt("weight"); font.variableAxes: root.axes
+        font.family: root.opt("font") || Appearance.font.family.title; font.weight: root.opt("weight"); font.variableAxes: root.axes
+        // One width for all digits only where they run.
+        font.features: root.opt("font") ? ({}) : Style.letters(Appearance.font.family.title, root.opt("seconds"))
         // The old ones slide out as the new ones slide in.
         property bool once: false
         onTimeChanged: if (once && root.opt("flip") && Motion.allowed && !root.still) slip.restart(); else once = true
@@ -78,7 +80,7 @@ Base {
             Ring { anchors { fill: parent; margins: 16 } segments: 60; thickness: 7; value: (Clock.now.getMinutes() + 1) / 60; tone: root.tone }
             Ring { anchors { fill: parent; margins: 34 } segments: 24; thickness: 4; value: (Clock.now.getHours() + 1) / 24; tone: Theme.peri }
             Label { anchors.centerIn: parent; text: Clock.hour + ":" + Clock.minute; font.pixelSize: 44; font.weight: root.opt("weight"); track: 1; color: Theme.fg }
-            Label { visible: root.opt("date"); y: 158; anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(Clock.now, "ddd d MMM").toUpperCase(); track: 2; color: root.tone }
+            Label { visible: root.opt("date"); y: 158; anchors.horizontalCenter: parent.horizontalCenter; sign: true; text: Qt.formatDate(Clock.now, "ddd d MMM"); track: 2; color: root.tone }
         }
     }
     Component {
@@ -101,7 +103,7 @@ Base {
             }
             Column {
                 anchors.centerIn: parent; opacity: w.open
-                Label { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(Clock.now, "dddd").toUpperCase(); visible: root.opt("date"); font.pixelSize: 10; track: 3; color: root.tone }
+                Label { anchors.horizontalCenter: parent.horizontalCenter; sign: true; text: Qt.formatDate(Clock.now, "dddd"); visible: root.opt("date"); font.pixelSize: 10; track: 3; color: root.tone }
                 Label { anchors.horizontalCenter: parent.horizontalCenter; text: Clock.hour + ":" + Clock.minute; font.pixelSize: 50; font.weight: root.opt("weight"); track: 0; color: Theme.fg }
                 Label { anchors.horizontalCenter: parent.horizontalCenter; text: root.opt("seconds") ? Clock.second : Qt.formatDate(Clock.now, "d MMMM"); visible: root.opt("seconds") || root.opt("date"); font.pixelSize: 12; track: 1.5; color: Theme.dim }
             }

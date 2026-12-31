@@ -13,6 +13,7 @@ Item {
     implicitHeight: 104
     Rectangle {
         id: screen
+        radius: Style.between(0, 10)
         anchors.horizontalCenter: parent.horizontalCenter
         width: 178; height: 100
         color: Qt.alpha(Theme.neon, 0.03)
@@ -28,6 +29,7 @@ Item {
                 y: modelData === "bottom" ? screen.height - height : tall ? 32 : 0
                 width: tall ? 56 : screen.width; height: tall ? screen.height - 64 : 32
                 Rectangle {
+                    radius: Style.between(0, 6)
                     anchors { fill: parent; margins: 3 }
                     color: Qt.alpha(Theme.neon, area.containsMouse ? 0.12 : 0)
                     Behavior on color { ColorAnimation { duration: Theme.fast } }

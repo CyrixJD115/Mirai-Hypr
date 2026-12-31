@@ -8,7 +8,7 @@ Item {
     id: root
     required property Item frame
     default property alias content: body.data
-    property bool active: Settings.o.hologram
+    property bool active: true
     anchors.fill: parent
 
     readonly property real fraction: active ? frame.travel : 1

@@ -40,6 +40,7 @@ Column {
         model: root.rules.length
         Rectangle {
             id: one
+            radius: Style.between(0, 12)
             required property int index
             objectName: "rule:" + index
             readonly property var it: root.rules[index] ?? ({ when: [], set: {} })

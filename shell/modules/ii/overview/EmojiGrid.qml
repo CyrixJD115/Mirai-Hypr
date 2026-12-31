@@ -40,7 +40,7 @@ Column {
             required property string modelData
             required property int index
             width: grid.cellWidth - 3; height: grid.cellHeight - 3
-            radius: Settings.o.hologram ? 4 : 12
+            radius: Style.between(4, 12)
             color: Qt.alpha(Theme.neon, GridView.isCurrentItem ? 0.2 : 0)
             Text { anchors.centerIn: parent; text: tile.modelData.split(" ")[0]; font.family: "Noto Color Emoji"; font.pixelSize: 24 }
             MouseArea {

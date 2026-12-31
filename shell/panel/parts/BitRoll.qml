@@ -1,4 +1,5 @@
 import QtQuick
+import qs.modules.common
 import qs.core
 
 // Numbers whose signs roll over one by one, and only those that change. The
@@ -16,7 +17,7 @@ Row {
     Component.onCompleted: Qt.callLater(() => root.ready = true)
     Accessible.role: Accessible.StaticText
     Accessible.name: text
-    FontMetrics { id: metrics; font { family: Theme.font; pixelSize: Math.max(1, root.size); weight: root.weight } }
+    FontMetrics { id: metrics; font { family: Appearance.font.family.numbers; pixelSize: Math.max(1, root.size); weight: root.weight; features: Style.letters(Appearance.font.family.numbers, true) } }
     Repeater {
         model: root.text.length
         Item {
@@ -26,7 +27,7 @@ Row {
             property string was: ""
             property string now: ""
             property real turn: 1
-            width: metrics.height > 0 ? metrics.advanceWidth(sign === "" ? "0" : sign) : 0; height: metrics.height
+            width: metrics.height > 0 ? metrics.advanceWidth(/^\d?$/.test(sign) ? "0" : sign) : 0; height: metrics.height
             clip: turn < 1
             function change() {
                 if (sign === now) return

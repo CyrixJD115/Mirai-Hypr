@@ -116,7 +116,7 @@ BitPart {
             opacity: grown
             Rectangle { // the front of the unit
                 anchors.fill: parent
-                radius: Settings.o.hologram ? 0 : 4
+                radius: Style.between(0, 4)
                 color: Qt.alpha(unit_.lit ? root.tone : Theme.steel, unit_.lit ? 0.16 : area.containsMouse ? 0.32 : 0.18)
                 border { width: 1; color: unit_.lit ? Qt.alpha(root.tone, 0.8) : Qt.alpha(Theme.steel, area.containsMouse ? 1 : 0.5) }
             }

@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.modules.common
 import qs.core
 import qs.parts
 import qs.widgets
@@ -47,7 +48,7 @@ Base {
     Globe {
         id: globe
         anchors.fill: parent; clip: true
-        store: store; small: true; moving: Motion.allowed; font: Theme.font; show: root.layers
+        store: store; small: true; moving: Motion.allowed; font: Appearance.font.family.main; show: root.layers
         acc: root.tone; sec: Theme.peri; warm: Theme.amber; bad: Theme.rose; good: Theme.mint; ink: Theme.ink; fg: Theme.fg; glow: Settings.o.holoGlow
         labels: root.opt("labels"); map: root.opt("map") === "none" ? "" : root.opt("map"); spin: root.opt("spin") * 0.08
         // While the desktop is arranged, the wheel resizes and the pointer moves the widget.

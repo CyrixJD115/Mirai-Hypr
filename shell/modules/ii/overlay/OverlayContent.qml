@@ -29,7 +29,7 @@ Item {
     }
     readonly property bool compact: Config.options.overlay.compact
 
-    property real initScale: Core.Settings.o.motion && !Core.Settings.o.hologram && Config.options.overlay.openingZoomAnimation ? 1.08 : 1
+    property real initScale: Core.Settings.o.motion && Core.Style.reveal === "fade" && Config.options.overlay.openingZoomAnimation ? 1.08 : 1
     scale: initScale
     Component.onCompleted: {
         scale = 1

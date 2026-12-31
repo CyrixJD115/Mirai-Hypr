@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Widgets
+import qs.modules.common
 import qs.core
 import qs.parts
 
@@ -73,7 +74,7 @@ LazyLoader {
                 anchors { left: ring.right; leftMargin: 22; right: modes.left; rightMargin: 12; verticalCenter: ring.verticalCenter }
                 height: 40; focus: true; clip: true
                 color: Theme.fg; selectionColor: Theme.steel
-                font.family: Theme.font; font.pixelSize: 18; font.letterSpacing: 1
+                font.family: Appearance.font.family.main; font.pixelSize: 18; font.letterSpacing: 1
                 verticalAlignment: TextInput.AlignVCenter
                 Label { anchors.fill: parent; visible: !input.text; text: "what are we hunting…"; font: input.font }
                 Keys.onPressed: e => {

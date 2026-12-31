@@ -119,7 +119,7 @@ BitPart {
                 width: root.vertical ? modelData.tall : modelData.size; height: root.vertical ? modelData.size : modelData.tall
                 Rectangle {
                     anchors.fill: parent
-                    radius: Settings.o.hologram ? 0 : 3
+                    radius: Style.between(0, 3)
                     color: tile.aimed ? Qt.alpha(Theme.amber, 0.25) : Qt.alpha(tile.here ? root.tone : Theme.ink, tile.here ? 0.13 : 0.45)
                     border { width: 1; color: tile.aimed ? Theme.amber : tile.here ? root.tone : Qt.alpha(ground.containsMouse ? root.tone : Theme.steel, 0.7) }
                     Behavior on color { ColorAnimation { duration: Theme.fast } }
@@ -166,7 +166,7 @@ BitPart {
                         opacity: root.held?.key === modelData.key ? 0.25 : 1
                         Rectangle {
                             anchors.fill: parent
-                            radius: Settings.o.hologram ? 0 : 2
+                            radius: Style.between(0, 2)
                             color: Qt.tint(Theme.ink, Qt.alpha(one.lit ? root.tone : Theme.steel, one.lit ? 0.45 : area.containsMouse ? 0.75 : 0.4))
                             border { width: 1; color: one.lit || area.containsMouse ? root.tone : Qt.alpha(Theme.dim, 0.7) }
                         }

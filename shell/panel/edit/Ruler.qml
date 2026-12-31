@@ -135,6 +135,7 @@ Item {
     End {}
     End { last: true }
     Rectangle {
+        radius: Style.between(0, 8)
         anchors.centerIn: parent
         opacity: root.said ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.fast } }

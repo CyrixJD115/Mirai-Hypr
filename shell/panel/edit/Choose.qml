@@ -8,6 +8,7 @@ import qs.modules.common.widgets
 // One of many, from a menu: { label, glyph, checked, run, sub }.
 Rectangle {
     id: root
+    radius: Style.between(0, 9)
     property string text
     property string title
     property string symbol: ""

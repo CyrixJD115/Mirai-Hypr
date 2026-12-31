@@ -14,7 +14,7 @@ Base {
     Column {
         id: col
         spacing: 10
-        Label { text: Qt.formatDate(root.first, "MMMM yyyy").toUpperCase(); track: 3; font.pixelSize: 13; color: root.tone }
+        Label { sign: true; text: Qt.formatDate(root.first, "MMMM yyyy"); track: 3; font.pixelSize: 13; color: root.tone }
         Grid {
             columns: 7
             Repeater { model: 7; Label { required property int index; width: 38; height: 24; horizontalAlignment: Text.AlignHCenter; text: "SMTWTFS"[(index + root.shift) % 7]; font.pixelSize: 10 } }

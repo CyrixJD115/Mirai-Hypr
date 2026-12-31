@@ -111,12 +111,12 @@ BitPart {
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
                 strokeWidth: face.stroke; strokeColor: Qt.alpha(root.ink, 0.21)
-                fillColor: "transparent"; capStyle: Settings.o.hologram ? ShapePath.FlatCap : ShapePath.RoundCap
+                fillColor: "transparent"; capStyle: Style.cut > 0 ? ShapePath.FlatCap : ShapePath.RoundCap
                 PathAngleArc { centerX: face.radius; centerY: face.radius; radiusX: face.orbit; radiusY: face.orbit; startAngle: 135; sweepAngle: 270 }
             }
             ShapePath {
                 strokeWidth: face.stroke; strokeColor: root.drawn > 0 ? root.ink : "transparent"
-                fillColor: "transparent"; capStyle: Settings.o.hologram ? ShapePath.FlatCap : ShapePath.RoundCap
+                fillColor: "transparent"; capStyle: Style.cut > 0 ? ShapePath.FlatCap : ShapePath.RoundCap
                 PathAngleArc { centerX: face.radius; centerY: face.radius; radiusX: face.orbit; radiusY: face.orbit; startAngle: 135; sweepAngle: root.drawn * 270 }
             }
         }

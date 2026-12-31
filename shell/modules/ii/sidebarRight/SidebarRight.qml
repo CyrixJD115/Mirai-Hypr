@@ -16,7 +16,7 @@ Scope {
     PanelWindow {
         id: panelWindow
         // Open until the frame has folded itself up.
-        visible: GlobalStates.sidebarRightOpen || (Settings.o.hologram && !(sidebarContentLoader.item?.gone ?? true))
+        visible: GlobalStates.sidebarRightOpen || !(sidebarContentLoader.item?.gone ?? true)
 
         function hide() {
             GlobalStates.sidebarRightOpen = false;

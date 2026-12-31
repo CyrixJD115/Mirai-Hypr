@@ -1,4 +1,5 @@
 import QtQuick
+import qs.modules.common
 import qs.core
 import qs.parts
 
@@ -30,7 +31,7 @@ Item {
         visible: root.about.kind === "switch"
         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
         width: 44; height: 18
-        Rectangle { anchors.fill: parent; color: Qt.alpha(Theme.neon, root.value === true ? 0.22 : 0.04); border { width: 1; color: Qt.alpha(Theme.neon, root.value === true ? 0.9 : 0.3) } }
+        Rectangle { radius: Style.between(0, 5); anchors.fill: parent; color: Qt.alpha(Theme.neon, root.value === true ? 0.22 : 0.04); border { width: 1; color: Qt.alpha(Theme.neon, root.value === true ? 0.9 : 0.3) } }
         Rectangle { y: 3; height: 12; width: 18; x: root.value === true ? 23 : 3; color: root.value === true ? Theme.neon : Theme.dim; Behavior on x { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } } }
         MouseArea { anchors { fill: parent; topMargin: root.roomy ? -7 : 0; bottomMargin: anchors.topMargin } cursorShape: Qt.PointingHandCursor; onClicked: { root.forceActiveFocus(); Sounds.play(root.value === true ? "off" : "on"); root.changed(root.value !== true) } }
     }
@@ -51,6 +52,7 @@ Item {
         Repeater {
             model: root.number ? 14 : 0
             Rectangle {
+                radius: Style.between(0, 2)
                 required property int index
                 x: index * slider.width / 14; y: (slider.height - height) / 2
                 width: slider.width / 14 - 2; height: 12
@@ -79,6 +81,7 @@ Item {
         Repeater {
             model: root.about.kind === "choice" ? root.about.of : root.tone ? ["accent", "second", "text", "amber", "red", "green", "violet"].map(t => [t, ""]) : []
             Rectangle {
+                radius: Style.between(0, 8)
                 required property var modelData
                 readonly property bool on: root.value === modelData[0]
                 width: root.tone ? 24 : Math.min(pills.width, word.implicitWidth + 20); height: Math.max(24, root.small)
@@ -93,6 +96,7 @@ Item {
 
     Rectangle {
         id: editor
+        radius: Style.between(0, 9)
         readonly property bool hex: root.about.kind === "color" || root.tone
         visible: hex || root.number || root.about.kind === "text"
         anchors.right: parent.right
@@ -102,6 +106,7 @@ Item {
         color: Qt.alpha(Theme.neon, field.activeFocus ? 0.1 : 0.03)
         border { width: 1; color: field.dirty && !field.valid ? Theme.rose : Qt.alpha(Theme.neon, field.activeFocus ? 0.9 : 0.25) }
         Rectangle {
+            radius: Style.between(0, 3)
             visible: editor.hex && field.valid
             anchors { left: parent.left; leftMargin: 8; verticalCenter: parent.verticalCenter }
             width: 12; height: 12
@@ -117,7 +122,7 @@ Item {
             anchors { fill: parent; leftMargin: editor.hex ? 26 : 8; rightMargin: 8 + unit.width }
             verticalAlignment: Text.AlignVCenter; horizontalAlignment: root.number ? Text.AlignRight : Text.AlignLeft
             clip: true; selectByMouse: true; activeFocusOnTab: true
-            color: root.number ? Theme.neon : Theme.fg; font { family: Theme.font; pixelSize: 12 }
+            color: root.number ? Theme.neon : Theme.fg; font { family: Appearance.font.family[root.number ? "numbers" : "main"]; pixelSize: 12 }
 
             // Keep unfinished input local while another setting or widget changes.
             readonly property string saved: root.tone && !String(root.value).startsWith("#") ? "" : String(root.value ?? "")

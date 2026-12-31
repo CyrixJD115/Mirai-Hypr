@@ -199,6 +199,7 @@ Part {
                     onDragged: point => root.drag(cell, point)
                     onDropped: keep => shelf.release(keep)
                     Rectangle {
+                        radius: Style.between(0, 10)
                         anchors.fill: parent; anchors.margins: 2
                         visible: root.target === cell.modelData.key
                         color: Qt.alpha(Theme.amber, 0.12); border { width: 1; color: Theme.amber }

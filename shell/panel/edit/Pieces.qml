@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import qs.modules.common
 import qs.core
 import qs.parts
 import qs.panel
@@ -124,6 +125,7 @@ Column {
             model: ScriptModel { values: root.keys }
             Rectangle {
                 id: one
+                radius: Style.between(0, 11)
                 required property string modelData
                 required property int index
                 readonly property string key: modelData
@@ -242,6 +244,7 @@ Column {
                                         Repeater {
                                             model: !field.asked ? [] : [["out", "What the command prints"], ...Own.options(root.part).map(o => [o.key, o.title]), ...Object.entries(Own.sources)]
                                             Rectangle {
+                                                radius: Style.between(0, 8)
                                                 required property var modelData
                                                 width: Math.min(chips.width, word.implicitWidth + 14); height: 24
                                                 color: Qt.alpha(Theme.neon, chip.containsMouse ? 0.14 : 0.03)
@@ -273,6 +276,7 @@ Column {
             model: Panels.catalog.pieces ?? []
             Rectangle {
                 id: kind
+                radius: Style.between(0, 9)
                 required property var modelData
                 objectName: "add-piece:" + modelData.name
                 width: name.implicitWidth + 38; height: 30
@@ -296,6 +300,7 @@ Column {
         Timer { id: gone; interval: 5000; onTriggered: keep.done = "" }
         Label { y: 6; height: 18; width: parent.width; text: keep.done || "Save as a part of my own"; color: keep.done ? Theme.mint : Theme.dim; track: 0.3 }
         Rectangle {
+            radius: Style.between(0, 9)
             y: 26; width: parent.width - 66; height: 30
             color: Qt.alpha(Theme.neon, title.activeFocus ? 0.09 : 0.03)
             border { width: 1; color: Qt.alpha(Theme.neon, title.activeFocus ? 0.85 : 0.25) }
@@ -304,7 +309,7 @@ Column {
                 objectName: "own-name"
                 anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                 verticalAlignment: TextInput.AlignVCenter; clip: true; selectByMouse: true; maximumLength: 60
-                color: Theme.fg; font { family: Theme.font; pixelSize: 12 }
+                color: Theme.fg; font { family: Appearance.font.family.main; pixelSize: 12 }
                 Label { anchors.fill: parent; visible: !title.text; text: "Its name"; track: 0.2 }
                 Keys.onReturnPressed: keep.go()
             }

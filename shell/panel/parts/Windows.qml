@@ -136,7 +136,7 @@ BitPart {
                 Rectangle {
                     anchors.fill: parent
                     anchors.margins: root.host.thick >= 32 ? 2 : 0
-                    radius: Settings.o.hologram ? 0 : 6
+                    radius: Style.between(0, 6)
                     color: Qt.alpha(group.aimed ? Theme.amber : root.tone, group.aimed ? 0.28 : group.here ? 0.16 : pick.containsMouse ? 0.12 : 0.05)
                     Behavior on color { ColorAnimation { duration: Theme.fast } }
                 }
@@ -199,7 +199,7 @@ BitPart {
                 width: root.vertical ? tall : size; height: root.vertical ? size : tall
                 opacity: grown * (root.held?.key === modelData.key ? 0.25 : w?.away ? 0.55 : 1)
                 scale: 0.6 + 0.4 * grown
-                Rectangle { anchors.fill: parent; color: Theme.ink; radius: Settings.o.hologram ? 0 : 3 }
+                Rectangle { anchors.fill: parent; color: Theme.ink; radius: Style.between(0, 3) }
                 ScreencopyView {
                     id: view
                     anchors.centerIn: parent
@@ -213,7 +213,7 @@ BitPart {
                 }
                 Rectangle {
                     anchors.fill: parent
-                    color: "transparent"; radius: Settings.o.hologram ? 0 : 3
+                    color: "transparent"; radius: Style.between(0, 3)
                     border { width: one.lit ? 2 : 1; color: one.lit ? root.tone : area.containsMouse ? Qt.alpha(root.tone, 0.8) : Qt.alpha(Theme.steel, 0.8) }
                 }
                 Mirai.HoloIcon {

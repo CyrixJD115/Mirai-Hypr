@@ -14,7 +14,7 @@ Item {
     MaterialSymbol { id: icon; anchors.verticalCenter: parent.verticalCenter; fill: 0; text: Icons.getWeatherIcon(root.place.wCode) ?? "cloud"; iconSize: 22 * root.u; color: root.chosen ? Theme.neon : Theme.peri }
     Column {
         anchors { left: icon.right; leftMargin: 12 * root.u; right: range.left; rightMargin: 8 * root.u; verticalCenter: parent.verticalCenter }
-        Label { width: parent.width; text: root.place.city.toUpperCase(); track: 1.5; font.pixelSize: 12 * root.u; color: root.chosen ? Theme.neon : Theme.fg }
+        Label { width: parent.width; sign: true; text: root.place.city; track: 1.5; font.pixelSize: 12 * root.u; color: root.chosen ? Theme.neon : Theme.fg }
         Label { width: parent.width; text: [root.place.note, root.place.ready ? root.place.description : "waiting…"].filter(s => s).join(" · "); track: 0; font.pixelSize: 10 * root.u }
     }
     Label { id: range; anchors { right: temp.left; rightMargin: 12 * root.u; verticalCenter: parent.verticalCenter } text: root.place.low + " " + root.place.high; track: 0; font.pixelSize: 10 * root.u }

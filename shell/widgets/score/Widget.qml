@@ -33,7 +33,7 @@ Base {
         readonly property bool won: root.goal > 0 && points >= root.goal
         width: (root.width - 20) / 2; height: root.height
         Label {
-            width: parent.width; height: 20; font.capitalization: Font.AllUppercase
+            width: parent.width; height: 20; sign: true
             color: team.ink; text: team.name; horizontalAlignment: Text.AlignHCenter
         }
         Label {
@@ -42,8 +42,10 @@ Base {
             text: team.points
         }
         Rectangle {
+            radius: Style.between(0, 1)
             width: parent.width; y: 70; height: 2; color: Qt.alpha(team.ink, 0.16)
             Rectangle {
+                radius: Style.between(0, 1)
                 height: parent.height; width: parent.width * (root.goal ? Math.min(1, team.points / root.goal) : 1)
                 color: team.won ? Theme.amber : team.ink
             }

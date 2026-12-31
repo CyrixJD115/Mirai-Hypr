@@ -23,7 +23,7 @@ Base {
                 readonly property bool picture: II.Cliphist.entryIsImage(modelData)
                 readonly property string words: modelData.replace(/^\d+\t/, "").trim()
                 width: col.width; height: 26
-                Rectangle { anchors.fill: parent; color: Qt.alpha(root.tone, over.containsMouse ? 0.1 : 0) }
+                Rectangle { radius: Style.between(0, 7); anchors.fill: parent; color: Qt.alpha(root.tone, over.containsMouse ? 0.1 : 0) }
                 Rectangle { width: 1; height: parent.height; color: Qt.alpha(root.tone, over.containsMouse ? 0.9 : 0.25) }
                 Label { anchors { fill: parent; leftMargin: 10; rightMargin: 8 } track: 0; font.pixelSize: 12; color: Theme.fg; text: one.picture ? "a picture" : root.opt("hide") && !near.hovered ? "•".repeat(Math.min(24, one.words.length)) : one.words }
                 MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Sounds.play("press"); II.Cliphist.copy(one.modelData) } }

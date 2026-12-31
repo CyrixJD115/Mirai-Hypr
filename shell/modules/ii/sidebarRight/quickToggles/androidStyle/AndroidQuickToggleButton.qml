@@ -9,8 +9,8 @@ import qs.modules.common.widgets
 
 GroupButton {
     id: root
-    // As a hologram, what is on glows instead of being filled.
-    readonly property bool holo: Settings.o.hologram
+    // Towards the hologram, what is on glows instead of being filled.
+    readonly property bool holo: !Style.filled
     readonly property color colOn: holo ? ColorUtils.mix(Appearance.colors.colPrimary, Appearance.colors.colLayer1, 0.2) : Appearance.colors.colPrimary
     readonly property color colOnOn: holo ? Appearance.colors.colPrimary : Appearance.colors.colOnPrimary
     
@@ -107,7 +107,7 @@ GroupButton {
                 id: iconBackground
                 anchors.fill: parent
                 implicitWidth: height
-                radius: root.radius - root.verticalPadding
+                radius: Math.max(root.radius - root.verticalPadding, Style.between(0, 17))
                 border { width: root.holo && root.toggled && root.altAction && root.expandedSize ? 1 : 0; color: Qt.alpha(Appearance.colors.colPrimary, 0.55) }
                 color: {
                     const baseColor = root.toggled ? root.colOn : Appearance.colors.colLayer3

@@ -7,6 +7,7 @@ import Quickshell.Io
 // The sidebars and widgets have their own file, ~/.config/furarchy/shell/config.json.
 Singleton {
     readonly property alias o: data
+    readonly property alias loaded: file.loaded
     // Coalesce a gesture into one write. Otherwise FileView can read its
     // previous write back between changes and silently revert the next value.
     Timer { id: save; interval: 40; onTriggered: file.writeAdapter() }
@@ -88,13 +89,21 @@ Singleton {
             property string voiceWords: "Good {part}. It is {time}. {weather}. {battery}."
             property string voiceName: ""          // a voice of espeak-ng, or a model file of piper
             property real voiceSpeed: 1
-            property bool hologram: true           // the look: frames of light, cut corners
+            // The look. core/Style.qml makes what is drawn of all this.
+            property bool hologram: true           // before the scale: on or off. Den keeps it in step
+            property real holoStyle: -1            // 0 modern, 100 futuristic; -1: as `hologram` says
+            property real styleShape: -1           // a part of the look at a place of its own
+            property real styleLight: -1
+            property real styleGrid: -1
+            property real styleGlass: -1
+            property real styleMotion: -1
+            property real styleType: -1
             property bool holoDots: true           // fine grid inside
-            property string holoFrame: "fine"      // heavy
+            property string holoFrame: "fine"      // heavy, ticks
             property real holoLine: 1              // how bright the lines are
             property real holoGlow: 1
-            property string holoReveal: "unfold"   // scan, sweep, fade
-            property int holoDuration: 520         // opening in ms, closing takes half
+            property string holoReveal: "auto"     // unfold, scan, sweep, fade
+            property int holoDuration: 520         // opening in ms, closing takes half. The scale shortens it
             property int motionFps: 30             // everything drawn that moves
             property int fpsLimit: 240             // cap before the load curve
             property int panelFps: 240             // 240: every frame of the screen

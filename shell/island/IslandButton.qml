@@ -21,7 +21,7 @@ Controls.AbstractButton {
     onPressed: Sounds.play("press")
     HoverHandler { cursorShape: Qt.PointingHandCursor }
     background: Rectangle {
-        radius: Settings.o.hologram ? 3 : 14
+        radius: Style.between(3, 14)
         color: root.selected || root.hovered ? Qt.alpha(root.tone, root.down ? 0.26 : 0.13) : Qt.alpha(Theme.steel, 0.15)
         border.width: root.selected || root.activeFocus ? 1 : 0
         border.color: Qt.alpha(root.tone, 0.55)
