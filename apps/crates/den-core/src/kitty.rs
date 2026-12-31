@@ -6,7 +6,7 @@
 //! built here first: kitty then finds it in its cache.
 
 use crate::theme::Palette;
-use crate::{desktop, packs, theme};
+use crate::{desktop, packs, style, theme};
 use serde_json::{Map, Value, json};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -44,7 +44,17 @@ pub fn default(id: &str) -> Value {
 
 /// Whether the shader has to follow when this changes.
 pub fn cares(key: &str) -> bool {
-    key.starts_with("kitty") || ["hologram", "holoDots", "motion", "motionSpeed"].contains(&key)
+    key.starts_with("kitty") || ["hologram", "holoStyle", "styleLight", "styleGrid", "holoDots", "motion", "motionSpeed"].contains(&key)
+}
+
+/// What the desktop's place between modern and futuristic makes of each strength
+/// that nobody set for kitty: `desktop:kitty…` and its share.
+pub fn shares(all: &Map<String, Value>) -> Map<String, Value> {
+    let of = |name: &str| json!((style::plain(all, name) * 1000.0).round() / 1000.0);
+    [("Frame", "line"), ("Dots", "grid"), ("Light", "glow"), ("Glow", "glow")].into_iter().map(|(k, name)| {
+        let untouched = all.get(&format!("kitty{k}")).and_then(Value::as_f64).is_none_or(|v| v == 1.0);
+        (k.to_owned(), if untouched { of(name) } else { json!(1.0) })
+    }).collect()
 }
 
 fn rgb(c: &str) -> String {
@@ -67,12 +77,14 @@ impl Wish {
     fn read(all: &Map<String, Value>, colors: &Palette) -> Option<Self> {
         let get = |k: &str| all.get(k).filter(|v| !v.is_null()).cloned().unwrap_or_else(|| default(&format!("desktop:{k}")));
         let num = |k: &str| get(k).as_f64().unwrap_or(1.0).clamp(0.0, 3.0);
-        if get("kittyHolo") != true || all.get("hologram") == Some(&json!(false)) {
+        if get("kittyHolo") != true || style::position(all) < style::HALF {
             return None;
         }
         let moves = all.get("motion") != Some(&json!(false));
         let speed = all.get("motionSpeed").and_then(Value::as_f64).unwrap_or(1.0).clamp(0.25, 3.0);
         let part = |v: f64| format!("{v:.3}");
+        let shares = shares(all);
+        let light = |k: &str| part(num(&format!("kitty{k}")) * shares[k].as_f64().unwrap_or(1.0));
         let moving = |v: f64| part(if moves { v } else { 0.0 });
         let pace = (num("kittyPace") * speed).max(0.1);
         let style = STYLES.iter().position(|(s, _)| get("kittyStyle") == *s).unwrap_or(0);
@@ -81,8 +93,8 @@ impl Wish {
         Some(Self {
             vars: vec![
                 ("ACCENT", rgb(&colors.accent)), ("SECOND", rgb(&colors.second)), ("ALARM", rgb(&colors.danger)),
-                ("FRAME", part(num("kittyFrame"))), ("LATTICE", part(if all.get("holoDots") == Some(&json!(false)) { 0.0 } else { num("kittyDots") })),
-                ("LIGHT", part(num("kittyLight"))), ("GLOW", part(num("kittyGlow"))),
+                ("FRAME", light("Frame")), ("LATTICE", if all.get("holoDots") == Some(&json!(false)) { part(0.0) } else { light("Dots") }),
+                ("LIGHT", light("Light")), ("GLOW", light("Glow")),
                 ("WRITE", moving(num("kittyWrite").min(1.0))), ("SPEED", part(pace)), ("RATE", part(rate)), ("LIFE", part(life)),
                 ("ERASE", moving(num("kittyErase").min(1.0))), ("STYLE", style.to_string()), ("BACK", BACKS.iter().position(|b| get("kittyBack") == *b).unwrap_or(0).to_string()),
                 ("UNFOLD", moving(num("kittyOpen") / speed)), ("TRAIL", moving(num("kittyTrail"))), ("GLITCH", moving(num("kittyBell"))), ("MOTION", moving(1.0)),
@@ -487,6 +499,10 @@ mod tests {
         assert!(!still.contains("animation_start") && var(&still, "WRITE") == "0.000" && var(&still, "LATTICE") == "0.000" && var(&still, "FRAME") == "1.000", "{still}");
         assert_eq!(still.matches("startgroup").count(), still.matches("endgroup").count());
         assert_ne!(name, other, "kitty sees by the name that it is another");
+        // Half of the way is half of the light, but not where someone chose it.
+        let (half, _) = wish(json!({ "kittyHolo": true, "holoStyle": 50, "kittyGlow": 1.5 })).unwrap().pipeline(&[]);
+        assert_eq!((var(&half, "FRAME"), var(&half, "LATTICE"), var(&half, "GLOW")), ("0.700".into(), "0.500".into(), "1.500".into()));
+        assert!(wish(json!({ "kittyHolo": true, "holoStyle": 49, "hologram": true })).is_none());
         let (warp, _) = wish(json!({ "kittyHolo": true })).unwrap().pipeline(&["cursor-warp".into()]);
         assert_eq!(var(&warp, "TRAIL"), "0");
     }

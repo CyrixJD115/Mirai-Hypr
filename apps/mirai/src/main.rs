@@ -121,7 +121,7 @@ fn save(shared: &Shared, touched: &mpsc::Receiver<()>) {
         while touched.recv_timeout(Duration::from_millis(160)).is_ok() {
             let mut den = shared.lock();
             if den.store.is_light() && written.elapsed() > Duration::from_millis(110) {
-                den.store.flush();
+                den.store.flush_light();
                 written = Instant::now();
             }
         }

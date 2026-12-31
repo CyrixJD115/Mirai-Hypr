@@ -63,35 +63,8 @@ pub(crate) fn read_colors(file: &Path) -> Option<BTreeMap<String, String>> {
     Some(table.into_iter().filter_map(|(k, v)| Some((k, v.as_str()?.to_owned()))).collect())
 }
 
-fn settings() -> Option<serde_json::Value> {
+pub(crate) fn settings() -> Option<serde_json::Value> {
     std::fs::read(crate::config_dir().join("furarchy/hypr-shell.json")).ok().and_then(|t| serde_json::from_slice(&t).ok())
-}
-
-/// Appearance is a desktop preference, independent of the current pack.
-pub struct Hologram {
-    pub on: bool,
-    pub heavy: bool,
-    pub line: f32,
-    pub glow: f32,
-    pub grid: bool,
-    pub reveal: String,
-}
-
-impl Hologram {
-    fn from_settings(v: &serde_json::Value) -> Self {
-        Self {
-            on: v["hologram"] != false,
-            heavy: v["holoFrame"] == "heavy",
-            line: v["holoLine"].as_f64().unwrap_or(1.0) as f32,
-            glow: v["holoGlow"].as_f64().unwrap_or(1.0) as f32,
-            grid: v["holoDots"] != false,
-            reveal: v["holoReveal"].as_str().unwrap_or("unfold").into(),
-        }
-    }
-}
-
-pub fn hologram_style() -> Hologram {
-    Hologram::from_settings(&settings().unwrap_or_default())
 }
 
 /// The theme the desktop shows now.
@@ -137,21 +110,6 @@ pub fn stamp() -> (String, Option<SystemTime>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn hologram_settings_ignore_the_pack_and_keep_user_overrides() {
-        let defaults = Hologram::from_settings(&serde_json::json!({}));
-        assert!(defaults.on && defaults.grid && !defaults.heavy);
-        assert_eq!((defaults.line, defaults.glow, defaults.reveal.as_str()), (1.0, 1.0, "unfold"));
-        for name in ["mirai", "furarchy-vortex", "personal"] {
-            let h = Hologram::from_settings(&serde_json::json!({
-                "theme": name, "hologram": false, "holoFrame": "heavy", "holoLine": 1.5,
-                "holoGlow": 0.0, "holoDots": false, "holoReveal": "scan"
-            }));
-            assert!(!h.on && !h.grid && h.heavy);
-            assert_eq!((h.line, h.glow, h.reveal.as_str()), (1.5, 0.0, "scan"));
-        }
-    }
 
     #[test]
     fn reads_packs_and_survives_broken_ones() {

@@ -541,9 +541,14 @@ impl Den {
         if self.pulse.as_ref().is_some_and(|(_, t)| since(*t) >= Duration::from_millis(2400)) {
             self.pulse = None;
         }
-        if !self.store.is_saved() && (since(self.touched) > Duration::from_millis(160) || (self.store.is_light() && since(self.written) > Duration::from_millis(110))) {
-            self.store.flush();
-            self.written = now;
+        if !self.store.is_saved() {
+            if since(self.touched) > Duration::from_millis(160) {
+                self.store.flush();
+                self.written = now;
+            } else if self.store.is_light() && since(self.written) > Duration::from_millis(110) {
+                self.store.flush_light();
+                self.written = now;
+            }
         }
         // Large beside the profile, else a mascot beside the name.
         let (w, h) = (self.size.width, self.size.height);

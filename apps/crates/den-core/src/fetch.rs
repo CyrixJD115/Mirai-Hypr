@@ -365,7 +365,7 @@ fn dress_in(dir: &Path, new: Option<&Value>) -> std::io::Result<()> {
 /// The terminal behind the output.
 fn room() -> Room {
     use std::io::IsTerminal;
-    let mut room = Room { holo: theme::hologram_style().on, ..Room::default() };
+    let mut room = Room { holo: crate::style::Style::now().hologram, ..Room::default() };
     let wants = std::env::var_os("NO_COLOR").is_none_or(|v| v.is_empty()) && std::env::var_os("TERM").is_none_or(|t| t != "dumb");
     room.color = std::io::stdout().is_terminal() && wants;
     // SAFETY: the kernel fills this plain struct, or says that it did not.

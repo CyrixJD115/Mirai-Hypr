@@ -7,7 +7,7 @@ use crate::pages::{Page, Pages};
 use den_core::settings::catalog::places;
 use den_core::settings::panels::Catalog;
 use den_core::settings::{Kind, PAGES, Setting, Store};
-use den_core::{kitty, packs, theme};
+use den_core::{kitty, look, packs, style, theme};
 use rt::Handle;
 use serde_json::{Map, Value, json};
 use std::path::PathBuf;
@@ -98,7 +98,7 @@ impl Den {
 
     /// Everything the window is bound to. What did not change is not sent.
     pub fn show(&self, rt: &Handle) {
-        rt.set("look", self.look());
+        rt.set("look", look::of(&self.store));
         let rows = self.ids();
         let on = |plugin| self.store.plugins().get(plugin) == Some(&true);
         let mut sections: Vec<(&str, Vec<Value>)> = vec![];
@@ -146,6 +146,7 @@ impl Den {
     /// How it stands with the hologram in kitty, and what the sample shows.
     fn terminal(&self) -> Value {
         let mut v = kitty::state(self.kitty.as_deref());
+        v["shares"] = self.store.kitty_shares().into();
         let worn = self.store.look().theme;
         v["themes"] = packs::list().iter().filter(|p| !p.auto).take(8).map(|p| json!({ "title": p.title, "accent": theme::Palette::from_colors(&p.colors).accent, "worn": p.name == worn })).collect();
         v
@@ -167,27 +168,6 @@ impl Den {
         rt.follow(all);
     }
 
-    /// The active theme's colours, and the desktop's own choices of light and
-    /// motion. A pack has no say in the latter.
-    fn look(&self) -> Value {
-        let pack = packs::resolve(&theme::folders(), &self.store.look().theme);
-        let colors = pack.as_ref().map(|p| theme::Palette::from_colors(&p.colors)).unwrap_or_default();
-        let get = |k: &str| self.store.get(&format!("desktop:{k}"));
-        let num = |k: &str, or: f64| get(k).as_f64().unwrap_or(or);
-        let live = den_core::tuner::levels();
-        let fps = den_core::tuner::app_fps(&self.store, &live);
-        // In the order Home shows them.
-        let bits = ["accent", "blue", "magenta", "red", "orange", "yellow", "green", "foreground", "dark_foreground", "muted"];
-        let bits: Vec<&String> = pack.iter().flat_map(|p| bits.iter().filter_map(|b| p.colors.get(*b))).collect();
-        let speed = num("motionSpeed", 1.0).clamp(0.25, 3.0);
-        json!({
-            "colors": colors, "theme": pack.as_ref().map(|p| p.title.as_str()).unwrap_or_default(), "logo": pack.as_ref().map(|p| p.logo.as_str()).unwrap_or_default(),
-            "hologram": get("hologram") == true, "heavy": get("holoFrame") == "heavy", "grid": get("holoDots") == true,
-            "glow": num("holoGlow", 1.0), "line": num("holoLine", 1.0), "reveal": get("holoReveal"),
-            "bits": bits, "motion": get("motion") != false && fps > 0.0, "fps": fps, "every": f64::from(fps) >= live.hz(), "duration": num("holoDuration", 520.0).clamp(120.0, 1200.0) / speed, "speed": speed,
-        })
-    }
-
     /// Says what it is called.
     pub fn wear(&mut self, name: &str) -> Result<String, String> {
         let pack = packs::resolve(&theme::folders(), name).ok_or_else(|| format!("there is no theme '{name}'"))?;
@@ -196,7 +176,17 @@ impl Den {
 
     /// Newest first.
     pub fn past(&self) -> Value {
-        self.store.past().iter().rev().take(60).map(|c| json!({ "key": c.id, "name": c.name, "at": c.at, "was": self.words(&c.id, &c.before), "now": self.words(&c.id, &c.after) })).collect()
+        self.store.past().iter().rev().take(60).map(|c| {
+            let (was, now) = if c.id == "style" { Self::places(&c.before, &c.after) } else { (self.words(&c.id, &c.before), self.words(&c.id, &c.after)) };
+            json!({ "key": c.id, "name": c.name, "at": c.at, "was": was, "now": now })
+        }).collect()
+    }
+
+    /// From where to where on the scale from modern to futuristic, if it moved at all.
+    fn places(before: &Value, after: &Value) -> (String, String) {
+        let at = |v: &Value| v.as_object().map(|v| format!("{:.0}", style::position(v))).unwrap_or_default();
+        let both = (at(before), at(after));
+        if both.0 == both.1 { Default::default() } else { both }
     }
 
     /// A value as people say it; nothing for what is too large to say.

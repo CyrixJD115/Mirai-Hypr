@@ -63,10 +63,10 @@ pub fn effects(reveal: Reveal, glow: f32, grid: bool) {
 
 /// Apps without Den's settings editor read the same controls in one pass.
 pub fn follow_desktop() {
-    let h = den_core::theme::hologram_style();
-    choose(h.on);
+    let h = den_core::style::Style::now();
+    choose(h.hologram);
     frame(h.heavy, h.line);
-    effects(h.reveal.as_str().into(), h.glow, h.grid);
+    effects(h.reveal.as_str().into(), h.glow, h.grid > 0.0);
 }
 
 /// Emblem lighting travels with the scene, independent of the wallpaper.
