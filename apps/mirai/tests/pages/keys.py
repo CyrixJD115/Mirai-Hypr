@@ -64,8 +64,8 @@ def test(t):
         code, log = d.run(t.program, ['hand.tap("change Terminal")', "0", "0", *["0"] * 9, say("body.item.open"), "0"], "Shortcuts", step=1100)
         t.check("so do ten seconds without a key", ["den_record" in h for h in d.heard if "submap" in h] == [True, False] and "SAID \n" in log + "\n", log)
 
-        code, log = d.run(t.program, ['hand.key("Ctrl+K")', "0", 'hand.type("super+e")', "0", say("inside.item.hits.map(h => h.name + '/' + h.place + '/' + h.value)"), 'hand.key("Return")', "0", "0", "0", "0", say('here.name + (page.contentY >= 0)')])
-        t.check("the search finds them by name and keys", "SAID Files/Shortcuts › Apps/Super E" in log and "SAID Shortcutstrue" in log and log.count("\n") == 2, log)
+        code, log = d.run(t.program, ['hand.key("Ctrl+K")', "0", 'hand.type("super+v")', "0", "0", say("inside.item.hits.map(h => h.name + '/' + h.place + '/' + h.value)"), 'hand.key("Return")', "0", "0", "0", "0", say('here.name + (page.contentY >= 0)')])
+        t.check("the search finds them by name and keys", "SAID Files/Shortcuts › Apps/Super V" in log and "SAID Shortcutstrue" in log and log.count("\n") == 2, log)
 
         # Taking one away, with undo.
         code, log = d.run(t.program, ['hand.tap("remove Files")', "0", "0", say("text.text"), say(names), 'root.step(true)', "0", "0", say(f'"back " + {names}'), say('hand.find("change Drag").enabled')], "Shortcuts")
@@ -88,5 +88,5 @@ def test(t):
         t.check("without any, the usual ones can be had", "SAID true" in log and "SAID 7" in log and "SAID again 0" in log, log)
         d.env["HYPRLAND_INSTANCE_SIGNATURE"] = ""
         put(d)
-        code, log = d.run(t.program, ['hand.tap("change Files")', "0", "0", say('hand.find("whose").text'), 'hand.key("Meta+Y")', "0", 'hand.key("Return")', "0", "0"], "Shortcuts")
-        t.check("without Hyprland that is said, and it works", "SAID Hyprland does not answer." in log and next(b for b in desk(d) if b["name"] == "Files")["keys"] == "SUPER + Y", log)
+        code, log = d.run(t.program, ['hand.tap("change Files")', "0", "0", say('hand.find("whose").text'), 'hand.key("Meta+Y")', "0", 'hand.key("Return")', "0", "0", say("text.text")], "Shortcuts")
+        t.check("without Hyprland nothing changes, and that is said", "SAID Hyprland does not answer." in log and "SAID Hyprland is not running" in log and next(b for b in desk(d) if b["name"] == "Files")["keys"] == "SUPER + E", log)

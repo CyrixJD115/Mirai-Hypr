@@ -232,12 +232,13 @@ impl Den {
         let themes = themes.map(|p| json!({ "name": format!("Wear {}", p.title), "place": "Theme", "value": "", "wear": p.name }));
         // What a panel and its parts can do is not in the settings' catalogue.
         let own = self.search_panels(&q);
-        // Neither is what the other pages have. The last places are for that.
+        // Neither is what the other pages have. What is called like that comes first, the rest at the end.
         let more: Vec<Value> = self.pages.iter().flat_map(|(name, p)| p.find(self, &q).into_iter().take(2).map(|mut hit| {
             hit["go"] = (*name).into();
             hit
         })).take(3).collect();
-        let room = 9 - more.len();
+        let (first, last): (Vec<Value>, Vec<Value>) = more.into_iter().partition(|h| h["name"].as_str().is_some_and(|n| n.to_lowercase().starts_with(&q)));
+        let room = 9 - last.len();
         let settings = self.store.search(&q).into_iter().map(|s| {
             // A plugin's options have no page here.
             let e = nav::all().find(|e| nav::shows(e.how) == Some(s.page));
@@ -246,7 +247,7 @@ impl Den {
             let name = e.map_or("Plugins", |e| e.name);
             json!({ "name": s.title, "place": place, "value": Some(self.store.get(&s.id)).filter(|v| !v.is_null()).map(|v| self.words(&s.id, &v)).unwrap_or_default(), "go": name, "row": s.id, "needs": self.needs(s) })
         });
-        pages.into_iter().chain(themes).chain(own).chain(settings).take(room).chain(more).collect()
+        pages.into_iter().chain(themes).chain(own).chain(first).chain(settings).take(room).chain(last).collect()
     }
 }
 

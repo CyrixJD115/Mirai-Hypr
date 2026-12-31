@@ -66,7 +66,7 @@ Window {
     /// To what was found: its page, the row, and a light on it.
     function lead(hit) {
         go(hit.go, () => {
-            if (hit.needs) { say(`Turn on ${hit.needs} first: “${hit.name}” belongs to it.`); return }
+            if (hit.needs) { say(`“${hit.name}” only counts with ${hit.needs} on.`); return }
             if (hit.pick) { ask("pick", hit.pick).then(() => Qt.callLater(show, hit.row)); return }
             if (hit.row && here.kind === "everything") Rt.call("filter", hit.row.replace(/^hypr:/, "")).then(() => Qt.callLater(show, hit.row));
             else if (hit.row) Qt.callLater(show, hit.row);

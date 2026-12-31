@@ -96,7 +96,7 @@ Page {
                     delegate: KeyRow {
                         width: rows.width
                         win: root.win
-                        open: root.open === key
+                        open: root.open === key; later: group.index > 1
                         onRecord: { root.make(false); root.open = open ? "" : key }
                         onClosed: if (open) root.open = ""
                     }

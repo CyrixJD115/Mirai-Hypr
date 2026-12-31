@@ -13,6 +13,7 @@ Item {
     required property bool twice
     required property bool mouse
     property bool open: false
+    property bool later: false
     readonly property int tall: 38
     readonly property Item line: root   // what lights up when it was looked for
     readonly property alias more: fold.height
@@ -36,40 +37,44 @@ Item {
         Behavior on color { enabled: !glow.running; ColorAnimation { duration: Look.quick } }
         Behavior on border.color { enabled: !glow.running; ColorAnimation { duration: Look.quick } }
     }
-    Item {
+    // There are many of them: what is further down comes when there is time for it.
+    Loader {
         width: parent.width; height: root.tall
-        Words {
-            id: title
-            x: 14; anchors.verticalCenter: parent.verticalCenter
-            width: Math.min(implicitWidth, parent.width - keys.width - 34 - (twice.visible ? twice.width + 10 : 0))
-            elide: Text.ElideRight
-            text: root.name; font.pixelSize: 14; color: root.twice ? Look.danger : Look.fg
-            Behavior on color { ColorAnimation { duration: Look.slow } }
-        }
-        Words { id: twice; visible: root.twice; anchors { left: title.right; leftMargin: 10; verticalCenter: parent.verticalCenter } text: "used twice"; color: Look.danger; font.pixelSize: 11 }
-        Row {
-            id: keys
-            anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
-            spacing: 4
-            Item {
-                width: Math.max(set.width, none.width) + 8; height: root.tall
-                Keycaps { id: set; visible: root.caps.length > 0; anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter } caps: root.caps; lit: root.open; tone: root.twice ? Look.danger : Look.accent }
-                Words { id: none; visible: !root.caps.length; anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter } text: "not set"; color: Look.fade(Look.dim, 0.7); font.pixelSize: 12 }
-                HoverHandler { enabled: !root.mouse; cursorShape: Qt.PointingHandCursor }
-                TapHandler { enabled: !root.mouse; onTapped: root.record() }
+        asynchronous: root.later
+        sourceComponent: Item {
+            Words {
+                id: title
+                x: 14; anchors.verticalCenter: parent.verticalCenter
+                width: Math.min(implicitWidth, parent.width - keys.width - 34 - (twice.visible ? twice.width + 10 : 0))
+                elide: Text.ElideRight
+                text: root.name; font.pixelSize: 14; color: root.twice ? Look.danger : Look.fg
+                Behavior on color { ColorAnimation { duration: Look.slow } }
             }
-            Press {
-                objectName: "change " + root.name
-                anchors.verticalCenter: parent.verticalCenter
-                enabled: !root.mouse; opacity: root.mouse ? 0 : 1
-                glyph: "\u{F03EB}"; hint: "Other keys"; Accessible.name: "Other keys for " + root.name
-                onClicked: root.record()
-            }
-            Press {
-                objectName: "remove " + root.name
-                anchors.verticalCenter: parent.verticalCenter
-                glyph: "\u{F0A7A}"; tone: hot ? "danger" : "quiet"; hint: "Remove it"; Accessible.name: "Remove " + root.name
-                onClicked: { const w = root.win; w.ask("keys.remove", root.key).then(name => { if (name) w.say(`Removed “${name}”.`, false, true) }) }
+            Words { id: twice; visible: root.twice; anchors { left: title.right; leftMargin: 10; verticalCenter: parent.verticalCenter } text: "used twice"; color: Look.danger; font.pixelSize: 11 }
+            Row {
+                id: keys
+                anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
+                spacing: 4
+                Item {
+                    width: Math.max(set.width, none.width) + 8; height: root.tall
+                    Keycaps { id: set; visible: root.caps.length > 0; anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter } caps: root.caps; lit: root.open; tone: root.twice ? Look.danger : Look.accent }
+                    Words { id: none; visible: !root.caps.length; anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter } text: "not set"; color: Look.fade(Look.dim, 0.7); font.pixelSize: 12 }
+                    HoverHandler { enabled: !root.mouse; cursorShape: Qt.PointingHandCursor }
+                    TapHandler { enabled: !root.mouse; onTapped: root.record() }
+                }
+                Press {
+                    objectName: "change " + root.name
+                    anchors.verticalCenter: parent.verticalCenter
+                    enabled: !root.mouse; opacity: root.mouse ? 0 : 1
+                    glyph: "\u{F03EB}"; hint: "Other keys"; Accessible.name: "Other keys for " + root.name
+                    onClicked: root.record()
+                }
+                Press {
+                    objectName: "remove " + root.name
+                    anchors.verticalCenter: parent.verticalCenter
+                    glyph: "\u{F0A7A}"; tone: hot ? "danger" : "quiet"; hint: "Remove it"; Accessible.name: "Remove " + root.name
+                    onClicked: { const w = root.win; w.ask("keys.remove", root.key).then(name => { if (name) w.say(`Removed “${name}”.`, false, true) }) }
+                }
             }
         }
     }

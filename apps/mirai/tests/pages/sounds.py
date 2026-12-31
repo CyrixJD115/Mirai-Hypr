@@ -39,4 +39,4 @@ def test(t):
             bad.write_text(good)
 
         code, log = d.run(t.program, ['hand.key("Ctrl+K")', "0", 'hand.type("typewriter")', "0", 'hand.key("Return")', *["0"] * 5, say('here.name + ": " + text.text')])
-        t.check("the search says when a plugin has to be on first", "SAID Sounds: Turn on the key sounds first" in log, log)
+        t.check("the search says when a plugin has to be on first", "SAID Sounds: “Sound” only counts with the key sounds on." in log, log)
