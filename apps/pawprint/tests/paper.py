@@ -34,14 +34,15 @@ def screens(at):
     im = Image.new("RGB", (128, 128), (18, 26, 44)); ImageDraw.Draw(im).polygon([(64, 64), (64, 86), (70, 80), (80, 80)], fill=(255, 255, 255))
     im.save(at / "pointer.ppm")
 
-def desk(folder, desktop=None, **more):
+def desk(folder, desktop=None, fine=1, **more):
+    """`fine` is the scale of the right screen: it has as many pixels, and is that much smaller."""
     d = Desk(folder, screens=SCREENS, desktop=desktop, **more)
     pictures = pathlib.Path(folder).resolve() / "screens"; screens(pictures)
     at = lambda c: c | {"workspace": (lambda n: {"id": n, "name": str(n)})(1 if c["at"][0] < 960 else 2), "monitor": 0 if c["at"][0] < 960 else 1, "mapped": True, "hidden": False, "fullscreen": 0, "stableId": c["address"]}
     d.answers["j/clients"] = [at(c) for c in (LEFT, WIDE, OVER)]
     d.answers["j/activewindow"] = at(WIDE)
     d.answers["j/cursorpos"] = {"x": 200, "y": 150}
-    d.answers["j/monitors"] = [{"id": i, "name": n, "x": x, "y": 0, "width": w, "height": h, "refreshRate": 60, "scale": 1, "transform": 0, "focused": i == 0, "activeWorkspace": {"id": i + 1, "name": str(i + 1)}, "specialWorkspace": {"id": 0, "name": ""}} for i, (n, x, w, h) in enumerate(SCREENS)]
+    d.answers["j/monitors"] = [{"id": i, "name": n, "x": x, "y": 0, "width": w, "height": h, "refreshRate": 60, "scale": fine if i else 1, "transform": 0, "focused": i == 0, "activeWorkspace": {"id": i + 1, "name": str(i + 1)}, "specialWorkspace": {"id": 0, "name": ""}} for i, (n, x, w, h) in enumerate(SCREENS)]
     bar = lambda i, x, w: {"address": f"0xb{i}", "x": x, "y": 0, "w": w, "h": 30, "namespace": "furarchy-panel:bar", "pid": 1}
     d.answers["j/layers"] = {"DP-4": {"levels": {"0": [], "1": [], "2": [bar(0, 0, 960)], "3": []}}, "DP-6": {"levels": {"0": [], "1": [], "2": [bar(1, 960, 1280)], "3": []}}}
     # The last word is the file; "-" is the way out.

@@ -13,6 +13,50 @@ shell": **Den → Screenshots** offers the new shortcut, says what it replaces, 
 **Print** and **Super+Shift+S** still copy an area at once, without a window. The right mouse button hands the
 cut-out to Pawprint.
 
+## The windows
+
+**To choose**, the screens stand still under a layer above everything. What is under the pointer is lit, with its
+name and size: a window, a panel, or the screen where nothing else is.
+
+| | |
+| --- | --- |
+| Click | Take what is lit |
+| Wheel, Tab | What lies beneath it, up to all screens |
+| Drag | An area, also over several screens. Edges of windows hold it lightly; Ctrl lets go of them, Shift makes it square |
+| Space, right click | Hold what is lit as an area, to change it or draw on it first |
+| Arrow keys | Move the area by a pixel; Shift by ten, Alt its size. Without an area: to the next window |
+| Eight handles | Shift keeps the ratio. The numbers above it can be typed |
+| W P S D | Only windows, only panels, this screen, all screens |
+| C | Copy the colour under the pointer |
+| Enter, double click | Take it. Ctrl C copies, Ctrl S saves, Ctrl E opens the editor |
+| Escape | Leave |
+
+The bar beside the area has the same, the pointer, a delay, films, words, and all drawing tools: what is drawn on the
+desk is in the picture, and stays editable in the editor.
+
+**The editor** has one key for each tool. A mark stays what it is until the picture goes out: it can be moved, pulled, turned,
+coloured, doubled and put above or below another one, and every step goes back with Ctrl Z.
+
+| | |
+| --- | --- |
+| V C | Select, crop. What is cropped can be had again |
+| A L R E P H | Arrow, line, rectangle, ellipse, pen, marker. Shift: straight or square |
+| T N I | Words (Enter: done, Shift Enter: another line, F2: change them), steps that count themselves, stamps |
+| B M X | Blur, mosaic, cover. **For secrets take cover**: blur and mosaic can sometimes be undone, one flat colour cannot |
+| S G | Spotlight: all else gets darker. Magnifier: drag from a place to where it is shown larger |
+| Ctrl wheel, Ctrl 0, Ctrl 1 | Zoom, all of it, its real size. Space or the middle button moves the picture |
+| [ ] | Turn it. Mirror, width and a frame are on the right |
+| Ctrl V, or drop a file | Another picture |
+| Enter | Copy and close. Ctrl C copies, Ctrl S saves, Ctrl Shift S saves as PNG, JPEG or WebP, Ctrl T reads the words |
+
+The six dots at the bottom are to drag the picture into another window. Marks that were neither copied nor saved are not thrown away without a question.
+
+**A film** begins after three seconds, or at once with Space. Its pill stands at an edge that is not in the film, on another screen
+if need be; when every screen is filmed there is none, and the shortcut or the island ends it. Then the film can be played, cut at both ends, and made into
+MP4, WebM or GIF. **Words** come in a small window, copied already, with their addresses and codes.
+
+**`pawprint home`** has all of it as buttons, with the settings and the last pictures and films.
+
 ## In a terminal
 
     pawprint                     # choose an area, a window or a panel, then mark it up
@@ -88,7 +132,15 @@ While something is made, it is written down in `$XDG_RUNTIME_DIR/pawprint`: `fil
 and `at` in milliseconds, `paused`, `finishing`, `done` from 0 to 1, `keeper`), `wait.json` for a countdown
 (`until`). Taking `wait.json` away calls it off. `qs ipc call seen places` is what the shell shows of its panels.
 
-    cargo test --manifest-path apps/Cargo.toml -p paw-core
+The windows are QML in `apps/pawprint/qml`, with Den's own pieces from `apps/mirai/qml` as `../den`: one file each, mapped by
+`build.rs`. A mark is drawn once, by `paint.rs`: as a small picture, a tile, that lies on the large one. The window shows the
+tiles from files in memory (`$XDG_RUNTIME_DIR/pawprint/w-PID`), the file is made of the same ones. `Studio.qml` is the hand that draws, on the
+desk and in the editor; `sheet.rs` has the marks and every step. The layers come from `layer-shell-qt`. Without it they are windows that fill the screens.
+
+    cargo test --manifest-path apps/Cargo.toml -p paw-core -p pawprint
+    python3 -I apps/pawprint/tests/window.py apps/target/debug/pawprint build/t-paw   # as a person would, without a screen
+    python3 -I apps/pawprint/tests/look.py apps/target/debug/pawprint build/t-look    # pictures of every window: look at them
+    apps/pawprint/tests/real.sh apps/target/release/pawprint build/t-real             # real layers, mouse and recorder, and how fast it is there
     tests/pawprint.sh build/paw            # pictures, words and films in an invisible Hyprland with two screens
     tests/pawprint-shell.sh build/paw-sh   # the island and the quick selector with it
     python3 -I apps/mirai/tests/window.py apps/target/debug/mirai-den build/t-shots shots

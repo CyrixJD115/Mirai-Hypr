@@ -14,6 +14,8 @@ FocusScope {
     function x_(v) { return v - screen.x }
     function y_(v) { return v - screen.y }
     focus: true
+    /// The keys are for choosing again, not for a number that was typed.
+    function hold() { touch.forceActiveFocus() }
     readonly property alias hand: touch
     readonly property alias dark: night
     readonly property alias picture: art
@@ -107,7 +109,7 @@ FocusScope {
             readonly property bool inside: root.chooser.region !== null && root.chooser.has(root.chooser.region, mouseX + root.screen.x, mouseY + root.screen.y)
             cursorShape: drawing && inside ? Qt.CrossCursor : inside ? root.chooser.grip === "move" ? Qt.ClosedHandCursor : Qt.OpenHandCursor : Qt.CrossCursor
             onPressed: m => {
-                root.forceActiveFocus();
+                root.hold();
                 if (m.button === Qt.RightButton) { if (root.chooser.region) root.chooser.set(null); else root.chooser.hold(root.chooser.lit); return }
                 if (mine(m)) { m.accepted = false; return }
                 root.chooser.press(m.x + root.screen.x, m.y + root.screen.y, inside ? "move" : "new", m.modifiers);

@@ -16,8 +16,10 @@ FocusScope {
     property string file: ""        // where it was saved last
     property real a: 0
     focus: true
-    Component.onCompleted: { studio.tool = "select"; a = 1; forceActiveFocus() }
+    Component.onCompleted: { studio.tool = "select"; a = 1; hold() }
     Behavior on a { NumberAnimation { duration: Look.opening * 1.4 } }
+    /// The keys belong to the picture again. The scope itself would give them to the field that had them last.
+    function hold() { stage.forceActiveFocus() }
     function part(i) { return Look.opening ? Math.max(0, Math.min(1, root.a * 1.6 - i * 0.12)) : 1 }
 
     Backdrop {
@@ -187,7 +189,7 @@ FocusScope {
                         glyph: modelData.glyph; words: modelData.name; key: modelData.key; about: root.small ? "" : modelData.help ?? ""
                         on: root.studio.tool === modelData.id
                         opacity: root.part(1 + index * 0.18)
-                        onClicked: { root.studio.pick(modelData.id); root.forceActiveFocus() }
+                        onClicked: { root.studio.pick(modelData.id); root.hold() }
                     }
                 }
             }
@@ -279,6 +281,7 @@ FocusScope {
                                         required property var modelData
                                         readonly property bool on: frames.f.back === modelData[0]
                                         objectName: "back " + modelData[0]
+                                        visible: modelData[0] !== "wall" || (frames.f.wall ?? "") !== ""
                                         width: 48; height: 32
                                         hint: modelData[1]
                                         onClicked: frames.set("back", modelData[0])
@@ -391,7 +394,7 @@ FocusScope {
     Keys.onPressed: event => event.accepted = key(event)
     function key(event) {
         // What is typed into a field is not for the picture, not even what the field does not want.
-        if (root.Window.activeFocusItem?.cursorPosition !== undefined && !studio.typing) { if (event.key === Qt.Key_Escape) forceActiveFocus(); return event.key === Qt.Key_Escape }
+        if (root.Window.activeFocusItem?.cursorPosition !== undefined && !studio.typing) { if (event.key === Qt.Key_Escape) hold(); return event.key === Qt.Key_Escape }
         const ctrl = event.modifiers & Qt.ControlModifier, shift = event.modifiers & Qt.ShiftModifier, alt = event.modifiers & Qt.AltModifier;
         if (cropping) {
             const c = cropper.item, far = shift ? 10 : 1;

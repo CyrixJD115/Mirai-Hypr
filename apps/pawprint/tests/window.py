@@ -16,6 +16,7 @@ def check(what, good, more=""):
 def say(x): return f'console.warn("SAID " + ({x}))'
 def quiet(log): return all("SAID" in l for l in log.strip().splitlines())
 def saved(d): return sorted(d.pictures.glob("*")) if d.pictures.exists() else []
+def clip(d): return d.clipboard.read_text(errors="replace") if d.clipboard.exists() else ""
 def shot(name): return Image.open(name).convert("RGB")
 def drawn(steps, tool, a, b, mods=0): return [*steps, f'studio.pick("{tool}"); studio.press({{x:{a[0]},y:{a[1]}}},1,{mods}); studio.drag({{x:{(a[0]+b[0])/2},y:{(a[1]+b[1])/2}}},1,{mods}); studio.drag({{x:{b[0]},y:{b[1]}}},1,{mods})', f'studio.release({{x:{b[0]},y:{b[1]}}},1)', "0"]
 def press(what): return f'hand.tap("{what}")'
@@ -31,16 +32,21 @@ def choose():
         check("the colour under the pointer is known", "SAID #" in log, log)
         check("nothing is wrong in its words", quiet(log), log)
 
-        code, log = d.run(program, ['hand.tap("desk", 420, 300)', "0", "0", say('mode + " " + here.sheet.title + " " + here.sheet.w + "x" + here.sheet.h + " " + here.sheet.unsaved')])
-        check("a click takes the window, and the editor has it", "SAID edit org.mirai.Den" in log and " false" in log, log)
+        code, log = d.run(program, ['hand.tap("desk", 420, 300)', "0", "0", say('mode + " " + here.sheet.title + " " + here.sheet.w + "x" + here.sheet.h + " " + here.sheet.unsaved + " " + (here.sheet.file !== "")')], shot=out / "taken.png")
+        # The words of that window are what is light in the middle of ours.
+        check("a click takes the window, and the editor shows it", "SAID edit org.mirai.Den" in log and " false true" in log and shot(out / "taken.png").crop((400, 300, 760, 500)).convert("L").getextrema()[1] > 180, log)
+
+        code, log = d.run(program, ['hand.over("desk", 200, 150)', LIT, key("Right"), LIT, key("Right"), LIT, key("Left"), LIT, key("S"), HOLE, key("Alt+Shift+Left"), HOLE], step=250)
+        lit = [l.split("SAID ")[1] for l in log.splitlines() if "SAID " in l]
+        check("without a mouse: from one thing to the next, and a screen made smaller", lit[0].startswith("window fox@den") and lit[1] == "window Mirai Den" and lit[2].startswith("window The quick") and lit[3] == "window Mirai Den" and lit[5].startswith('{"x":0,"y":0,"w":950,'), log)
 
         # Over both screens: from 700,100 to 1400,400.
         DRAG = 'const s = hand.find("shade DP-4"); hand.over(s, 700, 100); chooser.press(700, 100, "new", 0); chooser.drag(1100, 300, 0); chooser.drag(1400, 400, 0); chooser.release(1400, 400)'
-        code, log = d.run(program, [DRAG, "0", HOLE, key("Right"), key("Shift+Down"), key("Alt+Left"), HOLE, 'hand.tap("width")', 'hand.type("640")', key("Return"), key("Escape"), HOLE, 'hand.tap("copy")', "0", "0"])
+        code, log = d.run(program, [DRAG, "0", HOLE, key("Right"), key("Shift+Down"), key("Alt+Left"), HOLE, 'hand.tap("width")', 'hand.type("640")', key("Return"), key("Escape"), say('"typing " + (activeFocusItem.text !== undefined)'), HOLE, 'hand.tap("copy")', "0", "0"])
         got = [json.loads(l.split("SAID ")[1]) for l in log.splitlines() if "SAID {" in l]
         check("a region over two screens", len(got) == 3 and got[0] == {"x": 700, "y": 100, "w": 700, "h": 300}, log)
         check("arrows move it, Shift by ten, Alt its size", len(got) == 3 and got[1] == {"x": 701, "y": 110, "w": 699, "h": 300}, log)
-        check("its numbers can be typed", len(got) == 3 and got[2]["w"] == 640, log)
+        check("its numbers can be typed, and Escape goes back to choosing", "SAID typing false" in log and len(got) == 3 and got[2]["w"] == 640, log)
         im = Image.open(d.clipboard).convert("RGB") if d.clipboard.exists() else Image.new("RGB", (1, 1))
         left, right = (Image.open(out / f"desk/screens/{n}.ppm") for n in ("DP-4", "DP-6"))
         check("the clipboard has exactly these pixels, of both", im.size == (640, 300) and im.crop((0, 0, 259, 300)).tobytes() == left.crop((701, 110, 960, 410)).tobytes() and im.crop((259, 0, 640, 300)).tobytes() == right.crop((0, 110, 381, 410)).tobytes(), f"{im.size} {log}")
@@ -71,9 +77,20 @@ def choose():
         check("the pointer can still be switched on", "SAID true" in log and im.getpixel((203, 165)) == (255, 255, 255), log)
         check("nothing is wrong in its words, up to here", quiet(log), log)
 
+    with desk(out / "desk", fine=2) as d:
+        code, log = d.run(program, ['chooser.set({ x: 1000, y: 50, w: 100, h: 60 })', "0", 'hand.tap("save")', "0", "0"])
+        right = Image.open(out / "desk/screens/DP-6.ppm")
+        check("on a fine screen every pixel is kept", saved(d) and shot(saved(d)[0]).tobytes() == right.crop((80, 100, 280, 220)).tobytes(), log)
+        # The marks count in the finest pixels, wherever they are: from 1000,50 to 1050,80 on the desk.
+        code, log = d.run(program, ['chooser.set({ x: 1000, y: 50, w: 100, h: 60 })', *drawn([], "cover", (2000, 100), (2100, 160)), 'hand.tap("save")', "0", "0", ])
+        im = shot(saved(d)[-1])
+        check("and marks lie where they were drawn", im.size == (200, 120) and im.getpixel((5, 5)) == im.getpixel((95, 55)) != im.getpixel((110, 70)) and im.crop((101, 61, 200, 120)).tobytes() == right.crop((181, 161, 280, 220)).tobytes(), log)
+        code, log = d.run(program, ['chooser.set({ x: 100, y: 50, w: 100, h: 60 })', *drawn([], "cover", (200, 100), (300, 160)), 'hand.tap("save")', "0", "0"])
+        im = shot(saved(d)[-1])
+        check("on the coarse one beside it as well", im.size == (100, 60) and im.getpixel((2, 2)) == im.getpixel((48, 28)) != im.getpixel((60, 40)), f"{im.size} {log}")
     with desk(out / "desk", desktop={"pawAfter": "ask"}) as d:
-        code, log = d.run(program, ['hand.tap("desk", 100, 200)', "0", "0", say("mode"), 'hand.tap("save")', "0"])
-        check("when asked for, it asks what shall become of it", "SAID ask" in log and len(saved(d)) == 1 and quiet(log), log)
+        code, log = d.run(program, ['hand.tap("desk", 100, 200)', "0", "0", say('mode + (here.sheet.file !== "")'), 'hand.tap("save")', "0"])
+        check("when asked for, it asks what shall become of it", "SAID asktrue" in log and len(saved(d)) == 1 and quiet(log), log)
     with desk(out / "desk") as d:
         d.tool("grim", "echo 'compositor does not support it' >&2; exit 1")
         code, log = d.run(program, ["0", "0"], shot="", RT_SHOT="")
@@ -147,7 +164,7 @@ def picture():
     def states(log): return [json.loads(l.split("SAID S ")[1]) for l in log.splitlines() if "SAID S " in l]
     with desk(out / "desk") as d:
         words = paper(d)
-        code, log = d.run(program, [S, key("C"), "0", 'hand.drag("cropper", 100, 80)', "0", key("Return"), "0", S, key("]"), "0", S, 'hand.tap("wide")', key("Ctrl+A"), 'hand.type("200")', key("Return"), "0", "0", "0", S, 'here.forceActiveFocus()', *[k for _ in range(3) for k in (key("Ctrl+Z"), "0")], S], *words)
+        code, log = d.run(program, [S, key("C"), "0", 'hand.drag("cropper", 100, 80)', "0", key("Return"), "0", S, key("]"), "0", S, 'hand.tap("wide")', key("Ctrl+A"), 'hand.type("200")', key("Return"), "0", "0", "0", S, key("Escape"), *[k for _ in range(4) for k in (key("Ctrl+Z"), "0")], "0", "0", S], *words)
         s = states(log)
         check("a picture that was opened needs no saving", s and s[0] == [1280, 720, None, 0, False], log)
         check("cropped to what was dragged", len(s) > 1 and s[1][2] and s[1][2][2] > 90 and s[1][4], log)
@@ -160,7 +177,7 @@ def picture():
         im = Image.open(saved(d)[0]) if saved(d) else Image.new("RGBA", (1, 1))
         check("a frame goes round it, see-through when wanted", im.width > 1280 and im.convert("RGBA").getpixel((1, 1))[3] < 40 and im.convert("RGBA").getpixel((im.width // 2 + 40, im.height // 2))[3] == 255, f"{im.size} {log}")
         check("copied and saved, it needs no question", states(log)[-1][4] is False and "SAID " + str(saved(d)[0]) in log, log)
-        check("its path can be copied", d.clipboard.read_text(errors="replace") == str(saved(d)[0]) if saved(d) else False, log)
+        check("its path can be copied", clip(d) == str(saved(d)[0]) if saved(d) else False, log)
 
         code, log = d.run(program, [f'root.choose = q => Promise.resolve(["{out}/other.webp"])', *drawn([], "cover", (0, 0), (300, 300)), key("Ctrl+Shift+S"), "0", "0", "root.close()", "0"], *words)
         check("saved as another kind of file", Image.open(out / "other.webp").format == "WEBP" and Image.open(out / "other.webp").size == (1280, 720), log)
@@ -190,7 +207,7 @@ def words():
         code, log = d.run(program, ['chooser.set({ x: 1000, y: 80, w: 600, h: 200 })', "0", 'hand.tap("words")', "0", "0", "0", F, say("mode"), 'hand.tap("link")', "0", 'hand.find("words").text = "Hello den"', "0", 'hand.tap("copy words")', "0"], "words")
         check("the words are read, copied, and shown", "Hello" in log and "fox\\nSee" in log and "SAID words" in log and "https://example.org/fox" in log, log)
         check("a link opens", "https://example.org/fox" in d.asked("xdg-open"), log + d.asked("xdg-open"))
-        check("what was changed there is copied again", d.clipboard.read_text(errors="replace") == "Hello den" if d.clipboard.exists() else False, log)
+        check("what was changed there is copied again", clip(d) == "Hello den", log)
         check("nothing is wrong in its words", quiet(log), log)
         d.tool("tesseract", "exit 1")
         code, log = d.run(program, ['hand.tap("words")', "0", "0", say("modal"), say("root.found.why"), key("Escape"), "0", say('"over " + modal')], *paper(d))
@@ -243,12 +260,30 @@ def film():
         code, log = d.run(program, ["0", "0", 'hand.drag("begin", 200, 0)', "0", 'hand.drag("end", -100, 0)', "0", say('"cut " + here.from.toFixed(1) + " " + here.to.toFixed(1)'), 'hand.tap("cut")', *["0"] * 5, say('"now " + here.o.name + " " + here.o.seconds.toFixed(1)'), 'hand.tap("as gif")', *["0"] * 8, say('"done " + here.working + here.last'), 'hand.tap("copy")', "0", 'hand.tap("folder")', "0", 'hand.key("Delete")', "0", say("modal"), 'hand.tap("yes")', "0"], "open", name, shot="", RT_SHOT="")
         check("cut at both ends, as a new file", "SAID cut 1.4 7.3" in log and "SAID now" in log and len(films(d)) >= 2, f"{films(d)} {log}")
         check("made into a GIF", any(f.suffix == ".gif" and f.stat().st_size > 1000 for f in films(d)), f"{films(d)} {log}")
-        check("copied, shown and, after a question, thrown away", "file://" in d.clipboard.read_text(errors="replace") and "SAID ask" in log and "trash" in d.asked("gio") and code == 0, d.asked("gio") + log)
+        check("copied, shown and, after a question, thrown away", "file://" in clip(d) and "SAID ask" in log and "trash" in d.asked("gio") and code == 0, d.asked("gio") + log)
         check("nothing is wrong in its words, up to here", ours(log), log)
         code, log = d.run(program, ['chooser.set({ x: 100, y: 100, w: 500, h: 250 })', "0", 'hand.tap("film")', "0", 'hand.key("Escape")', "0", "0"], "record", shot="", RT_SHOT="")
         check("Escape during the count: no film", code == 0 and '"recording":false' in subprocess.run([str(program), "record", "state"], env=d.env, capture_output=True, text=True).stdout.replace(" ", ""), log)
         code, log = d.run(program, ['hand.tap("take desk")', "0", 'hand.tap("film")', "0", say('"all " + reel.hidden + JSON.stringify(reel.at)'), 'hand.tap("cancel")', "0"], "record", shot="", RT_SHOT="")
         check("when all is filmed there is no place for the pill", "SAID all true" in log, log)
+
+def start():
+    """The start window: what to take, how, and the last ones."""
+    with desk(out / "desk") as d:
+        d.answers["j/animations"] = [[{"name": "global", "overridden": False, "enabled": True, "speed": 8}, {"name": "windows", "overridden": True, "enabled": True, "speed": 2}, {"name": "windowsOut", "overridden": False, "enabled": True, "speed": 0}, {"name": "fade", "overridden": True, "enabled": True, "speed": 2}], []]
+        code, log = d.run(program, [say("mode + Rt.lists.recent.count"), 'hand.tap("home pointer")', "0", say('"pointer " + here.o.how.pointer'), 'hand.tap("start area")', *["0"] * 4, say('mode + " " + chooser.pointer + " [" + chooser.only + "]"'), 'hand.tap("desk", 420, 300)', "0", "0", say("mode"), 'hand.tap("save")', "0", "0"], "home")
+        check("a choice is kept for all of Pawprint", d.desktop().get("pawPointer") is True and "SAID pointer true" in log, str(d.desktop()) + log)
+        check("from there to an area, and to the editor", "SAID home0" in log and "SAID choose true []" in log and "SAID edit" in log and len(saved(d)) == 1, log)
+        check("nothing is wrong in its words", quiet(log), log)
+        code, log = d.run(program, [key("W"), *["0"] * 4, say('mode + " [" + chooser.only + "]"')], "home")
+        check("only a window, by its key", "SAID choose [window]" in log, log)
+        code, log = d.run(program, [key("S"), *["0"] * 5, say('mode + " " + here.sheet.w')], "home")
+        check("the screen at once", "SAID edit 960" in log, log)
+        name = saved(d)[0].name
+        code, log = d.run(program, ["root.height = 1300", "0", say("Rt.lists.recent.count"), f'hand.over("recent {name}")', "0", f'hand.tap("trash {name}")', "0", 'hand.tap("no")', "0", f'hand.over("recent {name}")', "0", f'hand.tap("copy {name}")', "0", f'hand.tap("recent {name}", 20, 60)', "0", "0", say('mode + " " + here.sheet.unsaved')], "home")
+        check("the last picture is there, can be copied and opened", "SAID 1" in log and "SAID edit false" in log and "file://" in clip(d) and "trash" not in d.asked("gio"), log)
+        code, log = d.run(program, ["root.width = 720; root.height = 480", 'hand.tap("goal film")', "0", say("here.tight + here.goal"), 'hand.find("home microphone").clicked()', "0"], "home")
+        check("in a small window, for films, with the microphone", "SAID truefilm" in log and d.desktop().get("pawSound") == "both" and quiet(log), str(d.desktop()) + log)
 
 for name, test in list(globals().items()):
     if name in ("choose", "tools", "picture", "words", "theme", "film", "start") and callable(test) and (not only or name in only): test()

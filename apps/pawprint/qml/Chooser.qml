@@ -28,9 +28,12 @@ Item {
     property real px: -1e6
     property real py: -1e6
     readonly property bool near: px > -1e5
+    // What is under the pointer is lit before it moves.
+    onStillChanged: if (!near && still.at && Rt.state.mode === "choose") over(still.at[0], still.at[1])
+    Connections { target: root.win; function onModeChanged() { if (root.win.mode === "choose" && !root.near && root.still.at) root.over(root.still.at[0], root.still.at[1]) } }
     property string color: ""
     /// Only this kind is lit: window, panel, screen or desk.
-    property string only: ""
+    property string only: Rt.state.only ?? ""
     property int depth: 0
     function over(x, y) {
         px = x; py = y;
@@ -61,6 +64,17 @@ Item {
     readonly property var hole: region ?? lit?.place ?? null
     readonly property var now: region ? thing ?? { sort: "area", id: "", title: "Area", app: "", place: region } : lit
     function name(t) { return !t ? "" : t.sort === "window" ? t.title || t.app || "Window" : t.sort === "area" ? "Area" : t.title }
+    /// Without a pointer: to the next thing in a direction.
+    function walk(dx, dy) {
+        const mid = p => ({ x: p.x + p.w / 2, y: p.y + p.h / 2 }), from = lit ? mid(lit.place) : { x: px, y: py };
+        let best = null, off = Infinity;
+        for (const t of still.things.filter(t => !only || t.sort === only).map(t => t.place).concat(only ? [] : still.screens)) {
+            const c = mid(t), along = (c.x - from.x) * dx + (c.y - from.y) * dy, side = Math.abs((c.x - from.x) * dy) + Math.abs((c.y - from.y) * dx);
+            if (along > 1 && along + side * 2 < off) { off = along + side * 2; best = c }
+        }
+        if (best) over(best.x, best.y);
+        return true;
+    }
     function clean(v) { return Math.round(v * fine) / fine }
     function within(r) {
         const a = still.all, x = clean(Math.max(a.x, r.x)), y = clean(Math.max(a.y, r.y));
@@ -173,15 +187,17 @@ Item {
             return true;
         }
         switch (event.key) {
-        case Qt.Key_Left: return nudge(-far, 0, alt);
-        case Qt.Key_Right: return nudge(far, 0, alt);
-        case Qt.Key_Up: return nudge(0, -far, alt);
-        case Qt.Key_Down: return nudge(0, far, alt);
+        case Qt.Key_Left: return region ? nudge(-far, 0, alt) : walk(-1, 0);
+        case Qt.Key_Right: return region ? nudge(far, 0, alt) : walk(1, 0);
+        case Qt.Key_Up: return region ? nudge(0, -far, alt) : walk(0, -1);
+        case Qt.Key_Down: return region ? nudge(0, far, alt) : walk(0, 1);
         case Qt.Key_Tab: if (region) return false; deeper(1); return true;
         case Qt.Key_Backtab: if (region) return false; deeper(-1); return true;
         case Qt.Key_Space: if (region) return false; hold(lit); return true;
         case Qt.Key_C: if (color) { Rt.call("words.copy", color); win.say(color + " copied") } return true;
         }
+        const kind = ({ w: "window", p: "panel", s: "screen", d: "desk" })[event.text];
+        if (kind && !region) { what(kind); return true }
         const tool = Tools.byKey(event.text.toUpperCase());
         if (tool && region && goal !== "film" && !["select", "crop"].includes(tool.id)) { studio.pick(studio.tool === tool.id ? "" : tool.id); return true }
         if (tool?.id === "select" && region) { studio.pick("select"); return true }

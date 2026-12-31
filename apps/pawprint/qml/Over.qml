@@ -20,7 +20,7 @@ Item {
         visible: r !== null
         room: root.shade
         x: root.shade.x_(r?.x ?? 0); y: root.shade.y_(r?.y ?? 0); width: r?.w ?? 0; height: r?.h ?? 0
-        onPressed: (name, x, y, mods) => { root.shade.forceActiveFocus(); root.chooser.press(x + root.screen.x, y + root.screen.y, name, mods) }
+        onPressed: (name, x, y, mods) => { root.shade.hold(); root.chooser.press(x + root.screen.x, y + root.screen.y, name, mods) }
         onPulled: (name, x, y, mods) => { root.chooser.over(x + root.screen.x, y + root.screen.y); root.chooser.drag(x + root.screen.x, y + root.screen.y, mods) }
         onReleased: root.chooser.release(0, 0)
     }
@@ -32,7 +32,7 @@ Item {
         active: here
         x: Math.max(8, Math.min(root.width - width - 8, root.dark.l))
         y: root.dark.t - height - 8 > 6 ? root.dark.t - height - 8 : Math.max(8, root.dark.t + 8)
-        sourceComponent: Tag { chooser: root.chooser }
+        sourceComponent: Tag { chooser: root.chooser; onFinished: root.shade.hold() }
     }
     Glass {
         id: glass

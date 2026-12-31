@@ -36,5 +36,5 @@ What is finished is in the [guides](../README.md#guides) and leaves this page. G
 
 ## Later
 
-- [ ] Move Den, Lupus Guard and Pawprint from Iced to Rt or Qt Quick, one at a time. Their logic
+- [ ] Move Lupus Guard and what is left of Den from Iced to Rt or Qt Quick. Their logic
   is already in crates without a window.

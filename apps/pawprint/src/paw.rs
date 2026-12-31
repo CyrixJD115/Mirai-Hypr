@@ -3,6 +3,7 @@
 
 use crate::files::Files;
 use crate::film;
+use crate::home;
 use crate::look;
 use crate::sheet::Sheet;
 use crate::still::{self, Later};
@@ -95,25 +96,34 @@ impl Paw {
 
     /// What the window is bound to that does not come from a picture.
     fn dress(&self, rt: &Handle) {
-        let store = lock(&self.store);
-        rt.set("look", look::of(&store));
+        rt.set("look", look::of(&lock(&self.store)));
+        self.follow(rt, false);
+    }
+
+    /// The files that others change what we show in; at home also the folders with the pictures.
+    fn follow(&self, rt: &Handle, home: bool) {
         let config = den_core::config_dir().join("furarchy");
         let mut all: Vec<PathBuf> = ["hypr-shell.json", "shell/config.json"].iter().map(|f| config.join(f)).collect();
-        all.extend(theme::folders().iter().map(|d| d.join(store.look().theme).join("colors.toml")));
+        all.extend(theme::folders().iter().map(|d| d.join(lock(&self.store).look().theme).join("colors.toml")));
+        all.extend(if home { home::folders().to_vec() } else { vec![] });
         rt.follow(all);
     }
 
     fn begin(self: &Arc<Self>, rt: &Handle) {
         let _ = self.rt.set(rt.clone());
         self.dress(rt);
-        let call = lock(&self.call).clone();
+        self.tell(rt, &lock(&self.call));
         rt.batch(|b| {
-            b.set("call", json!({ "goal": format!("{:?}", call.goal).to_lowercase(), "then": call.then, "how": call.how, "sound": call.sound }));
             b.set("tools", std::fs::read(memory_file()).ok().and_then(|t| serde_json::from_slice::<Value>(&t).ok()).map_or(json!({}), |v| v["tools"].clone()));
             b.set("can", json!({ "words": installed("tesseract"), "codes": installed("zbarimg"), "film": installed("wf-recorder"), "ffmpeg": installed("ffmpeg"), "trash": installed("gio") }));
             // A test has all windows in one, where it can reach them.
             b.set("inside", std::env::var_os("PAWPRINT_INSIDE").is_some());
         });
+    }
+
+    /// What is to be chosen for, and how it is set already.
+    fn tell(&self, rt: &Handle, call: &Call) {
+        rt.set("call", json!({ "goal": format!("{:?}", call.goal).to_lowercase(), "then": call.then, "how": call.how, "sound": call.sound }));
     }
 
     fn fail(&self, rt: &Handle, e: &str) {
@@ -180,7 +190,11 @@ impl Paw {
                 }
                 Err(e) => self.fail(rt, &e),
             },
-            Next::Home => rt.set("mode", "home"),
+            Next::Home => {
+                home::show(rt, &lock(&self.store));
+                self.follow(rt, true);
+                rt.set("mode", "home");
+            }
             Next::Filming(_) => {
                 // Begun by words alone: the window knows no screens yet.
                 if let Ok(files) = still::look() {
@@ -219,12 +233,10 @@ impl Paw {
     fn show(&self, rt: &Handle) -> std::result::Result<(), String> {
         let mut sheet = lock(&self.sheet);
         let Some(s) = sheet.as_mut() else { return Ok(()) };
-        // All of the desk is on the screens already.
         let base = s.base();
         let is = Arc::as_ptr(&base) as usize;
-        let choosing = rt.get::<String>("mode").is_ok_and(|m| m == "choose");
         let mut shown = lock(&self.shown);
-        if !choosing && *shown != is {
+        if !s.desk && *shown != is {
             s.based(self.files.write(&base)?);
             *shown = is;
         }
@@ -247,7 +259,8 @@ impl Paw {
             let later = lock(&self.still).clone();
             let still = later.get()?;
             let (base, _) = still.cut(still.desk.all, false)?;
-            let sheet = Sheet::new(base, "Desk".into(), self.fonts(), self.frame());
+            let mut sheet = Sheet::new(base, "Desk".into(), self.fonts(), self.frame());
+            sheet.desk = true;
             lock(&self.sheet).get_or_insert(sheet);
         }
         Ok(())
@@ -437,6 +450,11 @@ pub fn run(paw: Paw, next: Next, began: Instant) -> ExitCode {
         .changed(move |rt, _| {
             lock(&heard.store).read_again();
             heard.dress(rt);
+            if rt.get::<String>("mode").is_ok_and(|m| m == "home") {
+                home::show(rt, &lock(&heard.store));
+                heard.follow(rt, true);
+                rt.emit("look again", ());
+            }
         })
         .finish(move |_| last.files.clear())
         // For the test that measures how long it took until something was seen.
@@ -500,6 +518,35 @@ pub fn run(paw: Paw, next: Next, began: Instant) -> ExitCode {
         }))
         .on("remember", on(|p, _, tools| {
             p.remember(tools);
+            Ok(Value::Null)
+        }))
+        // ---- the start window ----
+        .background("recent", beside(|p, _, _| {
+            home::recent(p.rt.get().ok_or("too early")?);
+            Ok(Value::Null)
+        }))
+        .on("choice", on(|p, rt, a| {
+            Choices::set(a[0].as_str().unwrap_or_default(), a[1].clone())?;
+            let mut store = lock(&p.store);
+            store.read_again();
+            home::show(rt, &store);
+            Ok(Value::Null)
+        }))
+        // The window has gone. When nothing of it is seen any more, it begins.
+        .on("start", on(|p, rt, a| {
+            let go: home::Go = serde_json::from_value(a)?;
+            rt.set("mode", "");
+            rt.set("only", if matches!(go.what.as_str(), "window" | "panel") { go.what.as_str() } else { "" });
+            thread::sleep(home::fading());
+            let next = go.call(&lock(&p.call)).go()?;
+            if let Next::Choose(call) = &next {
+                p.tell(rt, call);
+            }
+            p.go(rt, next);
+            Ok(Value::Null)
+        }))
+        .on("open", on(|p, rt, file| {
+            p.go(rt, Next::Open(file.as_str().unwrap_or_default().into()));
             Ok(Value::Null)
         }))
         // ---- films ----

@@ -46,6 +46,17 @@ check "then the picture is in a window" 'hyprctl clients | grep -q "class: pawpr
 wtype -k Escape; sleep .5
 grep -vE " after [0-9]+ ms|host portal|^$" "$OUT/say.log" >"$OUT/wrong.log"; kill $P 2>/dev/null; sleep .4
 
+# Dragged by its dots from one window into another one, which then has it.
+magick -size 640x400 xc:'#40C080' "$OUT/green.png"; magick -size 500x300 xc:'#8040C0' "$OUT/violet.png"
+hyprctl eval 'hl.window_rule({ name = "two", match = { class = "^pawprint$" }, float = true, size = "900 600" })' >/dev/null
+"$PROGRAM" open "$OUT/green.png" >"$OUT/a.log" 2>&1 & A=$!; sleep 2; "$PROGRAM" open "$OUT/violet.png" >"$OUT/b.log" 2>&1 & B=$!; sleep 2.5
+move() { hyprctl dispatch "hl.dsp.window.move({ window = 'pid:$1', x = $2, y = $3, relative = false })" >/dev/null; }
+move $A 20 40; move $B 960 40; sleep .8; grim -o WAYLAND-1 "$OUT/drag-before.png"
+# The dots are the second sign from the left of those on the right below.
+"$MOUSE" hold $(at $((20 + ${DOTS:-487})) $((40 + 573))) $(at 1450 300); sleep 1.2; grim -o WAYLAND-1 "$OUT/drag-after.png"
+check "a picture can be dragged into another window" '[ "$(magick "$OUT/drag-after.png" -format "%[hex:p{1300,300}]" info: | cut -c1-6)" = 40C080 ]'
+grep -hE "[.]qml" "$OUT/a.log" "$OUT/b.log" >>"$OUT/wrong.log"; kill $A $B 2>/dev/null; sleep .5
+
 # A film of an area, with the real recorder: the pill and the rim are never in it.
 pawed() { hyprctl -j layers | jq -r --arg n "$1" '[.[] | .levels[][] | select(.namespace == $n)] | length'; }
 # Somewhere on the first screen, which the mouse counts as all of both.

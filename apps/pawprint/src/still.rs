@@ -21,6 +21,8 @@ pub struct Files {
     pub desk: Desk,
     screens: Vec<PathBuf>,
     pointer: Option<(Place, PathBuf)>,
+    /// So that what is under it is lit before it moves.
+    at: Option<(f64, f64)>,
 }
 
 fn grim(args: &[&str], file: &Path) -> Result<Child, String> {
@@ -36,7 +38,7 @@ fn done(child: Child) -> Result<(), String> {
 /// is really seen the shell says a little later: see `Files::narrow`.
 pub fn look() -> Result<Files, String> {
     let desk = desk::quick()?;
-    if desk.screens.is_empty() { Err("there is no screen".into()) } else { Ok(Files { desk, screens: vec![], pointer: None }) }
+    if desk.screens.is_empty() { Err("there is no screen".into()) } else { Ok(Files { desk, screens: vec![], pointer: None, at: None }) }
 }
 
 /// All screens in one moment, into files that the window can show.
@@ -50,7 +52,8 @@ pub fn freeze(dir: &Path, Files { desk, .. }: Files) -> Result<Files, String> {
     }
     // Small enough to cost nothing, so that it can still be switched on.
     let at = den_core::hypr::json("cursorpos").unwrap_or_default();
-    let around = at["x"].as_f64().zip(at["y"].as_f64()).and_then(|(x, y)| {
+    let at = at["x"].as_f64().zip(at["y"].as_f64());
+    let around = at.and_then(|(x, y)| {
         let on = desk.screens.iter().find(|s| s.place.has(x, y))?;
         Place { x: x.round() - 64.0, y: y.round() - 64.0, w: 128.0, h: 128.0 }.within(&on.place)
     });
@@ -62,7 +65,7 @@ pub fn freeze(dir: &Path, Files { desk, .. }: Files) -> Result<Files, String> {
         }
     }
     children.into_iter().try_for_each(done)?;
-    Ok(Files { desk, screens, pointer })
+    Ok(Files { desk, screens, pointer, at })
 }
 
 impl Files {
@@ -76,7 +79,7 @@ impl Files {
             json!({ "name": s.name, "x": s.place.x, "y": s.place.y, "w": s.place.w, "h": s.place.h, "scale": s.scale, "focused": s.focused, "file": self.screens.get(i) })
         }).collect();
         let pointer = self.pointer.as_ref().map(|(p, file)| json!({ "x": p.x, "y": p.y, "w": p.w, "h": p.h, "file": file }));
-        json!({ "all": self.desk.all, "screens": screens, "things": self.desk.things, "pointer": pointer })
+        json!({ "all": self.desk.all, "screens": screens, "things": self.desk.things, "pointer": pointer, "at": self.at })
     }
 
     pub fn load(self) -> Result<Still, String> {

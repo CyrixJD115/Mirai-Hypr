@@ -181,7 +181,12 @@ Item {
                 else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && !(event.modifiers & Qt.ShiftModifier)) { root.studio.finish(); root.forceActiveFocus(); event.accepted = true }
             }
         }
-        Small { anchors { top: parent.bottom; topMargin: 12 } text: "Enter: done · Shift Enter: another line"; color: Look.dim; style: Text.Outline; styleColor: Look.fade(Look.ink, 0.8) }
+        Frame {
+            anchors { top: parent.bottom; topMargin: 14 }
+            small: true; solid: 0.94
+            width: how.implicitWidth + 22; height: 27
+            Small { id: how; anchors.centerIn: parent; text: "Enter: done · Shift Enter: another line"; color: Look.dim }
+        }
     }
     Connections {
         target: root.studio

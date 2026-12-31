@@ -51,6 +51,8 @@ pub struct Sheet {
     pub fonts: Arc<Fonts>,
     /// For the name of the file.
     pub title: String,
+    /// All of the desk, which is on the screens already and needs no file.
+    pub desk: bool,
 }
 
 /// Enough to draw with, taken in a moment: the sheet itself is free meanwhile.
@@ -83,7 +85,7 @@ fn number(v: impl Serialize) -> u64 {
 impl Sheet {
     pub fn new(base: RgbaImage, title: String, fonts: Arc<Fonts>, frame: Frame) -> Self {
         let now = Now { base: Arc::new(base), marks: vec![], crop: None, frame };
-        Self { kept: now.clone(), now, past: vec![], next: vec![], seen: vec![], last: String::new(), ids: 0, base: String::new(), fonts, title }
+        Self { kept: now.clone(), now, past: vec![], next: vec![], seen: vec![], last: String::new(), ids: 0, base: String::new(), fonts, title, desk: false }
     }
 
     pub fn size(&self) -> (u32, u32) {

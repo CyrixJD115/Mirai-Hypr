@@ -9,6 +9,7 @@ Item {
     readonly property var r: chooser.region
     readonly property var p: chooser.hole ?? ({ x: 0, y: 0, w: 0, h: 0 })
     readonly property real fine: chooser.fine
+    signal finished()
     width: line.width + 20; height: 30
     Frame { anchors.fill: parent; small: true; solid: 0.94 }
     component Number: Rectangle {
@@ -34,7 +35,7 @@ Item {
             Keys.onPressed: event => {
                 const by = event.key === Qt.Key_Up ? 1 : event.key === Qt.Key_Down ? -1 : 0;
                 if (by) { number.chosen(number.value + by * (event.modifiers & Qt.ShiftModifier ? 10 : 1)); text = Qt.binding(() => number.value); event.accepted = true }
-                else if (event.key === Qt.Key_Escape) { root.parent.forceActiveFocus(); event.accepted = true }
+                else if (event.key === Qt.Key_Escape) { root.finished(); event.accepted = true }
             }
             // Not by `accepted`: Qt hands the key on then, and that would take the picture.
             function use(event) { if (acceptableInput) number.chosen(parseInt(text)); text = Qt.binding(() => number.value); selectAll(); event.accepted = true }
