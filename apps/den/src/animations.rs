@@ -4,33 +4,27 @@ use fur_ui::holo::Panel;
 use crate::app::{self, Den};
 use crate::rows::{heading, page, sections_where};
 use crate::plugs;
-use den_core::settings::desk::{ANIMS, Anim, Curve, styles};
+use den_core::curve::{CURVES, DAMPING, Edit, STIFFNESS, STYLES, TIME, current};
+use den_core::film::EFFECTS;
+use den_core::settings::desk::{ANIMS, Curve};
 use fur_ui::curve::{Editor, Film};
-use fur_ui::effect::{COUNT, Preview, SURPRISE, Timing};
+use fur_ui::effect::{COUNT, Preview, Timing};
 use fur_ui::widgets::{El, Tone, arrive, caps, gap, label, press, slide, toggle};
 use fur_ui::{fade, mix};
 use iced::widget::{button, column, container, mouse_area, row, space, text};
 use iced::{Border, Center, Fill, Shadow, Vector, mouse};
-use std::collections::BTreeMap;
-use std::sync::LazyLock;
 use std::time::Instant;
 
 type M = app::Message;
 
 #[derive(Clone, Debug)]
 pub enum Message {
-    Style(usize),
+    Edit(Edit),
     Choose(&'static str),
-    On(bool),
-    Time(f64),
-    Curve(Curve),
-    How(&'static str),
     /// A window effect, for opening, closing or both.
     Effect(i32, bool, bool),
     Replay,
     Pause,
-    /// Everything slower or faster.
-    Scale(f32),
 }
 
 pub struct State {
@@ -86,58 +80,13 @@ mod tests {
     }
 }
 
-const CURVES: [(&str, Curve); 7] = [
-    ("Glide", Curve::Bezier([0.23, 1.0, 0.32, 1.0])),
-    ("Even", Curve::Bezier([0.65, 0.0, 0.35, 1.0])),
-    ("Straight", Curve::Bezier([0.5, 0.5, 0.5, 0.5])),
-    ("Overshoot", Curve::Bezier([0.34, 1.45, 0.64, 1.0])),
-    ("Spring", Curve::Spring([238.0, 24.0])),
-    ("Bouncy", Curve::Spring([220.0, 13.0])),
-    ("Rubber", Curve::Spring([160.0, 7.0])),
-];
-
-type Style = (&'static str, &'static str, BTreeMap<String, Anim>);
-static STYLES: LazyLock<Vec<Style>> = LazyLock::new(styles);
-
-/// Until something is chosen Hyprland is close to "Smooth".
-fn current(den: &Den) -> &BTreeMap<String, Anim> {
-    let kept = den.store.animations();
-    if kept.is_empty() { &STYLES[0].2 } else { kept }
-}
-
-/// The new set after an edit, and what to call it when undoing.
-pub fn edit(den: &Den, m: &Message) -> Option<(String, BTreeMap<String, Anim>)> {
-    if let Message::Style(i) = m {
-        let (name, _, set) = STYLES.get(*i)?;
-        return Some((format!("{name} animations"), set.clone()));
-    }
-    let mut all = current(den).clone();
-    if let Message::Scale(by) = m {
-        all.values_mut().for_each(|a| a.time = (a.time * by).clamp(0.3, 30.0));
-        return Some(("Animation speed".into(), all));
-    }
-    let a = all.get_mut(den.anim.chosen)?;
-    match m {
-        Message::On(on) => a.on = *on,
-        Message::Time(t) => a.time = *t as f32,
-        Message::Curve(c) => a.curve = *c,
-        Message::How(s) => a.style = (*s).into(),
-        _ => return None,
-    }
-    let name = ANIMS.iter().find(|x| x.0 == den.anim.chosen)?.1;
-    Some((name.into(), all))
-}
-
 fn send(m: Message) -> M {
     M::Anim(m)
 }
 
-/// What each window effect does, in the order they are shown.
-const EFFECTS: [(i32, &str); COUNT as usize] = [
-    (7, "A line opens into a frame"), (8, "Points of light gather"), (9, "A bar reads it into being"), (10, "Opens from the centre"), (11, "Unfolds like an accordion"),
-    (12, "Along glowing traces"), (13, "A quiet diagonal wipe"), (0, "Swirls into the core"), (1, "Eaten by a glowing edge"), (2, "Falls apart into grains"),
-    (3, "A signal that breaks up"), (4, "Switched off like a tube"), (5, "Turns over, tile by tile"), (SURPRISE, "Another one each time"),
-];
+fn edit(e: Edit) -> M {
+    send(Message::Edit(e))
+}
 
 /// Every window effect, playing: opening, a moment there, and closing, with
 /// the times, glow and colour that windows get.
@@ -225,7 +174,7 @@ fn effects(den: &Den) -> El<'_, M> {
 
 pub fn view(den: &Den) -> El<'_, M> {
     let time = den.seconds();
-    let now = current(den);
+    let now = current(&den.store);
     let (a1, k1) = den.arriving(4);
     let sets = &*STYLES;
     let mut grid = column![].spacing(14);
@@ -245,7 +194,7 @@ pub fn view(den: &Den) -> El<'_, M> {
                 shadow: Shadow { color: fade(k.accent, if on { 0.25 } else { 0.25 * hot }), offset: Vector::ZERO, blur_radius: 22.0 },
                 ..Default::default()
             });
-            let card = mouse_area(body).on_enter(M::Hover(key.clone(), true)).on_exit(M::Hover(key, false)).on_press(send(Message::Style(i))).interaction(mouse::Interaction::Pointer);
+            let card = mouse_area(body).on_enter(M::Hover(key.clone(), true)).on_exit(M::Hover(key, false)).on_press(edit(Edit::Style(i))).interaction(mouse::Interaction::Pointer);
             cells = cells.push(container(arrive(k, a, card)).width(Fill));
         }
         for _ in line.len()..across {
@@ -253,7 +202,7 @@ pub fn view(den: &Den) -> El<'_, M> {
         }
         grid = grid.push(cells);
     }
-    let speed = row![caps("Styles", k1.second), space().width(Fill), press(k1, Tone::Quiet, "", "Slower", Some(send(Message::Scale(1.25)))), press(k1, Tone::Quiet, "", "Faster", Some(send(Message::Scale(0.8))))].align_y(Center);
+    let speed = row![caps("Styles", k1.second), space().width(Fill), press(k1, Tone::Quiet, "", "Slower", Some(edit(Edit::Scale(1.25)))), press(k1, Tone::Quiet, "", "Faster", Some(edit(Edit::Scale(0.8))))].align_y(Center);
 
     // One by one.
     let (a3, k) = den.arriving(13);
@@ -272,18 +221,18 @@ pub fn view(den: &Den) -> El<'_, M> {
     let (_, name, hows) = ANIMS.iter().find(|a| a.0 == den.anim.chosen).unwrap_or(&ANIMS[0]);
     let mut editor = column![].spacing(14).width(Fill);
     if let Some(a) = now.get(den.anim.chosen) {
-        editor = editor.push(row![caps(name, k.accent), space().width(Fill), toggle(k, a.on, Some(send(Message::On(!a.on))))].align_y(Center));
-        editor = editor.push(row![label("Takes", 13.0, k.dim), slide(k, (0.5, 20.0, 0.1), a.time as f64, |t| send(Message::Time(t))), label(format!("{:.0} ms", a.time * 100.0), 13.0, k.fg)].spacing(14).align_y(Center));
-        editor = editor.push(Editor { curve: a.curve, time, skin: k, on_change: |c| send(Message::Curve(c)) }.view(210.0));
-        editor = editor.push(row(CURVES.iter().map(|(n, c)| press(k, if *c == a.curve { Tone::Main } else { Tone::Quiet }, "", n, Some(send(Message::Curve(*c)))))).spacing(2).wrap());
+        editor = editor.push(row![caps(name, k.accent), space().width(Fill), toggle(k, a.on, Some(edit(Edit::On(!a.on))))].align_y(Center));
+        editor = editor.push(row![label("Takes", 13.0, k.dim), slide(k, TIME, a.time as f64, |t| edit(Edit::Time(t))), label(format!("{:.0} ms", a.time * 100.0), 13.0, k.fg)].spacing(14).align_y(Center));
+        editor = editor.push(Editor { curve: a.curve, time, skin: k, on_change: |c| edit(Edit::Curve(c)) }.view(210.0));
+        editor = editor.push(row(CURVES.iter().map(|(n, c)| press(k, if *c == a.curve { Tone::Main } else { Tone::Quiet }, "", n, Some(edit(Edit::Curve(*c)))))).spacing(2).wrap());
         if let Curve::Spring([stiff, damp]) = a.curve {
-            let part = |n: &'static str, range, v: f32, make: fn(f64, f32) -> Curve, other: f32| row![container(label(n, 13.0, k.dim)).width(80), slide(k, range, v as f64, move |x| send(Message::Curve(make(x, other)))), container(label(format!("{v:.0}"), 13.0, k.fg)).width(40)].spacing(14).align_y(Center);
-            editor = editor.push(part("Stiffness", (20.0, 600.0, 1.0), stiff, |x, d| Curve::Spring([x as f32, d]), damp)).push(part("Damping", (2.0, 60.0, 1.0), damp, |x, s| Curve::Spring([s, x as f32]), stiff));
+            let part = |n: &'static str, range, v: f32, make: fn(f64, f32) -> Curve, other: f32| row![container(label(n, 13.0, k.dim)).width(80), slide(k, range, v as f64, move |x| edit(Edit::Curve(make(x, other)))), container(label(format!("{v:.0}"), 13.0, k.fg)).width(40)].spacing(14).align_y(Center);
+            editor = editor.push(part("Stiffness", STIFFNESS, stiff, |x, d| Curve::Spring([x as f32, d]), damp)).push(part("Damping", DAMPING, damp, |x, s| Curve::Spring([s, x as f32]), stiff));
         } else {
             editor = editor.push(label("Drag the two handles. Above the upper line it overshoots.", 11.0, k.dim));
         }
         if !hows.is_empty() {
-            editor = editor.push(row(hows.iter().map(|(v, n)| press(k, if *v == a.style { Tone::Main } else { Tone::Quiet }, "", n, Some(send(Message::How(v)))))).spacing(2).wrap());
+            editor = editor.push(row(hows.iter().map(|(v, n)| press(k, if *v == a.style { Tone::Main } else { Tone::Quiet }, "", n, Some(edit(Edit::How((*v).into())))))).spacing(2).wrap());
         }
     }
     let single = column![container(caps("One by one", k.second)).padding([0, 18]), gap(9), container(row![list, editor].spacing(26)).padding(16).panel(k, 22.0)];
@@ -293,18 +242,7 @@ pub fn view(den: &Den) -> El<'_, M> {
     let on = den.store.plugins().get("vortex") == Some(&true);
     let plugin = den.plugs.plugins.iter().find(|p| p.name == "vortex");
     let idle = den.plugs.busy.is_empty();
-    let needs_build = plugin.is_some_and(|p| p.stale || !p.fits || p.held);
-    let state = if den.plugs.busy == "vortex" {
-        "Building Vortex for your version of Hyprland…"
-    } else if plugin.is_some_and(|p| p.held) {
-        "Vortex was paused after Hyprland exited. Rebuild it before using effects."
-    } else if needs_build && on {
-        "Build the current version of Vortex to use all the available effects."
-    } else if on {
-        "Choose separate opening and closing effects. Use Hologram for shell panels."
-    } else {
-        "Enable Vortex to choose opening and closing effects for your windows."
-    };
+    let (state, needs_build) = den_core::plugins::effects(plugin, on, den.plugs.busy == "vortex");
     let rebuild = (needs_build && on).then(|| press(ink, Tone::Quiet, "", "Rebuild", idle.then(|| M::Plugs(plugs::Message::Rebuild("vortex".into())))));
     let preview = press(ink, Tone::Main, "\u{F040A}", "Preview", idle.then_some(M::Own(&["preview"])));
     let switch = toggle(ink, on, idle.then(|| M::Plugs(plugs::Message::Plugin("vortex".into(), !on))));

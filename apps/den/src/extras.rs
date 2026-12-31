@@ -309,7 +309,7 @@ impl Den {
             Message::Glow => return run(s, "lights", Box::new(|| extras::light(&den_core::theme::palette().accent).map(|()| String::new()))),
             Message::Thermal(edit) => {
                 let old = den_core::gaming::thermal::curve(&self.store);
-                let (points, i) = crate::performance::edited(old.clone(), s.games.chosen, edit);
+                let (points, i) = den_core::tuner::edited(old.clone(), s.games.chosen, edit);
                 s.games.chosen = i;
                 if points != old {
                     let result = self.store.set("desktop:gameCurve", den_core::tuner::to_json(&points));

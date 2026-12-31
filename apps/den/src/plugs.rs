@@ -59,21 +59,9 @@ fn send(m: Message) -> M {
 /// Build one if it must be, let it prove itself if it is not ours, and
 /// switch it on.
 pub fn switch(s: &mut Store, name: &str, on: bool) -> Result<(), String> {
-    ready(name, on)?;
+    plugins::ready(name, on)?;
     s.learn_plugins();
     s.set_plugin(name, on)
-}
-
-/// The slow half of [`switch`].
-pub fn ready(name: &str, on: bool) -> Result<(), String> {
-    let p = plugins::find(name)?;
-    if on && (!p.fits || p.held || p.stale) {
-        plugins::build(name)?;
-        if p.from != From::FurArchy {
-            plugins::attempt(name)?;
-        }
-    }
-    Ok(())
 }
 
 pub fn addon_value(den: &Den, name: &str, key: &str) -> Value {
@@ -182,7 +170,7 @@ impl Den {
             Message::Open(id) => self.plugs.open = if self.plugs.open == id { String::new() } else { id },
             Message::Plugin(name, on) => {
                 self.plugs.busy.clone_from(&name);
-                return app::beside(move || { let r = ready(&name, on); (name, on, r) }, |(n, on, r)| send(if on { Message::Built(n, r) } else { Message::Built(format!("-{n}"), r) }));
+                return app::beside(move || { let r = plugins::ready(&name, on); (name, on, r) }, |(n, on, r)| send(if on { Message::Built(n, r) } else { Message::Built(format!("-{n}"), r) }));
             }
             Message::Built(name, r) => {
                 self.plugs.busy.clear();
