@@ -174,9 +174,10 @@ fn disk(path: &std::ffi::CStr) -> Option<(u64, u64)> {
     (unsafe { libc::statvfs(path.as_ptr(), &mut s) } == 0).then(|| (s.f_blocks as u64 * s.f_frsize as u64, s.f_bavail as u64 * s.f_frsize as u64))
 }
 
-/// The first one there is. Some computers call it BAT1.
+/// The first one there is. Some computers call it BAT1. A test has a folder of its own.
 pub fn battery() -> Option<PathBuf> {
-    let mut all: Vec<_> = std::fs::read_dir("/sys/class/power_supply").ok()?.flatten().map(|e| e.path()).filter(|p| p.file_name().is_some_and(|n| n.as_encoded_bytes().starts_with(b"BAT"))).collect();
+    let from = std::env::var_os("FURARCHY_POWER_SUPPLY").map_or_else(|| "/sys/class/power_supply".into(), PathBuf::from);
+    let mut all: Vec<_> = std::fs::read_dir(from).ok()?.flatten().map(|e| e.path()).filter(|p| p.file_name().is_some_and(|n| n.as_encoded_bytes().starts_with(b"BAT"))).collect();
     all.sort();
     all.into_iter().next()
 }

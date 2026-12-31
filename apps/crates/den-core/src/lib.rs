@@ -22,6 +22,7 @@ pub mod machine;
 pub mod packs;
 pub mod plugins;
 pub mod runner;
+pub mod screens;
 pub mod settings;
 pub mod style;
 pub mod theme;

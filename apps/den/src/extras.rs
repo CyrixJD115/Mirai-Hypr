@@ -6,7 +6,6 @@ use fur_ui::holo::Panel;
 use crate::app::{self, Den};
 use crate::rows::{heading, page, sections};
 use den_core::extras::{self, MODELS, Phone, Ring, Voice};
-use den_core::settings::desk::{Act, Bind, normal};
 use fur_ui::widgets::{El, Tone, arrive, caps, gap, icon, label, press, toggle};
 use fur_ui::{FONT, Skin};
 use iced::widget::{Column, column, container, row, text};
@@ -94,8 +93,8 @@ fn missing<'a>(k: Skin, what: &'static str, package: &'static str) -> El<'a, M> 
 
 /// The keys that run a command, or a button that gives it some.
 fn shortcut<'a>(den: &Den, k: Skin, name: &'static str, command: &'static str, keys: &'static str) -> El<'a, M> {
-    match den.store.binds().iter().find(|b| matches!(&b.act, Act::Run { command: c } if c == command)) {
-        Some(b) => item(k, name, "Change it under Shortcuts", press(k, Tone::Quiet, "", &b.keys, Some(M::Go(app::Page::Keys)))),
+    match extras::keys_for(&den.store, command) {
+        Some(has) => item(k, name, "Change it under Shortcuts", press(k, Tone::Quiet, "", has, Some(M::Go(app::Page::Keys)))),
         None => item(k, name, format!("It has no shortcut yet. {keys} is free to use or change."), press(k, Tone::Main, icon::PLUS, "Add it", Some(send(Message::Shortcut(name, command, keys))))),
     }
 }
@@ -267,17 +266,11 @@ impl Den {
             Message::VoiceOn(on) => return run(s, "voice", Box::new(move || extras::voice_on(on).map(|()| String::new()))),
             Message::Model(name) => {
                 let n = name.clone();
-                return run(s, &n, Box::new(move || extras::voice_model(&name).map(|()| format!("{name} listens now."))));
+                return run(s, &n, Box::new(move || extras::voice_model(&name, &mut |_| {}).map(|()| format!("{name} listens now."))));
             }
             Message::Language(l) => return run(s, "voice", Box::new(move || extras::voice_language(l).map(|()| String::new()))),
             Message::Shortcut(name, command, keys) => {
-                let mut all = self.store.binds().to_vec();
-                if let Some(b) = all.iter().find(|b| normal(&b.keys) == normal(keys)) {
-                    self.say(format!("{keys} is taken by {}. Add it under Shortcuts with other keys.", b.name), true, false);
-                    return Task::none();
-                }
-                all.push(Bind { keys: keys.into(), name: name.into(), group: "Tools".into(), act: Act::Run { command: command.into() }, locked: false, repeat: false });
-                let result = self.store.set_binds(&format!("Shortcut {keys}"), &all);
+                let result = extras::add_keys(&mut self.store, name, command, keys);
                 self.changed(result);
             }
             Message::Phones(Ok(all)) => s.phones = Some(all),

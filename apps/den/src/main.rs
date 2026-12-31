@@ -112,6 +112,9 @@ den: control the Mirai desktop
 ";
 
 fn main() -> ExitCode {
+    if den_core::screens::watch_over() {
+        return ExitCode::SUCCESS;
+    }
     // Preserve every game argument, including --json and non-UTF-8 paths.
     let mut launch = std::env::args_os().skip(1);
     if launch.by_ref().take(3).eq(["game", "run", "--"]) {
