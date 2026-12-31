@@ -1,7 +1,7 @@
 """A made-up computer for the pages about the computer itself: one stand-in for nmcli, pactl and all
 the others, which answers as they do and remembers what it was told. `c = Computer(d)`, then `c["light"]`.
 `c.slow("nmcli --ask", 3)` and `c.fail("pactl", "Connection refused")` go by how the command begins."""
-import fcntl, json, os, sys
+import fcntl, json, os, sys, threading
 
 BUDS, PAD, NEW = "AC:80:0A:11:22:33", "E4:17:D8:44:55:66", "00:1A:7D:DA:71:13"
 STATE = {
@@ -35,6 +35,13 @@ STATE = {
 NAMES = "nmcli bluetoothctl pactl powerprofilesctl brightnessctl busctl checkupdates yay flatpak openrgb voxtype kdeconnect-cli systemctl".split()
 
 
+def inside(outer, inner):
+    """What has a name within something else that has one, for `hand` and `say`."""
+    return f'(i => {{ const f = i => {{ if (i.objectName === "{inner}") return i; for (const c of i.children) {{ const h = f(c); if (h) return h }} return null }}; return f(i) }})(hand.find("{outer}"))'
+def clean(log): return all("SAID" in l for l in log.strip().splitlines())
+def said(log): return [l.split("SAID ", 1)[1] for l in log.splitlines() if "SAID " in l]
+
+
 class Computer:
     def __init__(self, desk, battery={"status": "Discharging", "capacity": 47, "energy_now": 28200000, "energy_full": 59900000, "energy_full_design": 70070000, "power_now": 14300000, "cycle_count": 69}, models=("base.en",), **state):
         self.at, self.desk = desk.tools / "computer.json", desk
@@ -55,6 +62,7 @@ class Computer:
         new = self.at.with_suffix(".new"); new.write_text(json.dumps(state)); os.replace(new, self.at)
     def __getitem__(self, k): return self.read()[k]
     def __setitem__(self, k, v): self.write(self.read() | {k: v})
+    def later(self, seconds, act): threading.Timer(seconds, act).start()
     def slow(self, what, seconds): self["slow"] = self["slow"] | {what: seconds}
     def fail(self, what, words): self["fail"] = self["fail"] | {what: words}
     def heals(self): self["fail"] = {}

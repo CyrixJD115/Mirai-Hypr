@@ -130,6 +130,10 @@ fn save(shared: &Shared, touched: &mpsc::Receiver<()>) {
 }
 
 fn main() -> ExitCode {
+    // Started by itself, to put back screens that nobody can see.
+    if den_core::screens::watch_over() {
+        return ExitCode::SUCCESS;
+    }
     light::begin();
     let (s, hear) = Shared::new(Den::open());
     let saver = s.clone();
