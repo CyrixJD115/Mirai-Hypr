@@ -20,6 +20,7 @@ pub mod live;
 pub mod voice;
 pub mod machine;
 pub mod packs;
+pub mod paw;
 pub mod plugins;
 pub mod runner;
 pub mod settings;

@@ -1,8 +1,13 @@
 //! Pictures of the screen.
 
-use crate::desk::{self, Place};
-use image::RgbaImage;
+use crate::desk::{self, Desk, Place, Screen, Sort, Thing};
+use crate::dress;
+use image::{RgbaImage, imageops};
 use serde::{Deserialize, Serialize};
+use std::path::PathBuf;
+use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
 #[serde(tag = "what", rename_all = "lowercase")]
@@ -46,50 +51,271 @@ pub struct Shot {
     pub title: String,
 }
 
-fn grim(args: &[&str]) -> Result<RgbaImage, String> {
-    let png = crate::run("grim", &[args, &["-t", "png", "-l", "1", "-"]].concat())?;
-    image::load_from_memory(&png).map(|i| i.to_rgba8()).map_err(|e| e.to_string())
+/// How long a program may take that asks Hyprland for a picture. It answers with the
+/// next frame, and for a window that is on no screen there is never one.
+const PATIENCE: Duration = Duration::from_millis(1500);
+
+fn grim(args: &[&str]) -> Result<Child, String> {
+    Command::new("grim").args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().map_err(|e| format!("grim: {e}"))
+}
+
+/// What grim answers, or why it does not.
+fn answer(mut child: Child) -> Result<Vec<u8>, String> {
+    use std::io::Read;
+    let (mut out, mut err) = (child.stdout.take().ok_or("no way out")?, child.stderr.take().ok_or("no way out")?);
+    let (tell, hear) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let mut all = Vec::with_capacity(1 << 20);
+        let _ = tell.send(out.read_to_end(&mut all).map(|_| all));
+    });
+    let all = match hear.recv_timeout(PATIENCE) {
+        Ok(all) => all.map_err(|e| e.to_string())?,
+        Err(_) => {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err("Hyprland gives no picture of it".into());
+        }
+    };
+    if child.wait().is_ok_and(|s| s.success()) {
+        return Ok(all);
+    }
+    let mut said = String::new();
+    let _ = err.read_to_string(&mut said);
+    Err(if said.trim().is_empty() { "grim did not work".into() } else { format!("grim: {}", said.trim()) })
+}
+
+/// The simplest format there is, which costs next to nothing to write and read.
+pub fn ppm(data: &[u8]) -> Option<RgbaImage> {
+    let (mut at, mut words) = (0, [0usize; 3]);
+    if data.get(..2)? != b"P6" {
+        return None;
+    }
+    at += 2;
+    for word in &mut words {
+        while data.get(at)?.is_ascii_whitespace() { at += 1 }
+        while let Some(d) = data.get(at).filter(|d| d.is_ascii_digit()) {
+            *word = *word * 10 + usize::from(d - b'0');
+            at += 1;
+        }
+    }
+    let [w, h, most] = words;
+    let data = data.get(at + 1..)?;
+    // More than 255 shades take two bytes, the larger first.
+    let step = if most > 255 { 2 } else { 1 };
+    let data = data.get(..w.checked_mul(h)?.checked_mul(3 * step)?)?;
+    let mut out = vec![255u8; w * h * 4];
+    if step == 1 {
+        for (o, i) in out.chunks_exact_mut(4).zip(data.chunks_exact(3)) {
+            o[..3].copy_from_slice(i);
+        }
+    } else {
+        for (o, i) in out.chunks_exact_mut(4).zip(data.chunks_exact(6)) {
+            for c in 0..3 {
+                o[c] = ((usize::from(i[c * 2]) << 8 | usize::from(i[c * 2 + 1])) * 255 / most) as u8;
+            }
+        }
+    }
+    RgbaImage::from_raw(w as u32, h as u32, out)
+}
+
+/// These screens as they are now, all at the same time.
+pub fn screens<'a>(of: impl IntoIterator<Item = &'a Screen>, pointer: bool) -> Result<Vec<(Place, RgbaImage)>, String> {
+    let pointer: &[&str] = if pointer { &["-c"] } else { &[] };
+    let began: Vec<(Place, Child)> = of.into_iter().map(|s| Ok((s.place, grim(&[pointer, &["-t", "ppm", "-o", &s.name, "-"]].concat())?))).collect::<Result<_, String>>()?;
+    std::thread::scope(|t| {
+        let all: Vec<_> = began.into_iter().map(|(p, child)| t.spawn(move || Ok((p, ppm(&answer(child)?).ok_or("grim gave no picture")?)))).collect();
+        all.into_iter().map(|a| a.join().map_err(|_| "the picture broke".to_owned())?).collect()
+    })
+}
+
+/// A place on the desk out of the pictures of its screens, and how many pixels of it
+/// are one unit of the desk. As sharp as the sharpest screen it touches; where
+/// no screen is, there is nothing.
+pub fn cut(parts: &[(Place, RgbaImage)], place: Place) -> Result<(RgbaImage, f64), String> {
+    let scale = |(p, im): &(Place, RgbaImage)| f64::from(im.width()) / p.w.max(1.0);
+    let hit: Vec<_> = parts.iter().filter_map(|part| Some((part, part.0.within(&place)?))).collect();
+    let edges = |from: f64, to: f64, scale: f64, max: u32| {
+        let at = |v: f64| (v * scale).round().clamp(0.0, f64::from(max)) as u32;
+        let first = at(from).min(max.saturating_sub(1));
+        (first, (at(to).max(first + 1) - first).min(max - first))
+    };
+    let of = |part: &(Place, RgbaImage), seen: Place| {
+        let ((p, im), s) = (part, scale(part));
+        let ((x, w), (y, h)) = (edges(seen.x - p.x, seen.x - p.x + seen.w, s, im.width()), edges(seen.y - p.y, seen.y - p.y + seen.h, s, im.height()));
+        imageops::crop_imm(im, x, y, w, h).to_image()
+    };
+    match &hit[..] {
+        [] => Err("there is no screen there".into()),
+        // The most common one stays exactly as it was on the screen.
+        [(part, seen)] => Ok((of(part, *seen), scale(part))),
+        _ => {
+            let s = hit.iter().map(|(p, _)| scale(p)).fold(0.0, f64::max);
+            let whole = Place::around(hit.iter().map(|h| h.1));
+            let mut out = RgbaImage::new((whole.w * s).round().max(1.0) as u32, (whole.h * s).round().max(1.0) as u32);
+            for (part, seen) in &hit {
+                let ((x, w), (y, h)) = (edges(seen.x - whole.x, seen.x - whole.x + seen.w, s, out.width()), edges(seen.y - whole.y, seen.y - whole.y + seen.h, s, out.height()));
+                let mut im = of(part, *seen);
+                if im.dimensions() != (w, h) {
+                    im = imageops::resize(&im, w, h, imageops::FilterType::CatmullRom);
+                }
+                imageops::replace(&mut out, &im, i64::from(x), i64::from(y));
+            }
+            Ok((out, s))
+        }
+    }
+}
+
+fn wait_file() -> PathBuf {
+    crate::runtime_dir().join("wait.json")
+}
+
+/// Counts down before a picture or a film. `false` when it was called off, by `quit` or
+/// from anywhere else with `cancel`. The island shows it.
+pub fn wait(seconds: f64, quit: &AtomicBool) -> bool {
+    if seconds <= 0.0 {
+        return !quit.load(Ordering::Relaxed);
+    }
+    let (file, whole) = (wait_file(), Duration::from_secs_f64(seconds.min(60.0)));
+    let until = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default() + whole;
+    let note = format!("{{\"until\": {}, \"pid\": {}}}\n", until.as_millis(), std::process::id());
+    let noted = den_core::desktop::write(&file, note.as_bytes()).is_ok();
+    let (end, mut go) = (Instant::now() + whole, true);
+    // Without its note, or with that of another, this one is not wanted any more.
+    let wanted = || !noted || std::fs::read(&file).is_ok_and(|now| now == note.as_bytes());
+    while go && Instant::now() < end {
+        std::thread::sleep((end - Instant::now()).min(Duration::from_millis(40)));
+        go = !quit.load(Ordering::Relaxed) && wanted();
+    }
+    if wanted() {
+        let _ = std::fs::remove_file(&file);
+    }
+    go
+}
+
+/// Is something being waited for? Then it does not happen.
+pub fn cancel() -> bool {
+    std::fs::remove_file(wait_file()).is_ok()
+}
+
+/// What `What` means now: a place on the screens, or a window.
+pub enum Found {
+    Place(Place, String),
+    Window(Thing),
+}
+
+pub fn find(what: &What, desk: &Desk) -> Result<Found, String> {
+    let thing = |t: &Thing| if t.sort == Sort::Window { Found::Window(t.clone()) } else { Found::Place(t.place, t.title.clone()) };
+    Ok(match what {
+        What::Everything => Found::Place(desk.all, "Desk".into()),
+        What::Screen { name: None } => desk.screen().map(|s| Found::Place(s.place, s.name.clone())).ok_or("there is no screen")?,
+        What::Screen { name: Some(n) } => desk.screens.iter().find(|s| s.name == *n).map(|s| Found::Place(s.place, s.name.clone())).ok_or_else(|| format!("there is no screen \u{201C}{n}\u{201D}"))?,
+        What::Window { id } => {
+            let clients = den_core::hypr::json("clients")?;
+            let id = match id {
+                Some(id) => id.clone(),
+                None => den_core::hypr::json("activewindow")?["address"].as_str().ok_or("no window is active")?.to_owned(),
+            };
+            // Also one that is not to be seen: it is asked for by itself.
+            let c = clients.as_array().into_iter().flatten().find(|c| c["address"] == *id).ok_or("that window is not there any more")?;
+            Found::Window(desk::window(c, desk))
+        }
+        What::Panel { id } => desk.panel(id).map(thing).ok_or("that panel is not there any more")?,
+        What::Pointer => {
+            let at = den_core::hypr::json("cursorpos")?;
+            desk.at(at["x"].as_f64().unwrap_or(0.0), at["y"].as_f64().unwrap_or(0.0)).map(thing).ok_or("there is nothing under the pointer")?
+        }
+        What::Area { place } => Found::Place(*place, "Area".into()),
+    })
 }
 
 pub fn take(what: &What, how: &How) -> Result<Shot, String> {
-    if how.delay > 0.0 {
-        std::thread::sleep(std::time::Duration::from_secs_f64(how.delay.min(60.0)));
+    if !wait(how.delay, &AtomicBool::new(false)) {
+        return Err("called off".into());
     }
     let desk = desk::look()?;
-    let pointer: &[&str] = if how.pointer { &["-c"] } else { &[] };
-    let part = |p: Place, title: String| {
-        let place = format!("{},{} {}x{}", p.x.round(), p.y.round(), p.w.round().max(1.0), p.h.round().max(1.0));
-        let image = grim(&[pointer, &["-g", &place]].concat())?;
-        Ok(Shot { scale: f64::from(image.width()) / p.w.max(1.0), image, place: p, title })
+    let part = |place: Place, title: String| {
+        let touched = desk.screens.iter().filter(|s| s.place.within(&place).is_some());
+        let (image, scale) = cut(&screens(touched, how.pointer)?, place)?;
+        Ok(Shot { image, place: place.within(&desk.all).unwrap_or(place), scale, title })
     };
-    match what {
-        What::Everything => {
-            let image = grim(pointer)?;
-            Ok(Shot { scale: f64::from(image.width()) / desk.all.w.max(1.0), image, place: desk.all, title: "Desk".into() })
-        }
-        What::Screen { name } => {
-            let s = desk.screens.iter().find(|s| name.as_ref().map_or(s.focused, |n| *n == s.name)).ok_or("there is no such screen")?;
-            let image = grim(&[pointer, &["-o", &s.name]].concat())?;
-            Ok(Shot { image, place: s.place, scale: s.scale, title: s.name.clone() })
-        }
-        What::Window { id } => {
-            let id = match id {
-                Some(id) => id.clone(),
-                None => den_core::hypr::json("activewindow")?["address"].as_str().ok_or("there is no window")?.to_owned(),
+    match find(what, &desk)? {
+        Found::Place(place, title) => part(place, title),
+        Found::Window(t) => {
+            let about = dress::Window::ask(&t.id)?;
+            let alone = || -> Result<RgbaImage, String> {
+                let pointer: &[&str] = if how.pointer { &["-c"] } else { &[] };
+                let png = answer(grim(&[pointer, &["-T", &about.stable, "-t", "png", "-l", "1", "-"]].concat())?)?;
+                image::load_from_memory(&png).map(|i| i.to_rgba8()).map_err(|e| e.to_string())
             };
-            let t = desk.things.iter().find(|t| t.id == id).ok_or("that window is not there any more")?;
-            part(t.place, t.app.clone())
+            let (image, place) = match alone() {
+                Ok(image) => (image, about.place),
+                Err(_) if t.place.w < 1.0 => return Err("that window is on no screen, so there is no picture of it".into()),
+                // An older Hyprland or grim: as it is seen on the screen.
+                Err(_) => part(t.place, String::new()).map(|s| (s.image, t.place))?,
+            };
+            let scale = f64::from(image.width()) / place.w.max(1.0);
+            let (image, more) = dress::dress(image, scale, &about, how.border, how.shadow);
+            let place = Place { x: place.x - more, y: place.y - more, w: place.w + more * 2.0, h: place.h + more * 2.0 };
+            Ok(Shot { image, place, scale, title: t.app })
         }
-        What::Panel { id } => {
-            let t = desk.things.iter().find(|t| t.id == *id).ok_or("that panel is not there any more")?;
-            part(t.place, t.app.clone())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use image::Rgba;
+
+    fn plain(w: u32, h: u32, c: [u8; 3]) -> RgbaImage {
+        RgbaImage::from_pixel(w, h, Rgba([c[0], c[1], c[2], 255]))
+    }
+
+    #[test]
+    fn grims_plain_pictures() {
+        let im = ppm(b"P6\n2 1\n255\n\x01\x02\x03\xff\x00\x10").unwrap();
+        assert_eq!(im.into_raw(), [1, 2, 3, 255, 255, 0, 16, 255]);
+        // Ten bits for a colour, as HDR screens have.
+        let im = ppm(b"P6 1 1 1023\n\x03\xff\x02\x00\x00\x00").unwrap();
+        assert_eq!(im.into_raw(), [255, 127, 0, 255]);
+        for bad in [&b""[..], b"P5\n1 1\n255\n\0\0\0", b"P6\n2 2\n255\n\0", b"P6\n99999999999 99999999999 255\n"] {
+            assert!(ppm(bad).is_none());
         }
-        What::Pointer => {
-            let at = den_core::hypr::json("cursorpos")?;
-            let (x, y) = (at["x"].as_f64().unwrap_or(0.0), at["y"].as_f64().unwrap_or(0.0));
-            let t = desk.things.iter().find(|t| x >= t.place.x && y >= t.place.y && x < t.place.x + t.place.w && y < t.place.y + t.place.h).ok_or("there is nothing under the pointer")?;
-            part(t.place, t.app.clone())
-        }
-        What::Area { place } => part(*place, "Area".into()),
+    }
+
+    #[test]
+    fn areas_over_screens_of_any_scale() {
+        // On the left at twice the size, on the right half a screen lower and as it is.
+        let left = (Place { x: -100.0, y: 0.0, w: 100.0, h: 50.0 }, plain(200, 100, [255, 0, 0]));
+        let right = (Place { x: 0.0, y: 25.0, w: 80.0, h: 60.0 }, plain(80, 60, [0, 0, 255]));
+        let both = [left, right];
+        let (im, s) = cut(&both, Place { x: -100.0, y: 0.0, w: 10.0, h: 20.0 }).unwrap();
+        assert_eq!((im.dimensions(), s), ((20, 40), 2.0));
+        let (im, s) = cut(&both, Place { x: 70.0, y: 80.0, w: 100.0, h: 100.0 }).unwrap();
+        assert_eq!((im.dimensions(), s), ((10, 5), 1.0), "what hangs over the edge is left away");
+        let (im, s) = cut(&both, Place { x: -10.0, y: 0.0, w: 20.0, h: 50.0 }).unwrap();
+        assert_eq!((im.dimensions(), s), ((40, 100), 2.0));
+        assert_eq!((im.get_pixel(5, 5).0, im.get_pixel(30, 80).0, im.get_pixel(30, 5).0), ([255, 0, 0, 255], [0, 0, 255, 255], [0; 4]), "nothing where there is no screen");
+        assert!(cut(&both, Place { x: 500.0, y: 0.0, w: 5.0, h: 5.0 }).is_err());
+        // One and a half: the edges fall on whole pixels.
+        let odd = [(Place { x: 0.0, y: 0.0, w: 100.0, h: 100.0 }, plain(150, 150, [9; 3]))];
+        assert_eq!(cut(&odd, Place { x: 1.0, y: 1.0, w: 3.0, h: 1.0 }).unwrap().0.dimensions(), (4, 1));
+        assert_eq!(cut(&odd, Place { x: 99.9, y: 99.9, w: 0.1, h: 0.1 }).unwrap().0.dimensions(), (1, 1), "never nothing");
+    }
+
+    #[test]
+    fn a_wait_can_be_called_off() {
+        let _one = crate::tests::own_runtime_dir();
+        let quit = AtomicBool::new(false);
+        assert!(wait(0.0, &quit) && wait(0.05, &quit) && !cancel());
+        std::thread::scope(|t| {
+            let long = t.spawn(|| wait(30.0, &AtomicBool::new(false)));
+            while !cancel() { std::thread::sleep(Duration::from_millis(5)) }
+            assert!(!long.join().unwrap());
+            let long = t.spawn(|| wait(30.0, &quit));
+            std::thread::sleep(Duration::from_millis(20));
+            quit.store(true, Ordering::Relaxed);
+            assert!(!long.join().unwrap());
+        });
+        assert!(!wait_file().exists());
     }
 }

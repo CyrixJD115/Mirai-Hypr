@@ -194,6 +194,7 @@ fn shell_default(id: &str) -> Value {
         s if s.starts_with("desktop:sounds") => json!(true),
         "desktop:terminal" => json!("kitty"),
         s if s.starts_with("desktop:kitty") => crate::kitty::default(s),
+        s if s.starts_with("desktop:paw") => crate::paw::default(s),
         "desktop:fyzenTheme" => json!("desktop"),
         "desktop:fyzenMotion" => json!("full"),
         "desktop:fyzenSpeed" | "desktop:fyzenScrollSpeed" => json!(1.0),
@@ -492,7 +493,7 @@ impl Store {
     /// Whether Den set it, so it can go back to the default.
     pub fn is_set(&self, id: &str) -> bool {
         (id.starts_with("hypr:") && !self.chosen(id).is_null())
-            || ((id.starts_with("desktop:fyzen") || id.starts_with("desktop:game")) && self.get(id) != shell_default(id))
+            || (["desktop:fyzen", "desktop:game", "desktop:paw"].iter().any(|p| id.starts_with(p)) && self.get(id) != shell_default(id))
     }
 
     fn theme(&self) -> String {
