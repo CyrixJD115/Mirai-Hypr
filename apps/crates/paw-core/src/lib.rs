@@ -64,17 +64,26 @@ pub fn tell(title: &str, words: &str, picture: Option<&Path>) {
 
 #[cfg(test)]
 mod tests {
+    use std::path::PathBuf;
     use std::sync::{Mutex, MutexGuard, PoisonError};
 
     static ONE: Mutex<()> = Mutex::new(());
 
-    /// For tests that use what is only there once. Only one of them runs at a time.
-    pub fn own_runtime_dir() -> MutexGuard<'static, ()> {
+    /// A folder for what is only there once, which goes with the test. Only one of these runs at a time.
+    pub struct Own(PathBuf, #[allow(dead_code)] MutexGuard<'static, ()>);
+
+    impl Drop for Own {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    pub fn own_runtime_dir() -> Own {
         let one = ONE.lock().unwrap_or_else(PoisonError::into_inner);
         let dir = std::env::temp_dir().join(format!("paw-core-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         // SAFETY: always to the same folder, and only under this lock.
-        unsafe { std::env::set_var("XDG_RUNTIME_DIR", dir) };
-        one
+        unsafe { std::env::set_var("XDG_RUNTIME_DIR", &dir) };
+        Own(dir, one)
     }
 }
