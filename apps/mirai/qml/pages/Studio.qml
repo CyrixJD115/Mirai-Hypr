@@ -28,6 +28,11 @@ Column {
     function drag(op) { win.latest("studio " + op.do, () => act(op)) }
     function nameOf(key) { return (o.main.concat(o.terminal).find(m => m[0] === key) ?? ["", ""])[1] }
 
+    component Sure: Binding { property string by: "accent"; property: "ink"; value: root.sure; when: (root.checks[by]?.now ?? 9) < 2.5 }
+    Sure { target: out; by: out.hot ? "accent" : "dark_foreground" }
+    Sure { target: keep }
+    Sure { target: fix }
+
     // ---- coming, saving and leaving ----
 
     Component.onCompleted: { win.holding = leave; title.input.forceActiveFocus(Qt.OtherFocusReason) }
@@ -105,8 +110,8 @@ Column {
                 id: ways
                 anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
                 spacing: 6
-                Press { objectName: "cancel"; words: "Cancel"; hint: "Esc"; ink: hot ? root.ink("accent", Look.accent) : root.quiet; Accessible.name: "Cancel"; onClicked: root.cancel() }
-                Press { objectName: "save"; words: root.narrow ? "Save" : "Save and apply"; glyph: root.narrow ? "" : "\u{F012C}"; tone: "main"; hint: "Ctrl S"; ink: Look.fade(root.ink("accent", Look.accent), enabled ? 1 : 0.4); Accessible.name: "Save and apply"; enabled: root.can; onClicked: root.save() }
+                Press { id: out; objectName: "cancel"; words: "Cancel"; hint: "Esc"; Accessible.name: "Cancel"; onClicked: root.cancel() }
+                Press { id: keep; objectName: "save"; words: root.narrow ? "Save" : "Save and apply"; glyph: root.narrow ? "" : "\u{F012C}"; tone: "main"; hint: "Ctrl S"; Accessible.name: "Save and apply"; enabled: root.can; onClicked: root.save() }
             }
         }
     }
@@ -194,7 +199,7 @@ Column {
                     width: parent.width; height: Math.max(48, warn.height + 24)
                     Glyph { id: sign; x: 14; anchors.verticalCenter: parent.verticalCenter; text: "\u{F0026}"; color: root.sure; size: 17 }
                     Words { id: warn; objectName: "warning"; anchors { left: sign.right; leftMargin: 11; right: fix.left; rightMargin: 12; verticalCenter: parent.verticalCenter } wrapMode: Text.WordWrap; lineHeight: 1.2; font.pixelSize: 12; color: root.sure; property string kept: ""; text: kept; Binding on kept { when: root.hard.length > 0; value: "Hard to read on this background: " + root.hard.map(c => c.name.toLowerCase()).join(", ") + "."; restoreMode: Binding.RestoreNone } }
-                    Press { id: fix; objectName: "repair"; anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter } words: root.narrow ? "Repair" : "Make it readable"; tone: "main"; ink: root.ink("accent", Look.accent); onClicked: root.act({ do: "repair" }) }
+                    Press { id: fix; objectName: "repair"; anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter } words: root.narrow ? "Repair" : "Make it readable"; tone: "main"; onClicked: root.act({ do: "repair" }) }
                 }
             }
         }
