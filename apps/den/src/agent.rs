@@ -11,10 +11,7 @@ use std::time::Duration;
 pub fn act(words: &[&str], json: bool) -> Result<(), String> {
     match *words {
         ["list"] => {
-            let all: Vec<_> = std::thread::scope(|s| {
-                let each: Vec<_> = ENGINES.iter().map(|e| s.spawn(|| runner::status(e.0))).collect();
-                each.into_iter().filter_map(|t| t.join().ok()).collect()
-            });
+            let all = runner::statuses();
             if json {
                 return crate::show(&all);
             }

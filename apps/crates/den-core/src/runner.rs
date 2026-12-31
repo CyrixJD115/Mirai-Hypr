@@ -916,6 +916,14 @@ pub fn status(e: Engine) -> Status {
     s
 }
 
+/// All of them, asked at the same time.
+pub fn statuses() -> Vec<Status> {
+    std::thread::scope(|s| {
+        let each: Vec<_> = ENGINES.iter().map(|e| s.spawn(|| status(e.0))).collect();
+        each.into_iter().filter_map(|t| t.join().ok()).collect()
+    })
+}
+
 /// Give an agent the desktop's tools for good, or take them away again, and
 /// the guide with them. Where the guide is; `Err` in it when only that failed.
 pub fn connect(e: Engine, on: bool) -> Result<Result<PathBuf, String>, String> {

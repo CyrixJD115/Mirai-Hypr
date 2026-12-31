@@ -91,17 +91,20 @@ New with this Den; the old one has its rows.
 
 ## Agents and Reactions
 
-- [ ] Connect Claude Code and take it away. How much is trusted, for each act: automatic, allow, ask, never; own rules for an agent. The last 25 acts.
-- [ ] Reactions: when, with its detail; then run, theme, notify, a task for Claude. Add, switch, remove with undo.
+- [x] Connect Claude Code and take it away. How much is trusted, for each act: automatic, allow, ask, never; own rules for an agent. The last 25 acts.
+- [x] New here: every agent on the computer can be connected. Whatever becomes free without a press on Allow asks first. Questions, who is at work, a task now or at a time, plans, answers and changes, as in the sidebar.
+- [x] Reactions: when, with its detail; then run, theme, notify, a task for Claude. Add, switch, remove with undo.
+- [x] New here: a sentence to fill in, which says how it understands a time; one can be changed; the task may go to any agent, with its trust.
 
 ## Plugins
 
-- [ ] List with origin and state. Switch, which builds and tries it. Options when on. Try in a window, build again, folder, remove. Shell add-ons with options. Offers, any address, make one.
+- [x] List with origin and state. Switch, which builds and tries it. Options when on. Try in a window, build again, folder, remove. Shell add-ons with options. Offers, any address, make one.
+- [x] New here: what the build says as it comes, how far it is where it says so, Stop, and all of it to copy when it went wrong.
 
 ## Login & lock
 
-- [ ] Design of the login with its options and colours, preview, use it. Rows and preview of the lock screen. Splash. Boot menu and how long it waits (1–30 s).
-- [ ] Asks for the password through `pkexec`, keeps copies in `/var/backups/den`.
+- [x] Design of the login with its options and colours, preview, use it. Rows and preview of the lock screen. Splash. Boot menu and how long it waits (1–30 s).
+- [x] Asks for the password through `pkexec`, keeps copies in `/var/backups/den`.
 
 ## Displays, Sound, Network, Power
 
@@ -113,7 +116,7 @@ New with this Den; the old one has its rows.
 ## Updates and Backups
 
 - [ ] Updates: list, whether to restart, look again, update, which backs up first and opens a terminal.
-- [ ] Backups: every day, back up now, list with sizes, put back with a second press.
+- [x] Backups: every day, back up now, list with sizes, put back after a question.
 
 ## Screenshots, Gaming, Dictation, Lights, Phone
 

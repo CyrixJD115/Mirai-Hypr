@@ -65,7 +65,7 @@ scripts. See the [app plan](APP-PLAN.md) and [what is planned](ROADMAP.md).
 
 One change is one step in the history, also from the command line and from agents. System files
 (login, splash, boot menu) are written by `den apply-as-root` through pkexec; `greet.rs` checks
-everything it is given.
+everything it is given. With `DEN_ROOT` a window reads them from another folder, for tests; what runs as root ignores that.
 
 ## Extending it
 

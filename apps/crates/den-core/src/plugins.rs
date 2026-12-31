@@ -211,7 +211,11 @@ pub fn build_heard(name: &str, ear: &dyn Ear) -> Result<(), String> {
 
 /// The slow half of [`switch`]: build it if it must be, and let it prove itself
 /// if it is not ours.
-pub fn ready(name: &str, on: bool, ear: &dyn Ear) -> Result<(), String> {
+pub fn ready(name: &str, on: bool) -> Result<(), String> {
+    ready_heard(name, on, &Nobody)
+}
+
+pub fn ready_heard(name: &str, on: bool, ear: &dyn Ear) -> Result<(), String> {
     let p = find(name)?;
     if on && (!p.fits || p.held || p.stale) {
         make(&p, ear)?;
@@ -223,7 +227,7 @@ pub fn ready(name: &str, on: bool, ear: &dyn Ear) -> Result<(), String> {
 }
 
 pub fn switch(s: &mut Store, name: &str, on: bool) -> Result<(), String> {
-    ready(name, on, &Nobody)?;
+    ready(name, on)?;
     s.learn_plugins();
     s.set_plugin(name, on)
 }

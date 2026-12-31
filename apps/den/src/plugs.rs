@@ -6,7 +6,7 @@ use crate::rows::{heading, line, page, setting};
 use den_core::plugins::{self, From, OFFERS, Plugin};
 use den_core::settings::widgets::Type;
 use den_core::settings::Setting;
-use den_core::{addons, job::Nobody};
+use den_core::addons;
 use fur_ui::widgets::{El, Tone, arrive, caps, gap, icon, input_style, label, press, toggle};
 use fur_ui::{FONT, Skin};
 use iced::widget::{button, column, container, row, text, text_input};
@@ -157,7 +157,7 @@ impl Den {
             Message::Open(id) => self.plugs.open = if self.plugs.open == id { String::new() } else { id },
             Message::Plugin(name, on) => {
                 self.plugs.busy.clone_from(&name);
-                return app::beside(move || { let r = plugins::ready(&name, on, &Nobody); (name, on, r) }, |(n, on, r)| send(if on { Message::Built(n, r) } else { Message::Built(format!("-{n}"), r) }));
+                return app::beside(move || { let r = plugins::ready(&name, on); (name, on, r) }, |(n, on, r)| send(if on { Message::Built(n, r) } else { Message::Built(format!("-{n}"), r) }));
             }
             Message::Built(name, r) => {
                 self.plugs.busy.clear();

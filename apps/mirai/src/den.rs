@@ -241,9 +241,12 @@ pub fn number(v: f64, step: f64, unit: &str) -> String {
 }
 
 /// `den`, which has the commands and the window from before: the one beside this program, or the one in PATH.
+pub fn program() -> PathBuf {
+    std::env::current_exe().ok().map(|p| p.with_file_name("den")).filter(|p| p.is_file()).unwrap_or_else(|| "den".into())
+}
+
 pub fn old(args: &[&str], wait: bool) -> Result<(), String> {
-    let beside = std::env::current_exe().ok().map(|p| p.with_file_name("den")).filter(|p| p.is_file());
-    let mut c = light::child(beside.unwrap_or_else(|| "den".into()));
+    let mut c = light::child(program());
     c.args(args).stdin(Stdio::null()).stdout(Stdio::null());
     let gone = |e: std::io::Error| format!("Mirai Den Legacy does not start: {e}");
     if wait {

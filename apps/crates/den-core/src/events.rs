@@ -27,9 +27,9 @@ pub const KINDS: [(&str, &str, &str); 10] = [
 /// How each reads after "When": what happens, what leads to its word, what is
 /// said for any, and the words there are where they are only a few.
 pub const SAID: [(&str, &str, &str, &str, &[(&str, &str)]); 10] = [
-    ("window-open", "a window opens", "of", "any app", &[]),
-    ("window-close", "a window closes", "of", "any app", &[]),
-    ("window-focus", "a window gets the focus", "of", "any app", &[]),
+    ("window-open", "a window opens", "from", "any app", &[]),
+    ("window-close", "a window closes", "from", "any app", &[]),
+    ("window-focus", "the focus goes to", "", "any window", &[]),
     ("fullscreen", "fullscreen", "", "starts or ends", &[("", "starts or ends"), ("on", "starts"), ("off", "ends")]),
     ("workspace", "you go to", "workspace", "any", &[]),
     ("monitor-add", "a screen is connected", "called", "anything", &[]),
@@ -38,6 +38,18 @@ pub const SAID: [(&str, &str, &str, &str, &[(&str, &str)]); 10] = [
     ("battery", "the battery falls to", "", "20 %", &[]),
     ("time", "it is", "", "mon-fri 9:00", &[]),
 ];
+
+/// "a window opens from kitty", "fullscreen starts".
+pub fn said(on: &str, about: &str) -> String {
+    let Some((_, what, link, any, words)) = SAID.iter().find(|s| s.0 == on) else { return format!("{on} {about}").trim().to_owned() };
+    let about = about.trim();
+    let word = words.iter().find(|w| w.0 == about).map_or(about, |w| w.1);
+    match (word.is_empty(), words.is_empty() && !link.is_empty()) {
+        (true, true) => (*what).to_owned(),
+        (true, false) => format!("{what} {any}"),
+        _ => [what, link, word].iter().filter(|w| !w.is_empty()).copied().collect::<Vec<_>>().join(" "),
+    }
+}
 
 #[derive(Clone, PartialEq, Debug, Serialize)]
 pub struct Event {
@@ -333,6 +345,7 @@ mod tests {
         assert_eq!((r.name.as_str(), r.about.as_str(), r.steps[0].words().as_str()), ("It is this time 7:30", "7:30", "run say hi"));
         assert!(Event { kind: "battery", what: "20".into(), title: String::new() }.is("20 %"));
         assert!(KINDS.iter().zip(&SAID).all(|(k, s)| k.0 == s.0));
+        assert_eq!([said("window-open", "kitty"), said("window-open", ""), said("fullscreen", "on"), said("power", ""), said("workspace", "3"), said("window-focus", "")], ["a window opens from kitty", "a window opens", "fullscreen starts", "the charger goes in or out", "you go to workspace 3", "the focus goes to any window"]);
     }
 
     #[test]

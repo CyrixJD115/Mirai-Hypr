@@ -74,10 +74,10 @@ Window {
     function show(key) {
         const line = key ? body.item?.find(key) : null;
         if (!line) return;
-        wait.line = line; wait.restart();
+        wait.row = line; wait.restart();
     }
     // Once what was folded away has its height.
-    Timer { id: wait; property var line; interval: Look.slow + 30; onTriggered: if (line) { page.reveal(line); line.line.light() } }
+    Timer { id: wait; property var row; interval: Look.slow + 30; onTriggered: if (row) { page.reveal(row); row.line.light() } }
 
     // ---- the page and its arrival: one clock for all of it ----
 
