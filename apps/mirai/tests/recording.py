@@ -50,7 +50,7 @@ with Desk(out) as d:
     def record(i, mods, key):
         """The window, new keys for the only shortcut, and the window is gone."""
         # Once it has the focus, and once something was heard. `charge` is not used on this page.
-        steps = ['if (root.active && !root.charge) { root.charge = 1; hand.tap("change Files") } else if (hand.find("heard")) hand.find("keep keys").clicked()'] * 14
+        steps = ['if (root.active && !root.charge) { root.charge = 1; hand.tap("change Files") } else if (hand.find("heard")) hand.find("keep keys").clicked()'] * 18
         p = subprocess.Popen([str(program), "Shortcuts"], env=env | {"RT_SCRIPT": "\n".join(steps), "RT_STEP": "500", "RT_WAIT": "1500", "RT_SHOT": str(note / f"{i}.png")}, stderr=open(note / f"{i}.log", "a"))
         silent = until(lambda: ask("submap").strip() == "den_record")
         time.sleep(.2)
