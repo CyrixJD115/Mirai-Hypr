@@ -35,15 +35,16 @@ pub const RECORD: Way = Way { name: "Record, or end the film", command: "pawprin
 /// Restarting the shell was on Super+Shift+R until Pawprint made films.
 pub const RESTART: Way = Way { name: "Restart the shell", command: "den shell restart", keys: "SUPER + CTRL + SHIFT + R" };
 
+/// Those that are wanted most come first.
 pub const WAYS: [Way; 10] = [
     Way { name: "Choose an area, a window or a panel", command: "pawprint", keys: "SUPER + Print" },
+    RECORD,
     Way { name: "The active window", command: "pawprint window", keys: "ALT + Print" },
     Way { name: "The screen in use", command: "pawprint screen", keys: "CTRL + Print" },
+    Way { name: "Copy the words in an area", command: "pawprint words", keys: "SUPER + SHIFT + T" },
     Way { name: "Every screen", command: "pawprint all", keys: "CTRL + SHIFT + Print" },
     Way { name: "What is under the pointer", command: "pawprint pointer", keys: "SUPER + ALT + Print" },
-    Way { name: "Copy the words in an area", command: "pawprint words", keys: "SUPER + SHIFT + T" },
     Way { name: "Copy what a QR code says", command: "pawprint codes", keys: "SUPER + ALT + T" },
-    RECORD,
     Way { name: "Film the screen in use", command: "pawprint record toggle screen", keys: "SUPER + ALT + R" },
     Way { name: "Hold the film, or go on", command: "pawprint record pause", keys: "SUPER + SHIFT + P" },
 ];

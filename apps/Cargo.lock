@@ -2301,6 +2301,7 @@ name = "mirai"
 version = "0.1.0"
 dependencies = [
  "den-core",
+ "paw-core",
  "rfd",
  "rt",
  "rt-build",
