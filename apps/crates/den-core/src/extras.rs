@@ -9,6 +9,29 @@ pub fn has(program: &str) -> bool {
     std::env::var_os("PATH").is_some_and(|p| std::env::split_paths(&p).any(|d| d.join(program).is_file()))
 }
 
+// Sounds ---------------------------------------------------------------------
+
+/// What can be heard of a group of sounds, by the setting that switches it: a name
+/// for people and one for the shell's player.
+pub fn samples(setting: &str) -> &'static [(&'static str, &'static str)] {
+    match setting.strip_prefix("desktop:sounds").unwrap_or_default() {
+        "Windows" => &[("Open", "open"), ("Close", "close"), ("Switch", "workspace")],
+        "Panels" => &[("Open", "panel-open"), ("Close", "panel-close")],
+        "Menus" => &[("Open", "menu-open"), ("Close", "menu-close")],
+        "Buttons" => &[("Press", "press"), ("On", "on"), ("Off", "off")],
+        "Hover" => &[("Hover", "hover")],
+        "Login" => &[("Start", "start"), ("Lock", "lock"), ("Unlock", "unlock")],
+        "Alerts" => &[("Note", "note"), ("Alarm", "alarm"), ("Plug", "plug"), ("Unplug", "unplug")],
+        _ => &[],
+    }
+}
+
+/// Is a sample of this group loud enough to be heard? Its own switch may be off.
+pub fn audible(s: &crate::settings::Store, setting: &str) -> bool {
+    let group = setting.strip_prefix("desktop:sounds").unwrap_or_default();
+    s.get("desktop:sounds") == true && s.get("desktop:soundVolume") != 0.0 && s.get(&format!("desktop:soundVolume{group}")) != 0.0
+}
+
 // Games ----------------------------------------------------------------------
 
 /// Whether a window is a game: by how launchers name them, or by the user's list.

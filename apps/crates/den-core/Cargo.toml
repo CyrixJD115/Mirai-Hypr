@@ -11,3 +11,5 @@ image.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 toml.workspace = true
+# What a key is called on the user's keyboard. Loads libxkbcommon when it is asked.
+xkbcommon-dl = "0.4"
