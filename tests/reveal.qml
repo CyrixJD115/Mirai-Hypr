@@ -30,8 +30,16 @@ ShellRoot {
         // varies with hardware and should never change the expected shutter.
         CompactBar { id: compact; x: 800; y: 240; height: 440; limit: 440 }
     }
+    // A new place glides there, and nothing that is open moves for it.
+    property int folds: 0
+    property int steps: 0
+    Connections { target: back; function onOpenChanged() { folds++ } }
+    Connections { target: compact; function onOpenChanged() { folds++ } }
+    Connections { target: Style; function onRadiusChanged() { steps++ } }
     IpcHandler {
         target: "test"
+        function place(at: real): void { folds = 0; steps = 0; Settings.o.holoStyle = at }
+        function glided(): void { console.info("glided to", Style.radius, "in", steps, "steps, folds", folds) }
         // The same edge at every place from modern to futuristic.
         function show(place: real, style: string, at: real): void {
             Settings.o.holoStyle = place

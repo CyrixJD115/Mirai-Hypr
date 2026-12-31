@@ -5,6 +5,7 @@ Run python3 -I tests/reveal.py build/test-reveal. Requires Pillow and NumPy.
 """
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -18,6 +19,7 @@ SOURCE = os.environ.get("SHELL_DIR", ROOT / "shell")
 run = """
 hyprctl eval 'hl.config({debug={suppress_errors=true}})'
 ui test sounds
+for place in 0 100 50; do ui test place $place; sleep 1.2; ui test glided; done
 for place in 100 50 0; do
     # It glides there, and from 50 on another font may come.
     ui test show $place unfold 1; sleep .6
@@ -83,6 +85,10 @@ for place in (100, 50, 0):
         print("pass", style, "at", place)
 
 log = (OUT / "shell.log").read_text()
+glides = [(float(r), int(n), int(folds)) for r, n, folds in re.findall(r"glided to (\S+) in (\d+) steps, folds (\d+)", log)]
+assert [g[0] for g in glides] == [24, 0, 8], glides
+assert all(n > 2 and folds == 0 for _, n, folds in glides), glides
+print("pass a new place: glides there, and folds nothing")
 for name, count in {"hover": 1, "open": 1, "alarm": 0, "note": 0}.items():
     assert log.count("sound: " + name + "\n") == count, name
 assert log.count("sound: panel-open\n") == 2  # startup + one burst

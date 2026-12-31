@@ -1,136 +1,78 @@
 # Roadmap: modern to futuristic
 
-An optional list, in no fixed order and without dates. Nothing here is started, and each
-part stands on its own. See [How Mirai themes render](THEMING.md) for the rules every part
-keeps, and [the hologram desktop](HOLOGRAM-PLAN.md#after-the-first-look-2026-12-25) for the
-look agreed on 2026-12-25: thin, dark, dense and calm, like the FURYX site.
+The scale is there since 2026-12-31. [How Mirai themes render](THEMING.md#from-modern-to-futuristic)
+says how it works; this page keeps why it is so, and what is left.
 
-## Where Mirai stands (2026-12-31)
+## What the user asked for
 
-Mirai has two looks today. **Hologram on** is the futuristic half: cut corners of 14 px, the
-fine grid, frames that unfold, JetBrains Mono for everything. **Hologram off** is the modern
-half: round soft surfaces of 24 px, a plain line, a fade. The packs add scenic wallpaper art
-and pastel accents, which lean modern. So the desktop is already both. It reads futuristic
-first because the mono font is everywhere, and because the default pack's base of `#0D162C`
-is a lifted navy where FURYX sits on near-black `#03060a` with an electric cyan `#19dcf2`.
-The `furarchy-vortex` pack (`#00E0F0` on `#081020`) already has FURYX's colours.
+"Heavy futuristic mini modern, light futuristic some modern, half future half modern, some
+futuristic light modern, heavy modern mini futuristic, and more in between." Finer than five
+steps, more modern where wished, and still futuristic where wished.
 
-| | Mirai, default pack | FURYX |
+| Place | Name | Reads as |
 | --- | --- | --- |
-| Base | `#0D162C`, lifted navy | `#03060a`, near-black glass |
-| Accent | `#7BF4DB`, pastel mint | `#19dcf2`, electric cyan |
-| Type | JetBrains Mono for everything | Space Grotesk to read, mono for HUD labels |
-| Corners | cut (on) or 24 px round (off) | square, with L-shaped corner ticks |
-| Art | scenic wallpapers | none |
+| 0 | Modern | round raised surfaces with a soft shadow, a sans, plain lines and bars, a fade |
+| 12 | Heavy modern, mini futuristic | the same with a fine lit edge |
+| 25 | Modern, some futuristic | smaller corners, labels in capitals and mono, what is on is lit, a sweep |
+| 38 | Some futuristic, light modern | tight corners, lit lines, marks instead of plain bars |
+| 50 | Half future, half modern | two corners cut and two round, half the grid |
+| 62 | Light futuristic, some modern | cut frames that unfold, titles in mono |
+| 75 | Futuristic, some modern | mono everywhere but in long texts |
+| 88 | Heavy futuristic, mini modern | nearly all hologram, with a little of the shadow left |
+| 100 | Futuristic | the hologram as it was before the scale, to the pixel |
 
-The concepts match: HUD labels in wide-tracked caps, a restrained tight glow, scanlines, a
-fine grid, scan and sweep reveals. The gaps are the base, the accent and above all the type.
+## What was decided
 
-## The scale
+1. **One value.** An older profile reads as 100 or 0 and looks as it did, but for the letters
+   at 0, which are the sans now. `styleType 100` brings the mono back.
+2. **The sans is Space Grotesk**, as FURYX has it: geometric, a little technical, and it holds
+   up towards either end. It comes with the shell and needs no package.
+3. **One shader for every place**, so that opening is the same from 0 to 100. The `Rectangle` in
+   `Holo.qml` is left for drawing without a GPU. The shader has 400 instructions a pixel on
+   Intel, where the old one had 310.
+4. **Corner brackets** (`desktop:holoFrame ticks`) are a third shape beside round and cut, at
+   every place. Before the scale there were only fine and heavy.
 
-One setting places the desktop from **modern** to **futuristic**. Five names mark places on
-it; every value in between is valid. That gives as many steps as wanted, with one code path
-and no list of modes to test against every theme.
+## What is left
 
-| Position | Name | Reads as |
+### Fyzen's own copies
+
+[Fyzen's repository](https://github.com/CyrixJD115/Fyzen-Explorer) has the shaders from before
+the scale and knows on and off. It works as it did, and stands at one of the two ends. To take part it needs
+
+- `holo.frag` and `icon.frag` with their `.qsb` files, as [the guide](THEMING.md#rebuild-qt-effects) says;
+- in `DenFrame.qml` the new uniforms `radius`, `shade`, `shadow`, `ticks` and `steel`, in `Icone.qml` `amount`;
+- the place itself: `holoStyle` and the `style…` keys of `hypr-shell.json`, read with the same table;
+- the two fonts by use.
+
+Until then `tests/theme-style.sh` accepts exactly the two old files there. Take the exception
+out of the test once they are replaced.
+
+### The default pack's colours
+
+Tried on First Light and Tide, at 0, 50 and 100. All the way to `#0A1020` the panels are black
+slabs over the pastel hills of Tide. Half the way stays navy, and a stronger mint suits it:
+
+| | Now | Chosen |
 | --- | --- | --- |
-| 0 | Modern | round soft surfaces, sans to read, no grid, a fade |
-| 25 | Modern, a little futuristic | a fine lit line, a sparse grid, small corners |
-| 50 | Half and half | small cuts, a grid, a sweep, mono for data and labels |
-| 75 | Futuristic, a little modern | cut corners, grid and glow, a scan, sans only for long text |
-| 100 | Futuristic | today's Hologram on: cuts, grid, glow, unfold, mono everywhere |
+| `accent` | `#7BF4DB` | `#62F5D6` |
+| `background` | `#0D162C` | `#0B1325` |
+| `dark_background` | `#0A1123` | `#080E1D` |
+| `darker_background` | `#060B19` | `#050914` |
+| `lighter_background` | `#172846` | `#15243F` |
+| `selection` | `#204055` | `#1B3F52` |
+| `muted` | `#405477` | `#3D5173` |
 
-What the position sets. Numbers follow it directly; the choices step at a position.
+Not changed yet, because Fyzen carries this palette inside itself: its windows would keep the old
+navy beside the new one, and a test in den-core holds both files to be the same. Change
+`themes/mirai/colors.toml` and Fyzen's `assets/themes/mirai/colors.toml` together, with the
+accent in the test of its `settings.rs`.
 
-| Property | Modern end | Futuristic end | |
-| --- | --- | --- | --- |
-| Corner | round, radius 24 to 12 | cut, 0 to 14 px (`Holo.cut`) | number |
-| Line | plain steel, 1 px | accent, brightness `holoLine` | number |
-| Frame weight | | `holoFrame` heavy | steps at 75 |
-| Fine grid `holoDots` | off | full | number: density |
-| Glow `holoGlow` | 0 | 1 | number |
-| Reveal `holoReveal` | fade | sweep, then unfold | steps at 25 and 50 |
-| Opening `holoDuration` | 120 ms | 520 ms | number |
-| Icon edge light | plain | lit | number |
-| Type | sans body, mono HUD | mono everywhere | by role, see part 1 |
+### Smaller things
 
-The scale is global, like Hologram and motion. A pack keeps to colours, a logo, wallpaper art
-and an effect; it never chooses a position.
-
-### Decisions to agree on
-
-1. **How the position meets `desktop:hologram`.** Recommended: one stored value. `true` and
-   `false` from an older install read as 100 and 0, so nobody's desktop changes on upgrade.
-   Kitty, `den fetch` and the packs, which only need on or off, take it as on above 50.
-2. **The sans font.** Recommended: Space Grotesk, as FURYX uses it: geometric, a little
-   technical, and it holds up towards either end. It is installed beside the mono font, so
-   the installer's package list grows by one, with a flag and a line in the checklist of its own.
-3. **Soft surfaces in the shader.** Recommended: the shader draws every position, so `Reveal`
-   and `travel` behave the same from 0 to 100. The QML `Rectangle` in `Holo.qml` stays only for
-   drawing without a GPU, and follows the radius and the line.
-4. **A name for the setting.** `desktop:holoStyle` is a working name. It belongs on Den → Hologram.
-
-## Parts
-
-### 1. Two fonts
-
-The largest step towards modern. The roles exist already in Den → Themes → Letters
-(`shell:appearance.fonts.main`, `title`, `numbers`, `reading`, `monospace`, `expressive`,
-`iconNerd`), and the shell reads them in `shell/modules/common/Appearance.qml`. Every one
-defaults to JetBrains Mono, so the desktop looks mono everywhere. Two things close the gap:
-- The 20 places that still use the fixed `Theme.font` in `shell/` take their role instead, so
-  Letters reaches everything.
-- `reading` (Long texts), `main` (Everything) and `title` (Titles) default to the sans font;
-  `monospace`, `numbers` and `iconNerd` stay mono. A font chosen in Letters always wins over
-  the scale.
-- The Rust programs take the same pair: `FONT` in `apps/crates/fur-ui/src/lib.rs` becomes a
-  body font and a mono font.
-- Check legibility at bar size, the terminal's Mirai mark and `NO_COLOR`.
-
-### 2. The scale itself
-
-- The setting in `shell/core/Settings.qml` and Den's catalogue
-  (`apps/crates/den-core/src/settings/catalog.rs`), with a slider and the five names on
-  Den → Hologram.
-- `shell/parts/Holo.qml`, `shell/shaders/holo.frag`, `apps/crates/fur-ui/src/holo.rs` and
-  Fyzen's `DenFrame` take the position instead of on or off. Rebuild the `.qsb` copies as
-  [the rendering guide](THEMING.md#rebuild-qt-effects) says.
-- `den set desktop:holoStyle 50`. For an agent it is a change, not a run.
-- Tests: a picture at each name, with the glow at zero and with motion off.
-
-### 3. The default pack's colours
-
-Palette only; no renderer work.
-- Base from `#0D162C` towards `#0A1020`. Try it on the scenic wallpapers (First Light, Tide)
-  first: too dark and the panels become black slabs over a sunset.
-- Keep the mint accent with a little more saturation, or move it towards cyan as
-  `furarchy-vortex` has. The second colour is open: amber was the choice on 2026-12-25, and
-  FURYX pairs cyan with pink.
-- Copy new built-in colours to Fyzen (`assets/themes/<id>/`, `palettes.rs`), as
-  [the creator guide](../themes/README.md#installed-packs) says.
-
-### 4. Round corners of the soft look
-
-24 px reads as a phone; 12 px reads as a modern desktop. Part 2 covers it through the corner
-row. On its own it is a change to `Holo.radius` and to the soft look in `fur-ui`.
-
-### 5. Corner ticks
-
-A third corner shape beside round and cut: square corners with L-shaped brackets, as FURYX's
-dossier has. Optional. Work in `holo.frag`, `fur-ui/src/holo.rs` and Fyzen's copies, then
-rebuild the effects.
-
-### 6. Which packs front the look
-
-Signal, Tide and Afterglow are abstract vector art and sit closer to modern-futuristic; the
-scenic packs lean atmospheric. Either way each built-in keeps its own emblem and ordered
-gallery.
-
-## Checks for every part
-
-Build and test the workspace, then run the theme checks in fresh directories, as
-[the rendering guide](THEMING.md#verify-a-change) lists: `tests/themes.sh`,
-`tests/theme-style.sh` and `python3 -I tests/reveal.py`; for Den
-`apps/den/tests/appearance.sh`, and `tests/kitty-holo.sh` once the terminal shader reads the
-position. Look at every name with the glow at zero and with motion off. Try it in a private
-profile on the nested compositor, never on the active desktop. Run `git diff --check`.
+- The login screen and the lock screen have a look of their own and do not follow the scale. The
+  start animation takes only its letters from it.
+- Widgets one made oneself keep a `font.pixelSize` they set. With `px` in a `Label` the size
+  follows the font.
+- Signal, Tide and Afterglow are abstract and sit closer to modern-futuristic, the scenic packs
+  lean atmospheric. Which packs front the look is open.

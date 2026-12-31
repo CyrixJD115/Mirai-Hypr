@@ -7,9 +7,9 @@ Every theme inherits [Mirai's holographic style](../docs/THEMING.md).
 Prepare clean artwork and leave the lighting to the desktop. The renderer
 adds the edge light and halo. A crisp silhouette with room around it stays
 readable on a small bar. Use a bright accent on a dark background and a
-second colour that stays distinct from the accent. Check the result with
-**Den → Hologram** both on and off. Your wallpaper effect changes the
-background independently of frames, icons, movement and accessibility settings.
+second colour that stays distinct from the accent. Check the result at both
+ends of **Den → Hologram**, modern and futuristic, and half way. Your wallpaper effect
+changes the background independently of frames, icons, movement and accessibility settings.
 
 ## Design by hand
 
