@@ -8,7 +8,9 @@ SCREENS = [("DP-4", 0, 1920, 1080), ("DP-6", 1920, 2560, 1440), ("HDMI-A-1", 448
 class Answer(socketserver.BaseRequestHandler):
     def handle(self):
         said = self.request.recv(1 << 16).decode(errors="replace")
-        if said.startswith("j/monitors"):
+        mine = next((v for k, v in self.server.answers.items() if said.startswith(k)), None)
+        if mine is not None: out = mine if isinstance(mine, str) else json.dumps(mine(said) if callable(mine) else mine)
+        elif said.startswith("j/monitors"):
             out = json.dumps([{"id": i, "name": n, "x": x, "y": 0, "width": w, "height": h, "refreshRate": 60, "scale": 1, "transform": 0, "make": "Fox", "model": n, "mirrorOf": "none", "availableModes": []} for i, (n, x, w, h) in enumerate(self.server.screens)])
         elif said.startswith("j/"): out = "[]"
         else: out = "ok"
@@ -29,6 +31,8 @@ class Desk:
         sock = self.run_dir / "hypr/test/.socket.sock"
         sock.unlink(missing_ok=True)
         self.server = socketserver.ThreadingUnixStreamServer(str(sock), Answer)
+        # What Hyprland is to say, by how the question begins: {"j/clients": [...]}. What it was asked is in `heard`.
+        self.server.answers = {}
         self.server.screens, self.server.heard, self.server.daemon_threads = screens, [], True
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         home = self.at / "home"
@@ -69,6 +73,10 @@ class Desk:
         time.sleep(1)
         self.env |= {"WAYLAND_DISPLAY": "wl", "QT_QPA_PLATFORM": "wayland", "QT_WAYLAND_DISABLE_WINDOWDECORATION": "1"}
 
+    @property
+    def answers(self): return self.server.answers
+    @property
+    def heard(self): return self.server.heard
     def panels(self): return json.loads((self.config / "panels.json").read_text())
     def desktop(self): return json.loads((self.config / "hypr-shell.json").read_text())
 

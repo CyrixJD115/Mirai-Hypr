@@ -1,9 +1,9 @@
 [workspace]
 resolver = "3"
-members = ["crates/*", "lupus-guard", "den", "pawprint", "fyzen-explorer", "skulk"]
+members = ["crates/*", "lupus-guard", "den", "mirai", "pawprint", "fyzen-explorer", "skulk"]
 # fyzen-explorer is a submodule. It has a lock file of its own, but here ours counts.
-# Rt is a project of its own with its own lock file. Apps here use it by path.
-exclude = ["rt", "mirai"]
+# Rt is a submodule too, and a project of its own with its own lock file. Apps here use it by path.
+exclude = ["rt"]
 
 [workspace.package]
 version = "0.1.0"
@@ -14,6 +14,8 @@ license = "GPL-3.0-or-later"
 [workspace.dependencies]
 den-core = { path = "crates/den-core" }
 lupus-core = { path = "crates/lupus-core" }
+rt = { path = "rt" }
+rt-build = { path = "rt/rt-build" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 toml = "1"

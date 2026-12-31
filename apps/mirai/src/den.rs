@@ -3,6 +3,7 @@
 
 use crate::light;
 use crate::nav::{self, Entry, How};
+use crate::pages::{Page, Pages};
 use den_core::settings::catalog::places;
 use den_core::settings::panels::Catalog;
 use den_core::settings::{Kind, PAGES, Setting, Store};
@@ -11,6 +12,7 @@ use rt::Handle;
 use serde_json::{Map, Value, json};
 use std::path::PathBuf;
 use std::process::Stdio;
+use std::sync::Arc;
 
 pub struct Den {
     pub store: Store,
@@ -22,6 +24,8 @@ pub struct Den {
     pub catalog: Result<Catalog, String>,
     /// Asked when its page is opened.
     kitty: Option<String>,
+    /// Those that are more than rows of settings, from the moment the window begins.
+    pub pages: Pages,
 }
 
 /// What one row needs to know about a setting that does not change.
@@ -35,7 +39,7 @@ impl Den {
     pub fn open() -> Self {
         let mut store = Store::open();
         store.aside = true;
-        Self { store, page: nav::find("Home").expect("in the list"), filter: String::new(), picked: String::new(), catalog: Catalog::read(), kitty: None }
+        Self { store, page: nav::find("Home").expect("in the list"), filter: String::new(), picked: String::new(), catalog: Catalog::read(), kitty: None, pages: vec![] }
     }
 
     pub fn begin(&mut self, rt: &Handle) {
@@ -48,8 +52,25 @@ impl Den {
         self.show(rt);
     }
 
-    pub fn go(&mut self, name: &str) -> Result<(), String> {
-        self.page = nav::find(name).ok_or_else(|| format!("there is no page \u{201C}{name}\u{201D}"))?;
+    /// The page that is open, if it is one of its own.
+    fn own(&self) -> Option<Arc<dyn Page>> {
+        self.pages.iter().find(|(name, _)| *name == self.page.name).map(|(_, p)| p.clone())
+    }
+
+    /// Does only the old Den have all of this page?
+    fn only_old(&self, name: &str) -> bool {
+        self.pages.iter().any(|(n, p)| *n == name && !p.ready())
+    }
+
+    pub fn go(&mut self, rt: &Handle, name: &str) -> Result<(), String> {
+        let to = nav::find(name).ok_or_else(|| format!("there is no page \u{201C}{name}\u{201D}"))?;
+        if to.name != self.page.name && let Some(page) = self.own() {
+            page.left(self, rt);
+        }
+        self.page = to;
+        if let Some(page) = self.own() {
+            page.open(self, rt);
+        }
         if self.page.name == "Terminal" {
             self.kitty = kitty::version();
             // Installed since it was switched on, or taken out by hand.
@@ -98,17 +119,25 @@ impl Den {
             rt.set("terminal", self.terminal());
         }
         let sections: Vec<Value> = sections.into_iter().map(|(name, rows)| json!({ "name": name, "deep": rows.iter().filter(|r| r["deep"] == true).count(), "rows": rows })).collect();
+        let (mut file, own) = ("", self.own());
         let (large, kind) = match self.page.how {
             How::Rows(_, large) => (large, "rows"),
-            How::Part(_, large) => (large, "part"),
+            How::Own(_, rows, large) if self.only_old(self.page.name) => (large, if rows.is_empty() { "old" } else { "part" }),
+            How::Own(name, _, large) => {
+                file = name;
+                (large, "own")
+            }
             How::Panels => ("At the edges of your screens", "panels"),
             How::Everything => ("All of Hyprland", "everything"),
             How::Home => ("", "home"),
             How::About => ("From Furarchy to the future", "about"),
-            How::Old => (self.page.name, "old"),
         };
+        // What it shows is there before it is.
+        if let Some(page) = &own {
+            page.show(self, rt);
+        }
         let total = self.store.all.iter().filter(|s| s.id.starts_with("hypr:")).count();
-        rt.set("page", json!({ "name": self.page.name, "large": large, "kind": kind, "glyph": self.page.glyph, "sections": sections, "total": total }));
+        rt.set("page", json!({ "name": self.page.name, "large": large, "kind": kind, "file": file, "glyph": self.page.glyph, "sections": sections, "total": total }));
         rt.set("undo", self.store.can_undo().unwrap_or_default());
         rt.set("redo", self.store.can_redo().unwrap_or_default());
         self.follow(rt);
@@ -134,6 +163,7 @@ impl Den {
         all.extend(["den-history.json", "panel-profile"].map(|f| den_core::state_dir().join(f)));
         all.push(kitty::conf_file());
         all.extend(theme::folders().iter().map(|d| d.join(self.store.look().theme).join("colors.toml")));
+        all.extend(self.own().map(|p| p.follow(self)).unwrap_or_default());
         rt.follow(all);
     }
 
@@ -184,7 +214,7 @@ impl Den {
 
     pub fn search(&self, words: &str) -> Value {
         let q = words.trim().to_lowercase();
-        let page = |e: &Entry| json!({ "name": e.name, "place": if e.how == How::Old { "Page in the old Den" } else { "Page" }, "value": "", "go": e.name, "row": "" });
+        let page = |e: &Entry| json!({ "name": e.name, "place": if self.only_old(e.name) { "Page in the old Den" } else { "Page" }, "value": "", "go": e.name, "row": "" });
         let pages: Vec<Value> = nav::all().filter(|e| q.is_empty() || e.name.to_lowercase().starts_with(&q)).take(if q.is_empty() { 9 } else { 3 }).map(page).collect();
         if q.is_empty() {
             return pages.into();

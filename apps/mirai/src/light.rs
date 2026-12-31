@@ -24,8 +24,9 @@ fn built_in() -> bool {
 
 /// Call this first in `main`, while there is only one thread.
 pub fn begin() {
-    // The first page that lets somebody choose a file wants "xdgdesktopportal" here.
-    let mut want = vec![("QT_QPA_PLATFORMTHEME", "generic")];
+    // Files are chosen in the desktop's own dialog, which is asked for over D-Bus.
+    let bus = std::env::var_os("DBUS_SESSION_BUS_ADDRESS").is_some_and(|a| !a.is_empty());
+    let mut want = vec![("QT_QPA_PLATFORMTHEME", if bus { "xdgdesktopportal" } else { "generic" })];
     // Then nobody needs NVIDIA's driver. Who chose a chip already knows better.
     let mesa = "/usr/share/glvnd/egl_vendor.d/50_mesa.json";
     let chosen = ["__EGL_VENDOR_LIBRARY_FILENAMES", "__NV_PRIME_RENDER_OFFLOAD", "DRI_PRIME"].iter().any(|k| std::env::var_os(k).is_some());

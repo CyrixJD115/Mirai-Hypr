@@ -5,10 +5,12 @@ mod den;
 mod home;
 mod light;
 mod nav;
+mod pages;
 mod panels;
 
 use den::Den;
-use rt::{Handle, Result};
+use rt::{App, Handle, Result, Task};
+use serde::{Serialize, de::DeserializeOwned};
 use serde_json::Value;
 use std::process::{ExitCode, Stdio};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, mpsc};
@@ -21,18 +23,34 @@ const ID: &str = "org.mirai.Den";
 
 /// The settings, for the commands and for the thread that saves them.
 #[derive(Clone)]
-struct Shared {
+pub struct Shared {
     den: Arc<Mutex<Den>>,
     touched: mpsc::Sender<()>,
 }
 
 impl Shared {
-    fn lock(&self) -> MutexGuard<'_, Den> {
+    fn new(den: Den) -> (Self, mpsc::Receiver<()>) {
+        let (touched, hear) = mpsc::channel();
+        (Self { den: Arc::new(Mutex::new(den)), touched }, hear)
+    }
+
+    /// With settings of its own, in a folder that is empty.
+    #[cfg(test)]
+    pub fn for_tests() -> Self {
+        let dir = std::env::temp_dir().join(format!("mirai-den-{}", std::process::id()));
+        for k in ["HOME", "XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"] {
+            // SAFETY: always to the same folder, before anything reads it.
+            unsafe { std::env::set_var(k, &dir) };
+        }
+        Self::new(Den::open()).0
+    }
+
+    pub fn lock(&self) -> MutexGuard<'_, Den> {
         self.den.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// Do something to the settings, and show what became of it.
-    fn act<R>(&self, rt: &Handle, act: impl FnOnce(&mut Den) -> std::result::Result<R, String>) -> Result<R> {
+    pub fn act<R>(&self, rt: &Handle, act: impl FnOnce(&mut Den) -> std::result::Result<R, String>) -> Result<R> {
         let mut den = self.lock();
         let done = act(&mut den);
         den.show(rt);
@@ -40,6 +58,20 @@ impl Shared {
             let _ = self.touched.send(());
         }
         Ok(done?)
+    }
+
+    /// A command that does something to the settings, in order with all others.
+    /// What it answers the window gets; what it refuses the window says.
+    pub fn on<A: DeserializeOwned, R: Serialize>(&self, app: App, name: &str, mut act: impl FnMut(&mut Den, A) -> std::result::Result<R, String> + Send + 'static) -> App {
+        let s = self.clone();
+        app.on(name, move |rt, args: A| s.act(rt, |den| act(den, args)))
+    }
+
+    /// Something slow, beside everything else. It gets the settings only if it asks:
+    /// `s.lock()` for a moment, never while it waits for a program or the network.
+    pub fn slow<A: DeserializeOwned, R: Serialize>(&self, app: App, name: &str, act: impl Fn(&Shared, &Task, A) -> std::result::Result<R, String> + Send + Sync + 'static) -> App {
+        let s = self.clone();
+        app.background(name, move |task, args: A| Ok(act(&s, task, args)?))
     }
 }
 
@@ -61,8 +93,7 @@ fn save(shared: &Shared, touched: &mpsc::Receiver<()>) {
 
 fn main() -> ExitCode {
     light::begin();
-    let (touched, hear) = mpsc::channel();
-    let s = Shared { den: Arc::new(Mutex::new(Den::open())), touched };
+    let (s, hear) = Shared::new(Den::open());
     let saver = s.clone();
     thread::spawn(move || save(&saver, &hear));
     // One clone for each command.
@@ -75,13 +106,19 @@ fn main() -> ExitCode {
     let (rings, facts, watched) = (home.clone(), home.clone(), home);
     let mut here = false;
 
-    rt::App::new(ID, NAME)
-        .icon("art/mirai.svg")
+    let (app, all) = pages::add(App::new(ID, NAME), &s);
+    let old = |name: &str| all.iter().any(|(n, p)| *n == name && !p.ready());
+    app.icon("art/mirai.svg")
         .state("title", NAME)
-        .state("nav", nav::list())
+        .state("nav", nav::list(old))
+        // Pages that watch something take a worker for as long as they are open.
+        .background_limits(8, 64)
         .begin(move |rt| {
             rings.begin(rt);
-            began.lock().begin(rt);
+            let mut den = began.lock();
+            den.pages = all;
+            den.begin(rt);
+            drop(den);
             let (shared, rt) = (began.clone(), rt.clone());
             den_core::kitty::tell(move || shared.lock().show(&rt));
         })
@@ -97,7 +134,7 @@ fn main() -> ExitCode {
                 None => rt.emit("say", format!("there is no page \u{201C}{words}\u{201D}")),
                 // There already: the page that is shown leaves before another comes.
                 Some(page) if !first => rt.emit("to", page.name),
-                Some(page) => match opened.act(rt, |d| d.go(page.name)) {
+                Some(page) => match opened.act(rt, |d| d.go(rt, page.name)) {
                     Ok(()) => rt.emit("went", ()),
                     Err(e) => rt.emit("say", e.0),
                 },
@@ -112,11 +149,16 @@ fn main() -> ExitCode {
             den.show(rt);
         })
         .finish(move |_| {
-            last.lock().store.flush();
+            let mut den = last.lock();
+            den.store.flush();
+            for (_, page) in std::mem::take(&mut den.pages) {
+                page.finish();
+            }
+            drop(den);
             den_core::kitty::settle();
         })
         .on("go", with(|s, rt, page| {
-            s.act(rt, |d| d.go(page.as_str().unwrap_or_default()))?;
+            s.act(rt, |d| d.go(rt, page.as_str().unwrap_or_default()))?;
             Ok(Value::Null)
         }))
         .on("set", with(|s, rt, a| {

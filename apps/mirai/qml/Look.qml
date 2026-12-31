@@ -47,7 +47,9 @@ QtObject {
     Turn on dim {}
     Turn on line {}
 
+    /// To read, and for what stands in columns, is typed or counts: numbers, codes, paths, keys.
     readonly property string font: "JetBrainsMono Nerd Font"
+    readonly property string mono: "JetBrainsMono Nerd Font"
     readonly property string symbols: "Material Symbols Rounded"
 
     function fade(color, a) { return Qt.alpha(color, color.a * Math.max(0, Math.min(1, a))) }

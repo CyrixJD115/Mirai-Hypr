@@ -1,28 +1,20 @@
-# A workspace of its own: the installer builds the one above and fetches only the
-# submodule for that, Fyzen Explorer. This needs apps/rt.
-[workspace]
-
 [package]
 name = "mirai"
-version = "0.1.0"
-edition = "2024"
-rust-version = "1.90"
-license = "GPL-3.0-or-later"
 description = "Mirai Den: the window for all of the desktop's settings"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
 
 [[bin]]
 name = "mirai-den"
 path = "src/main.rs"
 
 [dependencies]
-den-core = { path = "../crates/den-core" }
-rt = { path = "../rt" }
-serde = { version = "1", features = ["derive"] }
-serde_json = { version = "1", features = ["preserve_order"] }
+den-core.workspace = true
+rt.workspace = true
+serde.workspace = true
+serde_json.workspace = true
 
 [build-dependencies]
-rt-build = { path = "../rt/rt-build" }
-
-[profile.release]
-lto = "thin"
-strip = true
+rt-build.workspace = true

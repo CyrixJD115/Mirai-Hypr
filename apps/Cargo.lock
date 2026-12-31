@@ -2257,6 +2257,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "mirai"
+version = "0.1.0"
+dependencies = [
+ "den-core",
+ "rt",
+ "rt-build",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "moxcms"
 version = "0.8.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3210,6 +3221,26 @@ dependencies = [
  "libc",
  "rtoolbox",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "rt"
+version = "0.1.0"
+dependencies = [
+ "cxx",
+ "cxx-build",
+ "pkg-config",
+ "rt-build",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "rt-build"
+version = "0.1.0"
+dependencies = [
+ "cc",
+ "pkg-config",
 ]
 
 [[package]]

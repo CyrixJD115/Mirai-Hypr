@@ -129,6 +129,13 @@ Window {
         if (over === "ask") over = "";
         if (done) done(yes);
     }
+    /// Files, chosen in the desktop's own dialog: { title, folder, filters, many, save, dir }.
+    /// Promises their paths, none when nothing was chosen. A test puts its own answer here.
+    property var choose: q => new Promise(done => {
+        // Loaded by the first question: most windows never ask one.
+        const c = Qt.createComponent("Chooser.qml").createObject(root.contentItem, { title: q.title ?? "", folder: !!q.dir, currentFolder: q.folder ? "file://" + q.folder : "", nameFilters: q.filters ?? [], many: !!q.many, save: !!q.save });
+        c.ended.connect(paths => { c.destroy(); done(paths) });
+    })
     // Tab goes round within it.
     onActiveFocusItemChanged: {
         if (!over || !activeFocusItem || !inside.item) return;
@@ -239,7 +246,11 @@ Window {
                 Loader {
                     id: body
                     width: parent.width
-                    sourceComponent: root.here.kind === "panels" ? panels : root.here.kind === "about" ? about : root.here.kind === "home" ? home : root.here.kind ? rows : null
+                    // A page of its own is a file in `pages`; the others are made here.
+                    readonly property string what: root.here.file || (["panels", "about", "home", ""].includes(root.here.kind) ? root.here.kind : "rows")
+                    function load() { if (root.here.file) setSource("pages/" + root.here.file + ".qml", { win: root }); else sourceComponent = ({ panels: panels, about: about, home: home, rows: rows })[what] ?? null }
+                    onWhatChanged: load()
+                    Component.onCompleted: load()
                     Component { id: rows; Rows { win: root } }
                     Component { id: panels; PanelsPage { win: root } }
                     Component { id: about; About { win: root } }

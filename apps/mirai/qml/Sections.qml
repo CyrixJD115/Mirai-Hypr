@@ -1,0 +1,38 @@
+import QtQuick
+import Rt
+
+// The settings of the page that is open, section by section.
+Column {
+    id: root
+    property var win
+    /// Where in the order of the page the first of them arrives.
+    property int from: 2
+    /// Only these sections, or all but those: for a page that puts them in several places.
+    property var only: null
+    property var but: []
+    property bool small: false
+    readonly property alias count: cards.count
+    readonly property var page: Rt.state.page
+    readonly property var shown: (page.sections ?? []).filter(s => (only === null || only.includes(s.name)) && !but.includes(s.name))
+    width: parent?.width ?? 0
+    spacing: 20
+    visible: cards.count > 0
+    function find(key) {
+        for (let i = 0; i < cards.count; i++) {
+            const row = cards.itemAt(i)?.find(key);
+            if (row) { if (row.s.deep) cards.itemAt(i).open = true; return row }
+        }
+        return null;
+    }
+    Repeater {
+        id: cards
+        model: root.shown.length
+        Section {
+            required property int index
+            win: root.win
+            section: root.shown[index] ?? { name: "", rows: [] }
+            small: root.small
+            a: root.win.part(root.from + index * 2)
+        }
+    }
+}
