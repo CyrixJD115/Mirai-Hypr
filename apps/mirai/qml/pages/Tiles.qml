@@ -50,8 +50,10 @@ Item {
         cellWidth: root.cell; cellHeight: root.tall + root.gap
         keyNavigationEnabled: true
         highlightFollowsCurrentItem: false
-        // The arrows lead to a card that may be out of sight.
-        onCurrentItemChanged: if (activeFocus && currentItem) { currentItem.forceActiveFocus(Qt.TabFocusReason); Qt.callLater(root.see) }
+        // The arrows may lead to a card that is out of sight. A press never moves the page.
+        property bool led: false
+        Keys.onPressed: event => { led = [Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down].includes(event.key); event.accepted = false }
+        onCurrentItemChanged: if (led && activeFocus && currentItem) { led = false; currentItem.forceActiveFocus(Qt.TabFocusReason); Qt.callLater(root.see) }
         component Go: NumberAnimation { properties: "x,y"; duration: Look.slow; easing.type: Easing.OutCubic }
         add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Look.slow } }
         remove: Transition { ParallelAnimation { NumberAnimation { property: "opacity"; to: 0; duration: Look.quick * 1.5 } NumberAnimation { property: "scale"; to: 0.94; duration: Look.quick * 1.5 } } }

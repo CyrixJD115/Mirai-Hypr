@@ -17,7 +17,7 @@ Column {
     readonly property var checks: { const all = {}; for (const c of o.checks) all[c.key] = c; return all }
     readonly property var hard: o.checks.filter(c => !c.good)
     /// What says that a colour cannot be read, and the way out, must not be in that colour.
-    readonly property color sure: Look.mix(Look.bg, Look.bg.hslLightness < 0.5 ? "#ffffff" : "#000000", 0.75)
+    readonly property color sure: Look.mix(Look.bg, Look.bg.hslLightness < 0.5 ? Qt.color("#ffffff") : Qt.color("#000000"), 0.75)
     function ink(key, color) { return (checks[key]?.now ?? 9) < 2.5 ? sure : color }
     readonly property color quiet: ink("dark_foreground", Look.dim)
     width: parent?.width ?? 0
@@ -72,7 +72,7 @@ Column {
         readonly property Flickable flick: { let p = root.parent; while (p && !(p instanceof Flickable)) p = p.parent; return p }
         readonly property real at: { let y = 0; for (let p = strip; p && p !== flick?.contentItem; p = p.parent) y += p.y; return y }
         Rectangle { // what goes by behind it is not to be read
-            x: -30; y: plate.y - 14; width: parent.width + 60; height: 104
+            x: -46; y: plate.y - 14; width: parent.width + 92; height: 104
             opacity: strip.floating ? 1 : 0
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: Look.quick } }

@@ -6,8 +6,8 @@ Tap {
     id: root
     property alias file: cover.file
     property bool on: false
-    /// Shown while it is pointed at: 0 to 1.
-    property real near: hovered || busy || activeFocus && root.focusReason !== Qt.MouseFocusReason ? 1 : 0
+    /// Shown while it is pointed at, and once it was pressed, for fingers: 0 to 1.
+    property real near: hot || busy ? 1 : 0
     property bool busy: false
     property int index: 0
     property real a: 1

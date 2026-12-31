@@ -28,7 +28,8 @@ SHOTS = {
     "themes-hot": ({}, [*GO, 'hand.over("theme fox-den", 60, 60)', "0"], 1200, 1300, many),
     "themes-deleting": ({}, [*GO, 'hand.over("theme fox-den", 60, 60)', 'hand.tap("delete fox-den")', "0"], 1200, 820, many),
     "themes-opening": ({"holoDuration": 1200, "motionSpeed": 0.5}, [*GO, "0", "root.arrive()"], 1200, 820),
-    "themes-wearing": ({"motionSpeed": 0.5}, [*GO, "0", 'hand.tap("theme furarchy-ember")'], 1200, 820),
+    # The middle of the wave is beside the others, in `desk`.
+    "themes-wearing": ({}, [*GO, "0", 'hand.tap("theme furarchy-ember")', 'hand.shot("../themes-wave.png")'], 1200, 820),
     "studio": ({}, STUDIO, 1200, 1400),
     "studio-hard": ({"theme": "furarchy-ember"}, [*STUDIO, HARD, "0", "0"], 1200, 820),
     "studio-modern": ({}, [*STUDIO, "body.item.children[0].item.look(0)", "0"], 1200, 820),
@@ -37,7 +38,7 @@ SHOTS = {
     "studio-small-down": ({}, [*STUDIO, HARD, "0", "page.contentY = 700", "0"], 760, 700),
     "studio-soft": ({"hologram": False}, STUDIO, 1200, 1400),
     "studio-still": ({"motion": False}, STUDIO, 1200, 820),
-    "studio-opening": ({"holoDuration": 1200, "motionSpeed": 0.5}, [*GO, "0", 'hand.tap("copy furarchy-ember")', "0", "0"], 1200, 820),
+    "studio-opening": ({"holoDuration": 1200, "motionSpeed": 0.5}, [*GO, *["0"] * 8, 'hand.over("theme furarchy-ember")', "0", "0", 'hand.tap("copy furarchy-ember")', "0", "0", 'hand.shot("../studio-middle.png")'], 1200, 820),
     "studio-turned": ({}, [*STUDIO, 'root.ask("studio.do", { do: "turn", to: { hue: 140, color: 1.3, depth: 1 } })', "0"], 1200, 820),
 }
 
@@ -55,12 +56,12 @@ def test(t):
         # The trash is the desktop's; here it is a folder.
         d.tool("gio", f'mkdir -p {d.at}/home/trash && mv "$2" {d.at}/home/trash/')
         own(d); mine = d.config / "themes"
-        code, log = d.run(t.program, [say(f'hand.find("cards").count + " " + hand.find("worn").text'), PIN, "page.contentY = 120", 'hand.tap("theme furarchy-ember", 60, 60)', "0", "0",
+        code, log = d.run(t.program, [say(f'hand.find("cards").count + " " + hand.find("worn").text'), PIN, "page.contentY = 20", 'hand.tap("theme furarchy-ember", 60, 40)', "0", "0",
             say('text.text + " " + hand.find("worn").text + " " + Look.o.theme + " " + page.contentY'), say('underway.pin === hand.find("theme mirai")'), say('[hand.find("theme mirai").t.worn, hand.find("theme furarchy-ember").t.worn]'),
             'hand.key("Ctrl+Z")', "0", say('Look.o.theme'), "page.contentY = 0", 'hand.tap("picture 2")', "0", say('hand.find("picture 2").on + " " + hand.find("picture 0").on')], "Themes")
         s = seen(log)
         check("cards of all themes, and the one that is worn", s[0] == "9 Mirai", log)
-        check("a press wears it, and the cards stay the same ones", s[1] == "Wearing Ember. Ember Ember 120" and s[2:4] == ["true", "false,true"], log)
+        check("a press wears it, and the cards stay the same ones", s[1] == "Wearing Ember. Ember Ember 20" and s[2:4] == ["true", "false,true"], log)
         check("that can be undone", s[4] == "Mirai" and d.desktop()["theme"] == "mirai", log)
         check("another of its wallpapers", s[5] == "true false" and "tide" in d.desktop()["wallpaper"], log + json.dumps(d.desktop()))
         check("nothing is wrong in its words", quiet(log), log)
@@ -116,12 +117,12 @@ def test(t):
         check("Escape leaves; without a change nobody asks", seen(log)[2] == "true,", log)
 
         # Contrast, and everything turned together.
-        code, log = d.run(t.program, ['hand.tap("copy mirai")', "0", "0", f'{S}.act({{ do: "color", key: "foreground", to: "#101828" }})', "0", say('hand.find("warning").text'), 'hand.tap("repair")', "0", "0", say(f"[{D}.checks.every(c => c.good), Rt.state.undo]"),
+        code, log = d.run(t.program, ['hand.tap("copy mirai")', "0", "0", f'{S}.act({{ do: "color", key: "foreground", to: "#101828" }})', "0", say(f'[hand.find("warning").text, {S}.sure.hslLightness > 0.6]'), 'hand.tap("repair")', "0", "0", say(f"[{D}.checks.every(c => c.good), Rt.state.undo]"),
             'page.reveal(hand.find("turn hue"))', "0", 'underway.a = String(Look.accent); hand.drag("turn hue", 60, 0)', "0", say(f'[{D}.turn.hue > 10, String(Look.accent) !== underway.a, Look.o.draft.red]'), 'hand.key("Ctrl+Z")', "0", say(f"[{D}.turn.hue, String(Look.accent) === underway.a, Rt.state.undo]"),
             'hand.tap("turn depth", hand.find("turn depth").width - 9)', "0", say(f"[{D}.turn.depth, Look.bg.hslLightness < 0.05, {D}.checks.every(c => c.good)]"),
             say(f'[{S}.st.at, {S}.st.radius]'), f'{S}.look(0)', "0", say(f'[{S}.st.at, {S}.st.radius, {S}.st.name, {D}.changed]')], "Themes")
         s = seen(log)
-        check("says what is hard to read, and repairs it with one press", s[0] == "Hard to read on this background: text." and s[1] == "true,Easier to read", log)
+        check("says what is hard to read, and repairs it with one press", s[0] == "Hard to read on this background: text.,true" and s[1] == "true,Easier to read", log)
         check("all colours turn together, red stays red", s[2] == "true,true,#FF7E8A" or s[2].startswith("true,true,#"), log)
         check("a drag is one step back", s[3].startswith("0,true,Easier"), log)
         check("the base goes to nearly black, and can still be read", s[4] == "1,true,true", log)

@@ -123,7 +123,7 @@ fn wrong(said: &[u8]) -> String {
     let said = said.trim().trim_start_matches("curl: ");
     let code = said.strip_prefix('(').and_then(|s| s.split(')').next());
     match code {
-        Some("6" | "7") => "no connection to it: is there a network?".into(),
+        Some("6" | "7") => "there is no connection. Is there a network?".into(),
         Some("28") => "it took too long to answer".into(),
         Some("63") => "it is too large".into(),
         _ if said.is_empty() => "nothing came".into(),

@@ -39,7 +39,7 @@ Page {
             required property int index
             required property string key
             required property var model
-            property real near: hovered || put.hot || bin.hot || activeFocus && one.focusReason !== Qt.MouseFocusReason ? 1 : 0
+            property real near: hot || put.hot || bin.hot ? 1 : 0
             Behavior on near { enabled: Look.motion; Lively {} }
             objectName: "look " + key
             activeFocusOnTab: GridView.isCurrentItem || activeFocus
@@ -53,7 +53,7 @@ Page {
                 a: root.win.part(2 + one.index)
                 width: parent.width; height: parent.height
                 y: -4 * one.near
-                lit: Math.max(0.75 * one.near, one.activeFocus ? 0.5 : 0)
+                lit: 0.75 * one.near
                 Cover { id: cover; x: 5; y: 5; width: parent.width - 10; height: parent.height - 104; file: one.model.cover ?? ""; radius: Look.round(18); within: frame; zoom: 1 + 0.05 * Math.max(0, one.near) }
                 Column {
                     x: 15; y: cover.height + 15; width: parent.width - 30; spacing: 4
@@ -62,7 +62,7 @@ Page {
                         Words { id: called; width: parent.width - dots.width - 10; elide: Text.ElideRight; text: one.key; font.pixelSize: 14 }
                         Row { id: dots; anchors { right: parent.right; verticalCenter: parent.verticalCenter } spacing: 5; Repeater { model: one.model.gone ? 0 : 4; Rectangle { required property int index; width: 9; height: 9; radius: Look.round(5); color: one.model.bits[index] ?? "transparent" } } }
                     }
-                    Words { width: parent.width; elide: Text.ElideRight; color: one.model.gone ? Look.danger : Look.dim; font.pixelSize: 11; text: one.model.gone ? "Its theme " + one.model.theme + " is gone" : one.model.theme + " · " + one.model.about }
+                    Words { width: parent.width; elide: Text.ElideRight; color: one.model.gone ? Look.danger : Look.dim; font.pixelSize: 11; text: one.model.gone ? "Its theme \u201C" + one.model.theme + "\u201D is gone" : one.model.theme + " · " + one.model.about }
                 }
                 Press { id: put; objectName: "wear " + one.key; x: 10; y: parent.height - 41; activeFocusOnTab: one.GridView.isCurrentItem || activeFocus; tone: "main"; words: "Put it on"; enabled: !one.model.gone; Accessible.name: "Put on " + one.key; onClicked: root.wear(one.key) }
                 Words { anchors { right: bin.left; rightMargin: 4; left: put.right; leftMargin: 8; verticalCenter: put.verticalCenter } horizontalAlignment: Text.AlignRight; elide: Text.ElideRight; color: Look.fade(Look.dim, 0.7); font.pixelSize: 10; text: Qt.formatDate(new Date(one.model.at * 1000), Qt.locale().dateFormat(Locale.ShortFormat)) }

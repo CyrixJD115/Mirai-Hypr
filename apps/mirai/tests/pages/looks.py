@@ -9,6 +9,9 @@ def some(d):
 GO = ['root.go("Looks")', *["0"] * 4]
 SHOTS = {
     "looks": ({}, GO, 1200, 900, some),
+    "looks-small": ({"theme": "furarchy-synth"}, GO, 760, 700, some),
+    "looks-soft": ({"hologram": False}, GO, 1200, 820, some),
+    "looks-still": ({"motion": False, "hologram": False}, GO, 1200, 820, some),
     "looks-none": ({}, GO, 1200, 820),
 }
 

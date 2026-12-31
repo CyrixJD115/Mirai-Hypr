@@ -61,6 +61,11 @@ far = lambda s: [*GO, f'hand.find("sources").chosen("{s}")', *["0"] * 5]
 SHOTS = {
     "walls": ({}, GO, 1200, 1100, both),
     "walls-web": ({"theme": "furarchy-ember"}, far("wallhaven"), 1200, 1100, both),
+    "walls-small": ({}, [*GO, "page.contentY = 120", "0"], 760, 520, both),
+    "walls-soft": ({"hologram": False}, GO, 1200, 820, both),
+    "walls-still": ({"motion": False}, GO, 1200, 820, both),
+    "walls-none": ({}, GO, 1200, 820, web),
+    "walls-down": ({"theme": "furarchy-aurora"}, far("wallhaven"), 1200, 820, lambda d: web(d, down=True)),
     "walls-coming": ({}, [*far("motion"), 'hand.tap("wall 1")', "0"], 1200, 900, lambda d: (web(d, slow=9), film(d))),
 }
 
@@ -128,7 +133,7 @@ def test(t):
         check("an error page is no wallpaper; nothing found has words", seen(log)[0] == "what came is no picture or video" and seen(log)[1] == "0,Nothing found.", log)
         web(d, down=True)
         code, log = d.run(t.program, [*to("wallhaven"), say(f'[{N}.text, {N}.more, hand.find("again").visible]'), *to("mine"), say(f'[{F}.count > 9, {N}, hand.find("again")]')], "Wallpapers")
-        check("no network: words, another try, and the own folder as ever", seen(log)[0] == "It did not answer.,no connection to it: is there a network?,true" and seen(log)[1] == "true,," and quiet(log), log)
+        check("no network: words, another try, and the own folder as ever", seen(log)[0] == "It did not answer.,There is no connection. Is there a network?,true" and seen(log)[1] == "true,," and quiet(log), log)
         web(d, wait=2)
         code, log = d.run(t.program, [*to("wallhaven"), say(f'[{N}.text, {N}.busy]'), 'hand.find("sources").chosen("mine")', "0", "0", say(f'{F}.count > 9'), *["0"] * 5, say(f'[{F}.count > 9, {N}]')], "Wallpapers")
         check("an answer that comes too late is dropped", seen(log) == ["Looking…,true", "true", "true,"] and quiet(log), log)

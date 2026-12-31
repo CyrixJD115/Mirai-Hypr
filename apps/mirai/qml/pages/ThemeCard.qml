@@ -9,7 +9,8 @@ Tap {
     property var t: ({ title: "", colors: ({}), bits: [] })
     property real a: 1
     readonly property var c: t.colors ?? ({})
-    readonly property bool busy: hovered || tools.used || activeFocus && root.focusReason !== Qt.MouseFocusReason
+    // Once it was pressed as well: a finger cannot point.
+    readonly property bool busy: hot || tools.used
     property real near: busy ? 1 : 0
     Behavior on near { enabled: Look.motion; Lively {} }
     Accessible.role: Accessible.RadioButton
@@ -34,7 +35,7 @@ Tap {
         tone: root.c.accent ?? Look.accent
         ground: root.c.bg ?? Look.bg
         solid: 0.92
-        lit: root.t.worn ? 1 : Math.max(0.75 * root.near, root.activeFocus ? 0.5 : 0)
+        lit: root.t.worn ? 1 : 0.75 * root.near
         Cover {
             id: cover
             x: 5; y: 5

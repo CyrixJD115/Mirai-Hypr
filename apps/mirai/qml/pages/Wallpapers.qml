@@ -167,7 +167,7 @@ Page {
         glyph: root.wrong ? "\u{F0026}" : ""
         text: root.pending ? (root.mine || root.turn > 1 && grid.count > 0 && !root.o.more ? "" : "Looking…")
             : root.wrong ? "It did not answer." : grid.count > 0 ? "" : root.mine && !root.words ? "Nothing here yet." : "Nothing found."
-        more: root.pending ? "" : root.wrong ? root.wrong
+        more: root.pending ? "" : root.wrong ? root.wrong.charAt(0).toUpperCase() + root.wrong.slice(1)
             : grid.count > 0 ? "" : root.mine && !root.words ? "Put pictures or videos in " + root.o.folder + ", or look on the other tabs."
             : root.mine ? "Nothing in " + root.o.folder + " is called that." : "Fewer or simpler words find more."
     }
