@@ -125,9 +125,19 @@ impl Queue {
                 let mut w = self.lock();
                 let next = w.all.pop();
                 w.busy -= usize::from(next.is_none());
-                next
+                next.ok_or(w.busy)
             };
-            let Some((path, width)) = next else { return };
+            let (path, width) = match next {
+                Ok(next) => next,
+                Err(others) => {
+                    if others == 0 {
+                        // Whole wallpapers were unpacked here: about 100 MB that the C library would keep.
+                        // SAFETY: it only gives back what nobody uses.
+                        unsafe { libc::malloc_trim(0) };
+                    }
+                    return;
+                }
+            };
             // A picture that breaks its reader must not take the others along.
             let made = std::panic::catch_unwind(|| small(&path, width)).unwrap_or_else(|_| Err(format!("{path} cannot be read")));
             (self.tell)(&path, width, made);
