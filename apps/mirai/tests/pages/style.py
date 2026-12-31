@@ -8,6 +8,7 @@ SHOTS = {
     **{f"style-{p}": ({"holoStyle": p}, HOLO, 1200, 1180) for p in PLACES},
     **{f"style-windows-{p}": ({"holoStyle": p}, ['root.go("Windows")', *["0"] * 4], 1200, 820) for p in PLACES},
     **{f"style-home-{p}": ({"holoStyle": p}, ["0"] * 6, 1200, 820) for p in PLACES},
+    "style-gliding": ({"holoStyle": 0, "motionSpeed": 0.25}, [*HOLO, "0", "0", 'root.set("desktop:holoStyle", 100)'], 1200, 1180),
     "style-parts": ({"holoStyle": 25, "styleShape": 100, "styleType": 100, "holoFrame": "ticks"}, HOLO, 1200, 1180),
     "style-still": ({"holoStyle": 38, "motion": False}, HOLO, 1200, 1180),
     "style-small": ({"holoStyle": 12, "theme": "furarchy-ember"}, HOLO, 760, 520),

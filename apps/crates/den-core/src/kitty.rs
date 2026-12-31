@@ -44,17 +44,17 @@ pub fn default(id: &str) -> Value {
 
 /// Whether the shader has to follow when this changes.
 pub fn cares(key: &str) -> bool {
-    key.starts_with("kitty") || ["hologram", "holoStyle", "styleLight", "styleGrid", "holoDots", "motion", "motionSpeed"].contains(&key)
+    key.starts_with("kitty") || ["hologram", "holoStyle", "styleLight", "styleGrid", "styleShape", "holoDots", "motion", "motionSpeed"].contains(&key)
 }
 
 /// What the desktop's place between modern and futuristic makes of each strength
-/// that nobody set for kitty: `desktop:kitty…` and its share.
+/// that nobody set for kitty: `desktop:kitty…` and its share. `Cut` nobody can set.
 pub fn shares(all: &Map<String, Value>) -> Map<String, Value> {
     let of = |name: &str| json!((style::plain(all, name) * 1000.0).round() / 1000.0);
     [("Frame", "line"), ("Dots", "grid"), ("Light", "glow"), ("Glow", "glow")].into_iter().map(|(k, name)| {
         let untouched = all.get(&format!("kitty{k}")).and_then(Value::as_f64).is_none_or(|v| v == 1.0);
         (k.to_owned(), if untouched { of(name) } else { json!(1.0) })
-    }).collect()
+    }).chain([("Cut".to_owned(), json!(style::plain(all, "cut") / 14.0))]).collect()
 }
 
 fn rgb(c: &str) -> String {
@@ -93,7 +93,7 @@ impl Wish {
         Some(Self {
             vars: vec![
                 ("ACCENT", rgb(&colors.accent)), ("SECOND", rgb(&colors.second)), ("ALARM", rgb(&colors.danger)),
-                ("FRAME", light("Frame")), ("LATTICE", if all.get("holoDots") == Some(&json!(false)) { part(0.0) } else { light("Dots") }),
+                ("FRAME", light("Frame")), ("CUT", part(16.0 * shares["Cut"].as_f64().unwrap_or(1.0))), ("LATTICE", if all.get("holoDots") == Some(&json!(false)) { part(0.0) } else { light("Dots") }),
                 ("LIGHT", light("Light")), ("GLOW", light("Glow")),
                 ("WRITE", moving(num("kittyWrite").min(1.0))), ("SPEED", part(pace)), ("RATE", part(rate)), ("LIFE", part(life)),
                 ("ERASE", moving(num("kittyErase").min(1.0))), ("STYLE", style.to_string()), ("BACK", BACKS.iter().position(|b| get("kittyBack") == *b).unwrap_or(0).to_string()),
@@ -502,6 +502,7 @@ mod tests {
         // Half of the way is half of the light, but not where someone chose it.
         let (half, _) = wish(json!({ "kittyHolo": true, "holoStyle": 50, "kittyGlow": 1.5 })).unwrap().pipeline(&[]);
         assert_eq!((var(&half, "FRAME"), var(&half, "LATTICE"), var(&half, "GLOW")), ("0.700".into(), "0.500".into(), "1.500".into()));
+        assert_eq!((var(&text, "CUT"), var(&half, "CUT")), ("16.000".into(), "13.714".into()));
         assert!(wish(json!({ "kittyHolo": true, "holoStyle": 49, "hologram": true })).is_none());
         let (warp, _) = wish(json!({ "kittyHolo": true })).unwrap().pipeline(&["cursor-warp".into()]);
         assert_eq!(var(&warp, "TRAIL"), "0");

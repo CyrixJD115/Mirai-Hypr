@@ -112,6 +112,7 @@ Column {
                 property real rate: (root.styles[root.style]?.[1] ?? 2.4) * (root.v("Pace") ?? 1) * Look.speed
                 property real gone: root.gone
                 property real erase: root.v("Erase") ?? 0
+                property real corner_: 16 * (root.o.shares?.Cut ?? 1)
                 property color accent: Look.accent
                 property color second: Look.second
                 property color danger: Look.danger

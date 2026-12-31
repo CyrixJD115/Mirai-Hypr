@@ -8,6 +8,7 @@ var float3 SECOND 0
 var float3 ALARM 0
 var float3 MARKED 0
 var float FRAME 0
+var float CUT 0
 var float LATTICE 0
 var float LIGHT 0
 var float GLOW 0

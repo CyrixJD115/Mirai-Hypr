@@ -37,7 +37,7 @@ Item {
         spacing: 3
         Row {
             spacing: 9
-            Words { id: title; text: root.s.title ?? ""; size: 14; elide: Text.ElideRight; width: Math.min(implicitWidth, names.width - 30) }
+            Words { id: title; text: root.s.title ?? ""; size: 14; elide: Text.ElideRight; width: Math.min(implicitWidth, names.width - (root.changed ? 30 : 0)) }
             Press {
                 height: 18; implicitHeight: 18
                 anchors.verticalCenter: title.verticalCenter
