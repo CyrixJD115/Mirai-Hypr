@@ -80,7 +80,7 @@ def test(t):
 
         # The studio: the window wears the draft, and gives the old colours back.
         (d.config / "hypr-shell.json").write_text(json.dumps(d.desktop() | {"theme": "mirai", "wallpaper": ""}))
-        code, log = d.run(t.program, ['hand.tap("edit")', "0", "0", say(f'[here.name, {P}.name, {P}.large, activeFocusItem === hand.find("title").input]'), 'hand.tap("colour blue")', say('hand.find("chosen").text + " " + hand.find("code").input.text'),
+        code, log = d.run(t.program, ['hand.tap("edit")', *["0"] * 2, say(f'[here.name, {P}.name, {P}.large, activeFocusItem === hand.find("title").input]'), 'hand.tap("colour blue")', say('hand.find("chosen").text + " " + hand.find("code").input.text'),
             'hand.find("code").input.text = ""', 'hand.tap("code")', 'hand.type("#ff")', "0", say('[hand.find("code").wrong, hand.find("save").enabled, Look.second]'), 'hand.type("8800")', "0", say(f'[hand.find("code").wrong, hand.find("save").enabled, Look.second, Look.o.draft.blue, {D}.changed]'),
             'hand.key("Ctrl+Z")', "0", say("Look.second"), 'hand.key("Ctrl+Y")', "0", say("Look.second"),
             'hand.tap("cancel")', "0", say("root.question.title"), 'hand.tap("no")', "0", say(f'{D} !== null'), 'root.go("Windows")', "0", 'hand.tap("no")', "0", say("here.name + nav.here"), 'hand.tap("cancel")', "0", 'hand.tap("yes")', "0", "0", say(f'[{D} === null, Look.second, hand.find("worn").text, here.large]')], "Themes")

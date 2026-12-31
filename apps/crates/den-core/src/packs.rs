@@ -13,6 +13,8 @@ use std::process::{Command, Stdio};
 
 pub const EFFECTS: [&str; 6] = ["strands", "drift", "embers", "aurora", "grid", "none"];
 pub type Colors = BTreeMap<String, String>;
+/// The colours that stand for a theme, in the order Home shows them.
+pub const BITS: [&str; 10] = ["accent", "blue", "magenta", "red", "orange", "yellow", "green", "foreground", "dark_foreground", "muted"];
 
 #[derive(Clone, PartialEq, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
