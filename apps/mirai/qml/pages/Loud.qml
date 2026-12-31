@@ -14,6 +14,7 @@ Item {
     required property bool main
     property var win
     property string sort: "out"     // out, in, app
+    property real level: 0          // how loud it is this moment
     readonly property bool tight: width < 640
     readonly property real side: sort === "app" ? 0 : 104
     objectName: "sound " + title
@@ -50,6 +51,12 @@ Item {
         x: root.tight ? names.x : root.width * 0.68 - 158
         y: root.tight ? root.height - height : (root.height - height) / 2
         width: root.width - x - 54 - (root.tight ? 0 : root.side); height: 28
+        Rectangle { // what is heard, as far as the volume lets it through
+            property real now: root.level
+            Behavior on now { NumberAnimation { duration: 70 } }
+            y: parent.height / 2 + 6; width: root.mute ? 0 : bar.at * now; height: 2; radius: 1
+            color: Look.fade(Look.accent, 0.75)
+        }
         // Up to here nothing is made louder than it is.
         Rectangle { x: 8 + (bar.width - 16) * 2 / 3; y: parent.height / 2 + 7; width: 1; height: 5; color: Look.fade(Look.line, 0.9) }
         Slide {

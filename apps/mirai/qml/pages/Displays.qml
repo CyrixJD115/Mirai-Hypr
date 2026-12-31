@@ -40,12 +40,13 @@ Page {
             gap: 6
             Desk { win: root.win; width: parent.width; fixed: root.trying }
             Item { // what can be done, or the question whether that can be seen
-                width: parent.width; height: Math.max(foot.height, ask.height)
+                width: parent.width; height: root.trying ? ask.height : foot.height
+                Behavior on height { NumberAnimation { duration: Look.slow; easing.type: Easing.OutCubic } }
                 Act {
                     id: foot
                     opacity: root.trying ? 0 : 1; visible: opacity > 0; enabled: !root.trying
                     Behavior on opacity { NumberAnimation { duration: Look.slow } }
-                    help: root.o.changed ? "Nothing has changed on your screens yet." : "Drag them to how they stand on your desk."
+                    help: root.o.changed ? "Only a plan so far. Your screens have not changed." : "Drag them to how they stand on your desk."
                     Press { objectName: "reset"; words: "Reset"; glyph: "\u{F0450}"; enabled: root.o.changed; onClicked: root.win.ask("displays.look") }
                     Press { objectName: "try"; words: "Try it"; glyph: "\u{F012C}"; tone: root.o.changed ? "main" : "quiet"; enabled: root.o.changed; onClicked: root.win.ask("displays.try") }
                 }

@@ -8,8 +8,12 @@ Item {
     property var win
     property string name: ""
     property var args: null
+    property bool on: true
     property var pending: null
-    readonly property bool used: win.active
+    readonly property bool used: on && win.active
+    /// What it tells between the beginning and the end.
+    signal heard(var data)
+    Connections { target: Rt; enabled: !!root.pending; function onProgress(request, data) { if (request === root.pending) root.heard(data) } }
     onUsedChanged: turn(used)
     Component.onCompleted: turn(used)
     Component.onDestruction: turn(false)

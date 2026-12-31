@@ -46,7 +46,7 @@ impl Sounds {
         for (list, kind) in LISTS {
             rt.list(list, "key", seen.all.iter().filter(|s| s.kind == kind).map(row).collect::<Vec<_>>());
         }
-        rt.set("sound", json!({ "known": seen.known, "problem": seen.problem }));
+        rt.set("sound", json!({ "known": seen.known, "problem": seen.problem, "plays": seen.all.iter().any(|s| s.plays && !s.mute) }));
     }
 
     fn take(&self, seen: &mut Seen, read: Result<Vec<Sound>, String>) {
@@ -73,6 +73,30 @@ impl Sounds {
                 return;
             }
         }
+    }
+
+    /// How loud the one in use is, for the meter. Asked for only while something plays.
+    fn listen(&self, task: &Task) -> Result<(), String> {
+        while !task.is_cancelled() {
+            let main = |s: &Self| s.lock().all.iter().find(|s| s.main && s.kind == Where::Out).map(|s| s.id.clone());
+            let Some(output) = main(self) else { return Ok(()) };
+            let mut last = -1.0;
+            let mut n = 0u32;
+            system::listen(&output, &mut |level| {
+                if (level - last).abs() > 0.01 {
+                    last = level;
+                    task.progress(level);
+                }
+                n += 1;
+                // Another one may be in use by now.
+                !task.is_cancelled() && (n % 25 != 0 || main(self).as_ref() == Some(&output))
+            })?;
+            // Should it end by itself, it is not started again and again.
+            if task.wait_cancelled(Duration::from_millis(500)) {
+                break;
+            }
+        }
+        Ok(())
     }
 
     /// Turns one of them, and shows it before the next reading does.
@@ -103,11 +127,12 @@ impl Page for Sounds {
 pub fn add(app: App, s: &Shared, all: &mut Pages) -> App {
     let page = Arc::new(Sounds::default());
     all.push(("Sound", page.clone()));
-    let (watch, volume, mute, main) = (page.clone(), page.clone(), page.clone(), page);
+    let (watch, listen, volume, mute, main) = (page.clone(), page.clone(), page.clone(), page.clone(), page);
     let app = s.slow(app, "sound.watch", move |_, task, _: Value| {
         watch.watch(task);
         Ok(())
     });
+    let app = s.slow(app, "sound.listen", move |_, task, _: Value| listen.listen(task));
     let app = s.slow(app, "sound.volume", move |_, _, (which, v): (String, f64)| volume.turn(&which, |s| {
         s.volume = v.clamp(0.0, 150.0);
         system::set_volume(s, s.volume)

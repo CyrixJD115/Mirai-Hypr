@@ -54,5 +54,5 @@ for name, ((desktop, steps, w, h, *before), page) in SHOTS.items():
     with Desk(out / "desk", desktop=desktop) as d:
         for prepare in before: prepare(d)
         d.screen(2000, 1600)
-        code, log = d.run(program, [size(w, h), *steps], shot=out / f"{name}.png", QT_QPA_PLATFORM="wayland", QT_QUICK_BACKEND="", QT_WAYLAND_DISABLE_WINDOWDECORATION="1")
+        code, log = d.run(program, [size(w, h), size(w, h), *steps], shot=out / f"{name}.png", QT_QPA_PLATFORM="wayland", QT_QUICK_BACKEND="", QT_WAYLAND_DISABLE_WINDOWDECORATION="1")
         print(name, "ok" if code == 0 and not log.strip() else f"BAD {code}\n{log}")

@@ -5,8 +5,11 @@ import ".."
 // What is heard, what listens and which programs make a noise.
 Page {
     id: root
-    readonly property var o: Rt.state.sound ?? ({ known: false, problem: "" })
+    readonly property var o: Rt.state.sound ?? ({ known: false, problem: "", plays: false })
     Watch { win: root.win; name: "sound.watch" }
+    /// How loud the output in use is this moment. Silence costs nothing: nobody listens to it.
+    property real level: 0
+    Watch { id: ear; win: root.win; name: "sound.listen"; on: root.o.plays && Look.motion; onHeard: level => root.level = level; onUsedChanged: if (!used) root.level = 0 }
     component Part: Card {
         id: card
         property string list: ""
@@ -16,7 +19,7 @@ Page {
             id: rows
             model: Rt.lists[card.list]
             spacing: 14
-            delegate: Loud { width: ListView.view.width; win: root.win; sort: card.sort }
+            delegate: Loud { width: ListView.view.width; win: root.win; sort: card.sort; level: card.sort === "out" && main ? root.level : 0 }
         }
         Fold {
             shown: rows.count === 0

@@ -28,7 +28,7 @@ Item {
     }
     onAllChanged: { land = null; fit() }
     Component.onCompleted: fit()
-    implicitHeight: 270
+    implicitHeight: Math.max(170, Math.min(270, width * 0.4))
     readonly property real scale_: Math.min((width - 60) / box.w, (height - 50) / box.h, 0.14)
     function px(x) { return (width - box.w * scale_) / 2 + (x - box.x) * scale_ }
     function py(y) { return (height - box.h * scale_) / 2 + (y - box.y) * scale_ }
@@ -107,20 +107,22 @@ Item {
                 onActiveTranslationChanged: if (active) { root.hand = Qt.point(activeTranslation.x, activeTranslation.y); root.look(tile.index) }
             }
             Rectangle {
+                id: back
                 anchors.fill: parent
                 radius: Look.round(9)
                 color: Look.mix(Look.ink, Look.second, 0.12)
-                clip: true
+                /// The corners of the picture stay within the round ones.
+                readonly property real inset: Math.max(1, radius * 0.3)
                 Thumb { // what hangs on it
-                    anchors { fill: parent; margins: 1 }
+                    anchors { fill: parent; margins: back.inset }
                     visible: !!tile.me.wall
                     file: tile.me.wall ?? ""
-                    opacity: tile.on || tile.hot ? 0.95 : 0.7
+                    opacity: tile.on || tile.hot ? 0.85 : 0.65
                     Behavior on opacity { NumberAnimation { duration: Look.quick } }
                 }
                 Rectangle { // so that the words can be read on any picture
-                    anchors { fill: parent; margins: 1 }
-                    gradient: Gradient { GradientStop { position: 0; color: Look.fade(Look.ink, 0.2) } GradientStop { position: 0.5; color: Look.fade(Look.ink, 0.66) } GradientStop { position: 1; color: Look.fade(Look.ink, 0.2) } }
+                    anchors { fill: parent; margins: back.inset }
+                    gradient: Gradient { GradientStop { position: 0; color: Look.fade(Look.ink, 0.2) } GradientStop { position: 0.5; color: Look.fade(Look.ink, 0.74) } GradientStop { position: 1; color: Look.fade(Look.ink, 0.2) } }
                 }
                 Rectangle {
                     anchors.fill: parent

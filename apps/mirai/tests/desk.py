@@ -42,7 +42,7 @@ class Desk:
         shutil.rmtree(self.tools, ignore_errors=True); self.tools.mkdir()
         self.tool("pkill"); self.tool("slangc")
         # These would speak to the user's own network, sound, screen light, lights and phone. pages/_computer.py has ones that answer.
-        for t in "nmcli bluetoothctl pactl powerprofilesctl brightnessctl busctl checkupdates yay flatpak openrgb voxtype kdeconnect-cli systemctl".split(): self.tool(t)
+        for t in "nmcli bluetoothctl pactl powerprofilesctl brightnessctl busctl checkupdates yay flatpak openrgb voxtype kdeconnect-cli systemctl parec".split(): self.tool(t)
         self.tool("kitty", '[ "$1" = --version ] && echo "kitty 0.51.1 created by a fox"')
         # Of the user's session only what finds programs and fonts.
         self.env = {k: v for k, v in os.environ.items() if k in ("PATH", "LANG", "LD_LIBRARY_PATH")} | {

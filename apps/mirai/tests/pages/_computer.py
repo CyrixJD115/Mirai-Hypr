@@ -32,7 +32,7 @@ STATE = {
         {"id": "99aa88bb77cc", "name": "Galaxy Tab", "paired": False, "near": True, "charge": -1, "charging": False},
         {"id": "0f0e0d0c0b0a", "name": "Old phone in the drawer", "paired": True, "near": False, "charge": -1, "charging": False}],
 }
-NAMES = "nmcli bluetoothctl pactl powerprofilesctl brightnessctl busctl checkupdates yay flatpak openrgb voxtype kdeconnect-cli systemctl".split()
+NAMES = "nmcli bluetoothctl pactl powerprofilesctl brightnessctl busctl checkupdates yay flatpak openrgb voxtype kdeconnect-cli systemctl parec".split()
 
 
 def inside(outer, inner):
@@ -69,7 +69,7 @@ class Computer:
     def without(self, *names):
         """Programs that are not installed. Then nothing of this computer's own is in PATH either, but for what a script needs."""
         for n in names: (self.desk.tools / n).unlink()
-        for n in "sh env timeout date tar zstd sleep cat bash".split():
+        for n in "sh env timeout date tar zstd sleep cat bash dbus-daemon kwin_wayland".split():
             at = self.desk.tools / n
             if not at.exists(): at.symlink_to(f"/usr/bin/{n}")
         self.desk.env["PATH"] = str(self.desk.tools)
@@ -85,6 +85,7 @@ def main(tools, name, *a):
     def pick(of): return next((v for k, v in s[of].items() if said.startswith(k)), None)
     if pick("slow"): time.sleep(pick("slow"))
     if pick("fail") is not None: print(pick("fail"), file=sys.stderr); return 1
+    if name == "parec": return hum()
     if (name, *a[:1]) == ("voxtype", "setup"): return fetch(s, a[a.index("--model") + 1]) # takes long, and changes nothing here
     # stdin before the lock: a person may be slow.
     typed = sys.stdin.readline().rstrip("\n") if "--ask" in a else ""
@@ -100,7 +101,7 @@ def pactl(s, a, *_):
     if a[:2] == ("-f", "json"):
         if a[2] == "info": print(json.dumps({"server_name": "PulseAudio (on PipeWire 1.6.12)", "default_sink_name": s["sink"], "default_source_name": s["source"]})); return
         loud = lambda v: {c: {"value": v * 655, "value_percent": f"{v}%", "db": "0.00 dB"} for c in ("front-left", "front-right")}
-        if a[3] == "sink-inputs": print(json.dumps([{"index": i["index"], "state": "RUNNING", "mute": i["mute"], "volume": loud(i["volume"]), "properties": {"application.name": i["app"], "media.name": i["media"]}} for i in s["inputs"]])); return
+        if a[3] == "sink-inputs": print(json.dumps([{"index": i["index"], "corked": i.get("paused", False), "mute": i["mute"], "volume": loud(i["volume"]), "properties": {"application.name": i["app"], "media.name": i["media"]}} for i in s["inputs"]])); return
         print(json.dumps([{"index": n, "name": d["name"], "description": d["description"], "mute": d["mute"], "volume": loud(d["volume"]), "ports": [{"name": "p", "description": d["port"]}], "active_port": "p", "properties": {}} for n, d in enumerate(s[a[3]])])); return
     what, id = a[0], a[1]
     if what.startswith("set-default"): s[what.rsplit("-", 1)[1]] = id; return
@@ -109,6 +110,13 @@ def pactl(s, a, *_):
     if not one: return wrong("Failure: No such entity")
     if what.endswith("volume"): one["volume"] = int(a[2].rstrip("%"))
     else: one["mute"] = a[2] == "1"
+
+def hum():
+    """Half as loud as it can be, until nobody listens."""
+    import time
+    try:
+        while True: sys.stdout.buffer.write(b"\x00\x40" * 320); sys.stdout.flush(); time.sleep(.04)
+    except BrokenPipeError: os._exit(0)
 
 def nmcli(s, a, typed, tools):
     esc = lambda t: str(t).replace("\\", "\\\\").replace(":", "\\:")

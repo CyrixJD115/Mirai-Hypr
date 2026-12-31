@@ -157,6 +157,12 @@ Things that a test or a person needs to find have an `objectName`.
 **Tests.** `tests/pages/keys.py` has `SHOTS` for `look.py` and `test(t)` for `window.py`; both take page names to run only those:
 `python3 -I apps/mirai/tests/window.py apps/target/debug/mirai-den build/t-window keys`. `t.Desk` is a made-up desktop: `d.answers["j/clients"] = […]`
 is what Hyprland says, `d.heard` what it was asked, `d.tool("nmcli", "echo …")` a stand-in for a program and `d.asked("nmcli")` what that was asked.
+`Computer(d)` from `tests/pages/_computer.py` is a whole computer of such: networks, sounds, phones, updates and lights that remember
+what they are told, are slow (`c.slow`), fail (`c.fail`) or are not installed (`c.without`).
+
+For readings and lists `qml/pages` has `Watch` (a command that goes on while the page is looked at), `Arriving` (the rows of an
+`rt.list`, which come and go softly), `Act` (words with buttons, below each other in a small window), `Waiting` and `Missing`.
+What runs programs that may take long goes through `den_core::system::until`: they end when the page is left or Stop is pressed.
 
 ## Stages
 

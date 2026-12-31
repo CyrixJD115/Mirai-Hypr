@@ -46,7 +46,7 @@ SHOTS = {
     "displays-dragging": ({}, [*OPEN, 'hand.drag("screen HDMI-A-1", -300, -90)'], 1200, 820, prepare),
     "displays-trying": ({}, [*OPEN, 'Rt.call("displays.set", ["scale", 1.25])', "0", 'hand.tap("try")', "0", "0", "0"], 1200, 820, prepare),
     "displays-mirror": ({}, [*OPEN, 'Rt.call("displays.pick", "HDMI-A-1")', "0", 'Rt.call("displays.set", ["mirror", "DP-1"])', "0", "0"], 1200, 820, prepare),
-    "displays-opening": ({"holoDuration": 1200, "motionSpeed": 0.5}, [*OPEN, "root.arrive()"], 1200, 820, prepare),
+    "displays-opening": ({"holoDuration": 1200, "motionSpeed": 0.5}, [*OPEN, "root.arrive()", "0"], 1200, 820, prepare),
 }
 
 

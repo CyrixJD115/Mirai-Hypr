@@ -13,7 +13,7 @@ SHOTS = {
     "network-still": ({"motion": False}, OPEN, 1200, 820, prepare),
     "network-password": ({}, [*OPEN, 'body.item.asked = "Vodafone-5G"', "0", 'hand.type("correct horse")', "0"], 1200, 820, prepare),
     "network-password-small": ({}, [*OPEN, 'body.item.asked = "Vodafone-5G"', "0", 'hand.type("correct horse")', "page.contentY = 260", "0"], 760, 520, prepare),
-    "network-opening": ({"holoDuration": 1200, "motionSpeed": 0.5}, [*OPEN, "root.arrive()"], 1200, 820, prepare),
+    "network-opening": ({"holoDuration": 1200, "motionSpeed": 0.5}, [*OPEN, "root.arrive()", "0"], 1200, 820, prepare),
     "network-none": ({}, OPEN, 1200, 820, lambda d: Computer(d, radio=False, tooth=False, wires=[])),
 }
 

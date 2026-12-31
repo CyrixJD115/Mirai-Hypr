@@ -284,6 +284,8 @@ pub struct Sound {
     pub volume: f64,
     pub mute: bool,
     pub main: bool,
+    /// A program that is not paused.
+    pub plays: bool,
 }
 
 pub fn read_sounds(kind: Where, all: &Value, main: &str) -> Vec<Sound> {
@@ -299,7 +301,7 @@ pub fn read_sounds(kind: Where, all: &Value, main: &str) -> Vec<Sound> {
             let title = title.unwrap_or("Something").to_owned();
             let port = s["ports"].as_array().into_iter().flatten().find(|p| p["name"] == s["active_port"]).and_then(|p| p["description"].as_str());
             let about = if kind == Where::App { prop("media.name") } else { port }.filter(|a| !title.contains(a)).unwrap_or_default().to_owned();
-            Sound { main: kind != Where::App && id == main, id, title, about, volume: loud, mute: s["mute"] == true, kind }
+            Sound { main: kind != Where::App && id == main, id, title, about, volume: loud, mute: s["mute"] == true, plays: kind == Where::App && s["corked"] != true, kind }
         })
         .collect()
 }
@@ -324,6 +326,41 @@ pub fn set_mute(s: &Sound, on: bool) -> Result<(), String> {
 
 pub fn set_main(s: &Sound) -> Result<(), String> {
     ask("pactl", &[&format!("set-default-{}", s.kind.word()), &s.id]).map(|_| ())
+}
+
+/// How loud a piece of sound is to the ear, 0 to 1: 48 dB below the loudest is silence.
+fn loudness(samples: &[u8]) -> f64 {
+    let most = samples.as_chunks::<2>().0.iter().map(|b| i16::from_le_bytes(*b).unsigned_abs()).max().unwrap_or(0);
+    if most == 0 { 0.0 } else { (1.0 + (f64::from(most) / 32768.0).log10() * 20.0 / 48.0).clamp(0.0, 1.0) }
+}
+
+/// Hears an output, some 25 times a second, until `heard` answers that it is
+/// enough. It keeps the sound awake, so ask for it only while something plays.
+pub fn listen(output: &str, heard: &mut dyn FnMut(f64) -> bool) -> Result<(), String> {
+    const RATE: usize = 8000;
+    let mut c = Command::new("parec");
+    c.args([&format!("--device={output}.monitor"), "--raw", "--format=s16le", &format!("--rate={RATE}"), "--channels=1", "--latency-msec=40", "--client-name=Mirai Den", "--stream-name=Level"]);
+    let mut child = c.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().map_err(|e| gone("parec", &e))?;
+    let (says, hear) = mpsc::sync_channel(4);
+    let mut from = child.stdout.take().ok_or("parec says nothing")?;
+    std::thread::spawn(move || {
+        let mut piece = [0u8; RATE / 25 * 2];
+        while from.read_exact(&mut piece).is_ok() && says.send(loudness(&piece)).is_ok() {}
+    });
+    loop {
+        // Nothing at all comes while the output sleeps.
+        let level = match hear.recv_timeout(Duration::from_millis(200)) {
+            Ok(level) => level,
+            Err(mpsc::RecvTimeoutError::Timeout) => 0.0,
+            Err(mpsc::RecvTimeoutError::Disconnected) => break,
+        };
+        if !heard(level) {
+            break;
+        }
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+    Ok(())
 }
 
 // Network ----------------------------------------------------------------------
@@ -749,6 +786,13 @@ mod tests {
         let u = read_updates("linux 7.3-1 -> 7.4-1\nerror: nonsense\n", "Arch");
         assert!(u.len() == 1 && wants_restart(&u) && !wants_restart(&read_updates("vim 1 -> 2", "Arch")));
         assert_eq!(mode("1920x1080@144.00Hz"), Some((1920, 1080, 144.0)));
+    }
+
+    #[test]
+    fn hears_how_loud_it_is() {
+        let piece = |v: i16| [v.to_le_bytes(), (-v / 2).to_le_bytes()].concat();
+        assert_eq!((loudness(&piece(0)), loudness(&piece(i16::MIN + 1)).round(), loudness(&[])), (0.0, 1.0, 0.0));
+        assert!((loudness(&piece(16384)) - 0.8746).abs() < 0.001 && loudness(&piece(1)) == 0.0);
     }
 
     #[test]

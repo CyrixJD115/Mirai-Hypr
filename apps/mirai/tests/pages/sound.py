@@ -1,4 +1,5 @@
 """Sound, used as a person would."""
+import subprocess
 from pages._computer import Computer, clean, inside, said
 
 def prepare(d): Computer(d)
@@ -41,6 +42,12 @@ def test(t):
         c.later(3.2, lambda: c.__setitem__("inputs", new))
         code, log = d.run(t.program, ["0", "0", f"{bar}.forceActiveFocus()", t.say("Rt.lists.soundApps.count"), *["0"] * 8, t.say(f'Rt.lists.soundApps.get(1).title + {bar}.activeFocus + hand.find("sound mpv").opacity + hand.find("sound mpv").x')], "Sound", step=600)
         t.check("programs come and go, and the focus stays", said(log) == ["2", "mpvtrue10"] and clean(log), log)
+
+        level = 'Math.round(body.item.level * 100)'
+        n = d.asked("parec").count("Level")
+        c.later(5, lambda: c.__setitem__("inputs", [i | {"paused": True} for i in c["inputs"]]))
+        code, log = d.run(t.program, ["0", "0", "0", t.say(level), *["0"] * 9, t.say(level)], "Sound", step=600)
+        t.check("what plays is seen, and silence is not listened to", said(log) == ["87", "0"] and d.asked("parec").count("Level") == n + 1 and "dac-00.analog-stereo.monitor" in d.asked("parec").lower() and not subprocess.run(["pgrep", "-f", str(d.tools) + " parec"], capture_output=True).stdout, log + d.asked("parec"))
 
         n = d.asked("pactl").count("info")
         code, log = d.run(t.program, ["0", "0", 'root.go("Power")', *["0"] * 9], "Sound")
