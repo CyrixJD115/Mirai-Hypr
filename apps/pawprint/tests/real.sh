@@ -1,0 +1,49 @@
+#!/bin/bash
+# Pawprint over real screens: layers, a mouse and keys, in an invisible Hyprland with
+# a profile of its own. Look at the pictures. usage: tests/real.sh PROGRAM <new output dir>
+# needs the test mouse: cargo build --locked --release --manifest-path tests/mouse/Cargo.toml --target-dir build/mouse
+set -u
+ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
+if [ -z "${INNER:-}" ]; then
+    PROGRAM=$(realpath "$1"); OUT=$(realpath -m "${2:?usage: tests/real.sh PROGRAM <new output dir>}")
+    [ -e "$OUT" ] && { echo "$OUT is there already: use a fresh one" >&2; exit 1; }
+    mkdir -p "$OUT/home/.config/"{hypr,furarchy,kitty} "$OUT/home/.local/state/furarchy"; RT=$(mktemp -d "$OUT/rt.XXXX"); chmod 700 "$RT"
+    HIDE=(); for n in /dev/nvidia*; do [ -c "$n" ] && HIDE+=(--bind /dev/null "$n"); done
+    exec bwrap --dev-bind / / "${HIDE[@]}" --bind "$RT" "/run/user/$UID" --unshare-pid --proc /proc --die-with-parent \
+        --setenv INNER 1 --setenv OUT "$OUT" --setenv PROGRAM "$PROGRAM" --setenv HOME "$OUT/home" --setenv XDG_RUNTIME_DIR "/run/user/$UID" --setenv PAWPRINT_TIME 1 \
+        --unsetenv XDG_CONFIG_HOME --unsetenv XDG_STATE_HOME --unsetenv XDG_DATA_HOME --unsetenv XDG_CACHE_HOME \
+        dbus-run-session -- "$0" "$@" 2> >(grep -v "Got interface" >"$OUT/stderr.log")
+fi
+export FURARCHY_SHELL="$ROOT/shell"
+unset WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE
+FAIL=0
+check() { if eval "$2"; then echo "ok    $1"; else echo "FAIL  $1"; FAIL=1; fi; }
+MOUSE=$(ls "$ROOT"/{build,../..}/mouse/release/{mouse,test-mouse,furarchy-mouse} 2>/dev/null | head -1)
+echo '{"theme":"mirai","tuner":false}' >"$HOME/.config/furarchy/hypr-shell.json"
+kwin_wayland --virtual --width 1920 --height 1080 --no-lockscreen --no-global-shortcuts --socket wl-host >"$OUT/kwin.log" 2>&1 & K=$!
+for _ in $(seq 150); do [ -S "$XDG_RUNTIME_DIR/wl-host" ] && break; sleep .1; done
+WAYLAND_DISPLAY=wl-host Hyprland --config "$ROOT/tests/test.lua" >"$OUT/hypr.log" 2>&1 & H=$!
+for _ in $(seq 150); do HYPRLAND_INSTANCE_SIGNATURE=$(ls "$XDG_RUNTIME_DIR/hypr" 2>/dev/null | head -1); export HYPRLAND_INSTANCE_SIGNATURE; hyprctl version >/dev/null 2>&1 && break; sleep .1; done
+export WAYLAND_DISPLAY=$(ls "$XDG_RUNTIME_DIR" | grep -E '^wayland-[0-9]+$' | head -1)
+hyprctl output create headless SIDE >/dev/null
+hyprctl eval 'hl.monitor({ output = "SIDE", mode = "2560x1440@60", position = "1920x0", scale = 1 })' >/dev/null
+sleep 1
+kitty --config NONE -o background=#081020 -o foreground=#00E0F0 -o font_size=14 -o cursor_blink_interval=0 -o confirm_os_window_close=0 sh -c 'echo "The quick brown fox jumps over the lazy dog"; ls /usr/share | column; sleep 999' >/dev/null 2>&1 &
+sleep 1.5
+begin() { : >"$OUT/say.log"; "$PROGRAM" "$@" >>"$OUT/say.log" 2>&1 & P=$!; for _ in $(seq 100); do grep -q "drawn after" "$OUT/say.log" && break; sleep .02; done; }
+over() { hyprctl layers | grep -c furarchy-pawprint; }
+times=(); for _ in 1 2 3 4 5; do begin; times+=("$(grep -m1 -oE 'drawn after [0-9]+' "$OUT/say.log" | cut -d' ' -f3)"); sleep .4; wtype -k Escape; sleep .5; done
+cat "$OUT/say.log" >"$OUT/times.log"; echo "first frame after: ${times[*]} ms"
+check "Escape leaves nothing behind" '[ $(over) = 0 ] && ! kill -0 $P 2>/dev/null && [ -z "$(ls "$XDG_RUNTIME_DIR/pawprint" 2>/dev/null | grep w-)" ]'
+begin; sleep .6
+check "a layer on every screen" '[ "$(hyprctl -j layers | jq "[.[] | [.levels[][] | select(.namespace == \"furarchy-pawprint\")] | length] | sort | unique | tostring" -r)" = "[1]" ]'
+hyprctl layers >"$OUT/layers.txt"; hyprctl monitors >"$OUT/monitors.txt"; grim "$OUT/1-over.png"
+"$MOUSE" hover 700 500 0.6; grim "$OUT/2-lit.png"
+"$MOUSE" drag 300 200 900 600; sleep .7; grim "$OUT/3-region.png"
+wtype a; sleep .2; "$MOUSE" drag 400 500 700 300; sleep .4; grim "$OUT/4-arrow.png"
+wtype -k Return; sleep 1.5; grim "$OUT/5-edit.png"
+check "then the picture is in a window" 'hyprctl clients | grep -q "class: pawprint" && [ $(over) = 0 ]'
+wtype -k Escape; sleep .5
+check "QML has nothing to complain about" '! grep -vE " after [0-9]+ ms|host portal|^$" "$OUT/say.log"'
+kill $P 2>/dev/null; kill $H; sleep .3; kill $K
+exit $FAIL

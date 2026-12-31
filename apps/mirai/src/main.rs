@@ -3,12 +3,12 @@
 
 mod den;
 mod home;
-mod light;
 mod nav;
 mod pages;
 mod panels;
 
 use den::Den;
+use den_core::light;
 use rt::{App, Handle, Result, Task};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;

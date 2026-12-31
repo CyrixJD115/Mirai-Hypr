@@ -33,3 +33,7 @@ strip = true
 # Encryption is far too slow without this.
 [profile.dev.package."*"]
 opt-level = 2
+
+# Its marks are drawn while they are dragged, in tests as well.
+[profile.dev.package.paw-core]
+opt-level = 2

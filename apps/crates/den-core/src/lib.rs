@@ -16,6 +16,7 @@ pub mod hypr;
 pub mod kitty;
 pub mod ambience;
 pub mod lch;
+pub mod light;
 pub mod live;
 pub mod voice;
 pub mod machine;
