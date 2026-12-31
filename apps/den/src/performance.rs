@@ -2,9 +2,8 @@
 
 use crate::app::{Den, Message as M};
 use crate::rows::{heading, page, sections_where};
-use den_core::settings::Store;
-use den_core::tuner::{self, Follow, MOST_POINTS, PARTS, PRESETS, Point, Tuner};
-use fur_ui::fan::{Edit, Fan, within};
+use den_core::tuner::{self, Edit, Follow, MOST_POINTS, Now, PARTS, PRESETS, Point, Tuner, curve_id, edited, points};
+use fur_ui::fan::Fan;
 use fur_ui::gauge::Ring;
 use fur_ui::holo::Panel;
 use fur_ui::motion::Spring;
@@ -53,36 +52,6 @@ impl Default for State {
     }
 }
 
-fn curve_id(part: Option<usize>) -> String {
-    format!("desktop:tunerCurve{}", part.map_or("", |i| PARTS[i].0))
-}
-
-fn points(store: &Store, part: Option<usize>) -> Vec<Point> {
-    tuner::from_json(&store.get(&curve_id(part))).unwrap_or_else(|_| tuner::BALANCED.to_vec())
-}
-
-/// A curve after an edit, and the point that is meant then.
-pub(crate) fn edited(mut all: Vec<Point>, chosen: usize, e: Edit) -> (Vec<Point>, usize) {
-    match e {
-        Edit::Choose(i) => return (all, i),
-        Edit::Move(i, to) if i < all.len() => {
-            all[i] = within(&all, i, to);
-            return (all, i);
-        }
-        Edit::Add(p) if all.len() < MOST_POINTS && all.iter().all(|q| q.0 != p.0) => {
-            let i = all.iter().filter(|q| q.0 < p.0).count();
-            all.insert(i, p);
-            return (all, i);
-        }
-        Edit::Remove(i) if i < all.len() && all.len() > 1 => {
-            all.remove(i);
-        }
-        _ => {}
-    }
-    let last = all.len() - 1;
-    (all, chosen.min(last))
-}
-
 impl Den {
     pub fn perform(&mut self, m: Message) {
         let part = self.perf.part;
@@ -106,15 +75,7 @@ impl Den {
                 self.perf.chosen = self.perf.chosen.min(points(&self.store, p).len() - 1);
                 return;
             }
-            Message::Mode(i, how) => {
-                // One of its own begins as what it followed until now.
-                let own = curve_id(Some(i));
-                let mut set = vec![(format!("desktop:tuner{}", PARTS[i].0), json!(how))];
-                if how == "own" && self.store.desktop_value(own.trim_start_matches("desktop:")).is_null() {
-                    set.push((own, tuner::to_json(&points(&self.store, None))));
-                }
-                self.store.set_several(&format!("Curve for {}", PARTS[i].1.to_lowercase()), &set)
-            }
+            Message::Mode(i, how) => tuner::follow(&mut self.store, i, how),
             Message::Edit(e) => {
                 let old = points(&self.store, part);
                 let (new, chosen) = edited(old.clone(), self.perf.chosen, e);
@@ -186,33 +147,14 @@ pub fn view(den: &Den) -> El<'_, M> {
     // Now.
     let (a, k) = den.arriving(1);
     let all = t.on.then(|| t.scale(&t.shared, input));
-    let what = match t.watch.as_str() {
-        "core" => "Busiest core",
-        "heat" => "CPU temperature",
-        _ => "CPU usage",
-    };
-    let (large, small) = match all {
-        None => ("Automatic tuning off".to_owned(), "Your fixed frame rate limits still apply.".to_owned()),
-        Some(_) if !p.alive => ("Waiting for a reading".into(), "Den samples the processor while the shell is running.".into()),
-        Some(_) if t.watch == "heat" && load == 0.0 => {
-            ("Temperature unavailable".into(), "Choose CPU usage or busiest core below.".into())
-        }
-        Some(l) => (
-            format!("Shared rate   {l:.0}%"),
-            format!(
-                "{} at {input:.0}{} after smoothing. Display refresh {:.0} Hz.",
-                if t.watch == "heat" { "Temperature" } else { "CPU load" },
-                if t.watch == "heat" { " °C" } else { "%" },
-                p.refresh
-            ),
-        ),
-    };
+    let now = p.alive.then(|| Now { load: f64::from(p.load[0].target), held: input });
+    let [what, large, small] = tuner::says(&t, now, p.refresh);
     let ring = Ring { value: load / 100.0, size: 104.0, width: 3.4, segments: 32, skin: k, danger: load > 92.0 };
     let unit = if t.watch == "heat" { "\u{B0}C" } else { "%" };
     let number = column![thin(if t.on && p.alive { format!("{load:.0}") } else { "—".into() }, 25.0, k.fg), label(unit, 10.0, k.dim)]
         .align_x(Center);
     let words =
-        column![caps(what, k.second), label(large, 18.0, k.fg), text(small).size(12).font(fur_ui::FONT).color(k.dim).line_height(1.4)]
+        column![caps(&what, k.second), label(large, 18.0, k.fg), text(small).size(12).font(fur_ui::FONT).color(k.dim).line_height(1.4)]
             .spacing(6)
             .width(Fill);
     let switch = column![toggle(k, t.on, Some(M::Set("desktop:tuner".into(), json!(!t.on)))), label("Auto", 11.0, k.dim)]
@@ -350,29 +292,4 @@ pub fn view(den: &Den) -> El<'_, M> {
             .push(gap(14))
             .push(container(text(note).size(11).font(fur_ui::FONT).color(k.dim).line_height(1.4)).padding([0, 18])),
     )
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn points_come_and_go() {
-        let all = || tuner::BALANCED.to_vec();
-        let (c, i) = edited(all(), 0, Edit::Add((55.0, 90.0)));
-        assert_eq!((c.len(), i, c[2]), (6, 2, (55.0, 90.0)));
-        assert_eq!(edited(all(), 1, Edit::Add((40.0, 3.0))), (all(), 1), "there is one already");
-        let (c, i) = edited(all(), 4, Edit::Remove(4));
-        assert_eq!((c.len(), i), (4, 3));
-        assert_eq!(edited(vec![(5.0, 5.0)], 0, Edit::Remove(0)).0.len(), 1, "the last one stays");
-        let (c, _) = edited(all(), 0, Edit::Move(1, (99.0, 40.0)));
-        assert_eq!(c[1], (69.0, 40.0), "none passes the next");
-        assert_eq!(edited(all(), 0, Edit::Move(9, (1.0, 1.0))).0, all());
-        let mut many = all();
-        for x in 1..60 {
-            many = edited(many, 0, Edit::Add((f64::from(x), 50.0))).0
-        }
-        assert_eq!(many.len(), MOST_POINTS);
-        assert!(tuner::from_json(&tuner::to_json(&many)).is_ok());
-    }
 }

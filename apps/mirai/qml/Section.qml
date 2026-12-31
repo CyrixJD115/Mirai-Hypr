@@ -35,7 +35,7 @@ Column {
                         s: fold.s; v: fold.now?.v; changed: fold.now?.set ?? false; small: root.small
                         onChosen: value => root.win.set(fold.key, value)
                         onReset: root.win.ask("reset", fold.key)
-                        onElsewhere: root.win.old(Rt.state.page.name)
+                        onElsewhere: root.win.show(fold.key)
                     }
                 }
             }

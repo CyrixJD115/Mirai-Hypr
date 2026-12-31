@@ -2,29 +2,24 @@
 
 use super::{Den, M, Message, card, item, send, small, title};
 use crate::rows::sections_where;
-use den_core::gaming::{self, Status, launch, packages::Package};
+use den_core::gaming::{self, Status, facts, packages::Package};
 use fur_ui::Skin;
 use fur_ui::gauge::Trace;
 use fur_ui::widgets::{El, Tone, arrive, caps, gap, icon, label, press, thin};
 use iced::widget::{Column, column, container, row};
 use iced::{Center, Fill};
-use std::collections::VecDeque;
 
 #[derive(Default)]
 pub(super) struct State {
     now: Option<Status>,
     pub chosen: usize,
-    // One minute at two seconds per sample while this page has focus.
-    past: VecDeque<(Option<f64>, Option<u32>)>,
+    past: facts::Minute,
     pub packages: Option<Vec<Package>>,
 }
 
 impl State {
     pub fn sample(&mut self, now: Status) {
-        if self.past.len() == 30 {
-            self.past.pop_front();
-        }
-        self.past.push_back((now.cpu_c, now.cooling.fans.iter().map(|f| f.rpm).max()));
+        self.past.push(&now);
         self.now = Some(now);
     }
 }
@@ -32,13 +27,7 @@ impl State {
 /// Steam may not inherit the desktop's PATH. Use the running Den executable.
 pub(super) fn steam_line() -> String {
     static LINE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
-    LINE.get_or_init(|| {
-        let den = std::env::current_exe()
-            .ok()
-            .and_then(|p| p.to_str().map(|s| format!("'{}'", s.replace('\'', "'\\''"))))
-            .unwrap_or_else(|| "den".into());
-        format!("{den} game run -- %command%")
-    })
+    LINE.get_or_init(|| facts::steam_line(&std::env::current_exe().unwrap_or_default()))
     .clone()
 }
 
@@ -49,61 +38,18 @@ fn reading<'a>(k: Skin, name: &'static str, value: String, detail: String) -> El
 fn overview<'a>(den: &'a Den, k: Skin) -> El<'a, M> {
     let Some(now) = &den.extras.games.now else { return card(k, small("Reading displays and sensors…", k)) };
     let s = &den.store;
-    let monitor = gaming::reference(s, &now.monitors);
-    let (hz, display) = monitor.map_or_else(
-        || ("—".to_owned(), "No active display".to_owned()),
-        |m| (format!("{:.2} Hz", m.hz), format!("{}  {}×{}  ·  VRR {}", m.name, m.width, m.height, if m.vrr { "on" } else { "off" })),
-    );
-    let cap = match launch::cap(s, monitor) {
-        Ok(Some(n)) => format!("{n} FPS"),
-        Ok(None) => "Off".into(),
-        Err(_) => "—".into(),
-    };
-    let hud = match s.get("desktop:gameHud").as_str() {
-        Some("fps") => "FPS counter",
-        Some("detail") => "Detailed HUD",
-        _ => "Counter off",
-    };
-    let power = now.power.current.as_deref().unwrap_or("Unavailable");
-    let firmware = now.cooling.platform.as_ref().map_or("System profile".into(), |v| format!("Firmware · {v}"));
-    let mut data = column![
-        row![
-            reading(k, "Display", hz, display),
-            reading(k, "Target cap", cap, hud.into()),
-            reading(k, "Power now", power.into(), firmware),
-        ]
-        .spacing(14)
-    ]
-    .spacing(14);
+    let mut data = column![row(facts::readings(s, now).map(|(name, value, detail)| reading(k, name, value, detail))).spacing(14)].spacing(14);
     let desired = s.get("desktop:gameMonitor");
     let desired = desired.as_str().unwrap_or("").trim();
-    if now.monitors.len() > 1 || !desired.is_empty() {
-        let choice = |key: &str, name: &str| {
-            press(
-                k,
-                if desired == key { Tone::Main } else { Tone::Quiet },
-                "",
-                name,
-                Some(M::Set("desktop:gameMonitor".into(), key.into())),
-            )
+    let choices = facts::screens(s, &now.monitors);
+    if !choices.is_empty() {
+        let choice = |(key, name): (String, String)| {
+            press(k, if desired == key { Tone::Main } else { Tone::Quiet }, "", &name, Some(M::Set("desktop:gameMonitor".into(), key.into())))
         };
-        let mut choices = row![choice("", "Follow focus")].spacing(4);
-        for m in &now.monitors {
-            choices = choices.push(choice(&m.name, &format!("{} · {:.2} Hz", m.name, m.hz)));
-        }
-        data = data.push(choices.wrap());
-        if !desired.is_empty() && !now.monitors.iter().any(|m| m.name == desired) {
-            data = data.push(small(format!("{desired} disconnected. Following the active display."), k));
-        }
+        data = data.push(row(choices.into_iter().map(choice)).spacing(4).wrap());
     }
-    let profile = s.get("desktop:gameProfile");
-    let profile = match profile.as_str() {
-        Some("quiet") => "power-saver",
-        Some(p) => p,
-        None => "system",
-    };
-    if profile != "system" && !now.power.available.iter().any(|p| p == profile) {
-        data = data.push(label(format!("The system does not offer {profile}. Other game settings still apply."), 12.0, k.danger));
+    for (words, bad) in facts::warnings(s, now) {
+        data = data.push(if bad { label(words, 12.0, k.danger) } else { small(words, k) });
     }
     card(k, data)
 }
@@ -114,10 +60,10 @@ fn cooling<'a>(state: &'a State, k: Skin) -> El<'a, M> {
     let mut data = column![].spacing(15);
     let top = c.fans.iter().map(|fan| fan.rpm).max();
     let mut plots = row![].spacing(24);
-    let chart = |name: String, past, second| {
+    let chart = |name: String, past: Vec<Option<f64>>, second| {
         column![
             label(name, 13.0, if second { k.second } else { k.accent }),
-            Trace { past, slide: 1.0, room: 31, skin: k, second }.view(54.0)
+            Trace { past: past.into_iter().flatten().map(|v| v as f32).collect(), slide: 1.0, room: 31, skin: k, second }.view(54.0)
         ]
         .spacing(4)
         .width(Fill)
@@ -125,28 +71,22 @@ fn cooling<'a>(state: &'a State, k: Skin) -> El<'a, M> {
     if let Some(c) = now.cpu_c {
         plots = plots.push(chart(
             format!("CPU  {c:.0} °C"),
-            state.past.iter().filter_map(|(v, _)| v.map(|t| t as f32 / 110.0)).collect(),
+            state.past.heat(),
             false,
         ));
     }
     if let Some(rpm) = top {
-        let scale = state.past.iter().filter_map(|p| p.1).max().unwrap_or(0).max(6000) as f32;
         plots = plots.push(chart(
             format!("Fastest fan  {rpm} RPM"),
-            state.past.iter().filter_map(|(_, v)| v.map(|r| r as f32 / scale)).collect(),
+            state.past.fans(),
             true,
         ));
     }
     if now.cpu_c.is_some() || top.is_some() {
         data = data.push(plots);
     }
-    let fans = c.fans.iter().map(|f| format!("{}   {} RPM", f.name, f.rpm)).collect::<Vec<_>>();
-    data = data.push(small(if fans.is_empty() { "No readable fan sensors".into() } else { fans.join("     ") }, k));
-    let channels = if c.pwm_channels == 0 {
-        "No PWM duty channels detected. Fan speeds remain under firmware control.".into()
-    } else {
-        format!("{} PWM channels detected. Check device support in CoolerControl.", c.pwm_channels)
-    };
+    data = data.push(small(facts::fans(now), k));
+    let channels = facts::channels(now);
     let editor = if c.editor {
         press(k, Tone::Main, "", "CoolerControl", Some(send(Message::Cooling)))
     } else {
@@ -170,15 +110,7 @@ fn thermal<'a>(den: &'a Den, state: &State, k: Skin) -> El<'a, M> {
     let (x, y) = points[chosen];
     let now = state.now.as_ref();
     let temp = now.and_then(|n| n.cpu_c);
-    let monitor = now.and_then(|n| gaming::reference(s, &n.monitors));
-    let preview = match (launch::cap(s, monitor), temp) {
-        _ if s.get("desktop:gameScope") == true => "Disable Gamescope to use live thermal limits.".to_owned(),
-        (Ok(Some(base)), Some(t)) => {
-            format!("At {t:.0} °C the curve targets {} of {base} FPS before smoothing.", thermal::target(&points, t, base))
-        }
-        (_, None) => "No CPU temperature reading. The regular frame limit applies.".to_owned(),
-        _ => "Choose a frame limit to use this curve.".to_owned(),
-    };
+    let preview = facts::limit(s, now);
     let graph = fur_ui::fan::Fan {
         points,
         chosen,
@@ -212,16 +144,7 @@ fn steam<'a>(den: &'a Den, k: Skin) -> El<'a, M> {
     let mut ready = false;
     if let Some(now) = &den.extras.games.now {
         let t = &now.tools;
-        let installed = [
-            (t.mangohud, "MangoHud"),
-            (t.mangoapp, "MangoApp"),
-            (t.gamemoderun, "GameMode"),
-            (t.gamescope, "Gamescope"),
-            (t.prime_run, "PRIME"),
-        ]
-        .into_iter()
-        .filter_map(|(yes, name)| yes.then_some(name))
-        .collect::<Vec<_>>();
+        let installed = facts::tools(now);
         if !installed.is_empty() {
             content = content.push(small(format!("Available   {}", installed.join("  ·  ")), k));
         }
@@ -265,11 +188,10 @@ pub(super) fn view<'a>(den: &'a Den, out: Column<'a, M>) -> Column<'a, M> {
     )]
     .spacing(10);
     if let Some(all) = &state.packages {
-        let changes =
-            all.iter().filter_map(|p| p.update.as_ref().map(|v| format!("{}   {} → {v}", p.name, p.version))).collect::<Vec<_>>();
-        updates = updates.push(small(format!("{} installed   ·   {} upgrades in cache", all.len(), changes.len()), h));
-        if !changes.is_empty() {
-            updates = updates.push(small(changes.join("\n"), h));
+        let (words, new) = facts::packages(all);
+        updates = updates.push(small(words, h));
+        if !new.is_empty() {
+            updates = updates.push(small(new.join("\n"), h));
         }
     }
     out.push(arrive(k, a, overview(den, k)))

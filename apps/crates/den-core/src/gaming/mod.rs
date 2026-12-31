@@ -2,6 +2,7 @@
 //! game's presentation layer (MangoHud or MangoApp) measures rendered FPS.
 
 pub mod cooling;
+pub mod facts;
 pub mod launch;
 pub mod packages;
 pub mod power;

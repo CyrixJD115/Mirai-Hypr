@@ -204,6 +204,19 @@ pub fn build(name: &str) -> Result<(), String> {
     make(&find(name)?)
 }
 
+/// Before one is switched on: build it if it must be, and let it prove itself if it
+/// is not ours. The slow half; the other is [`Store::set_plugin`](crate::settings::Store::set_plugin).
+pub fn ready(name: &str, on: bool) -> Result<(), String> {
+    let p = find(name)?;
+    if on && (!p.fits || p.held || p.stale) {
+        build(name)?;
+        if p.from != From::FurArchy {
+            attempt(name)?;
+        }
+    }
+    Ok(())
+}
+
 fn make(p: &Plugin) -> Result<(), String> {
     let name = &p.name;
     let (version, _) = running()?;
@@ -248,6 +261,23 @@ fn make(p: &Plugin) -> Result<(), String> {
     keep("options", &serde_json::to_vec_pretty(&options(&p.source, name)).expect("plain data"))?;
     let _ = std::fs::remove_file(plugin_dir().join(format!("{name}.trying")));
     Ok(())
+}
+
+/// How it stands with the window effects, for people, and whether they need a build.
+pub fn effects(vortex: Option<&Plugin>, on: bool, busy: bool) -> (&'static str, bool) {
+    let build = vortex.is_some_and(|p| p.stale || !p.fits || p.held);
+    let says = if busy {
+        "Building Vortex for your version of Hyprland\u{2026}"
+    } else if vortex.is_some_and(|p| p.held) {
+        "Vortex was paused after Hyprland exited. Rebuild it before using effects."
+    } else if build && on {
+        "Build the current version of Vortex to use all the available effects."
+    } else if on {
+        "Choose separate opening and closing effects. Use Hologram for shell panels."
+    } else {
+        "Enable Vortex to choose opening and closing effects for your windows."
+    };
+    (says, build)
 }
 
 /// The file that was built last.

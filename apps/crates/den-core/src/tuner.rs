@@ -70,6 +70,100 @@ pub fn at(curve: &[Point], steps: bool, x: f64) -> f64 {
     }
 }
 
+/// The curve as a line from one edge to the other, with the corners of its steps.
+pub fn line(curve: &[Point], steps: bool) -> Vec<Point> {
+    let mut way = vec![(0.0, at(curve, steps, 0.0))];
+    for (i, p) in curve.iter().enumerate() {
+        if steps && i > 0 {
+            way.push((p.0, curve[i - 1].1));
+        }
+        way.push(*p);
+    }
+    way.push((100.0, at(curve, steps, 100.0)));
+    way
+}
+
+/// What a hand does to a curve.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Edit {
+    /// This one is meant from now on.
+    Choose(usize),
+    Move(usize, Point),
+    Add(Point),
+    Remove(usize),
+}
+
+/// Points stay in order: none passes its neighbours.
+pub fn within(points: &[Point], i: usize, (x, y): Point) -> Point {
+    let low = if i > 0 { points[i - 1].0 + 1.0 } else { 0.0 };
+    let high = points.get(i + 1).map_or(100.0, |p| p.0 - 1.0);
+    (x.clamp(low.min(high), high.max(low)), y.clamp(0.0, 100.0))
+}
+
+/// A curve after an edit, and the point that is meant then.
+pub fn edited(mut all: Vec<Point>, chosen: usize, e: Edit) -> (Vec<Point>, usize) {
+    match e {
+        Edit::Choose(i) => return (all, i),
+        Edit::Move(i, to) if i < all.len() => {
+            all[i] = within(&all, i, to);
+            return (all, i);
+        }
+        Edit::Add(p) if all.len() < MOST_POINTS && all.iter().all(|q| q.0 != p.0) => {
+            let i = all.iter().filter(|q| q.0 < p.0).count();
+            all.insert(i, p);
+            return (all, i);
+        }
+        Edit::Remove(i) if i < all.len() && all.len() > 1 => {
+            all.remove(i);
+        }
+        _ => {}
+    }
+    let last = all.len() - 1;
+    (all, chosen.min(last))
+}
+
+/// The setting with a curve: of one of the [`PARTS`], or the one for everything.
+pub fn curve_id(part: Option<usize>) -> String {
+    format!("desktop:tunerCurve{}", part.map_or("", |i| PARTS[i].0))
+}
+
+pub fn points(s: &Store, part: Option<usize>) -> Vec<Point> {
+    from_json(&s.get(&curve_id(part))).unwrap_or_else(|_| BALANCED.to_vec())
+}
+
+/// Let a part follow the shared curve (`shared`), its own (`own`) or none (`never`).
+pub fn follow(s: &mut Store, part: usize, how: &str) -> Result<(), String> {
+    let (key, name, _) = PARTS.get(part).ok_or("there is no such part")?;
+    let own = curve_id(Some(part));
+    let mut set = vec![(format!("desktop:tuner{key}"), json!(how))];
+    // One of its own begins as what it followed until now.
+    if how == "own" && s.desktop_value(own.trim_start_matches("desktop:")).is_null() {
+        set.push((own, to_json(&points(s, None))));
+    }
+    s.set_several(&format!("Curve for {}", name.to_lowercase()), &set)
+}
+
+/// How it stands, for people: what is looked at, the news, and more about it.
+/// `now` is nothing while nobody looks.
+pub fn says(t: &Tuner, now: Option<Now>, hz: f64) -> [String; 3] {
+    let (what, unit) = match t.watch.as_str() {
+        "core" => ("Busiest core", "%"),
+        "heat" => ("CPU temperature", " \u{b0}C"),
+        _ => ("CPU usage", "%"),
+    };
+    let (large, small) = match now {
+        _ if !t.on => ("Automatic tuning off".to_owned(), "Your fixed frame rate limits still apply.".to_owned()),
+        None => ("Waiting for a reading".into(), "Den samples the processor while the shell is running.".into()),
+        Some(n) if t.watch == "heat" && n.load == 0.0 => ("Temperature unavailable".into(), "Choose CPU usage or busiest core below.".into()),
+        Some(n) => (
+            format!("Shared rate   {:.0}%", t.scale(&t.shared, n.held)),
+            format!("{} at {:.0}{unit} after smoothing. Display refresh {hz:.0} Hz.", if t.watch == "heat" { "Temperature" } else { "CPU load" }, n.held),
+        ),
+    };
+    [what.into(), large, small]
+}
+
 #[derive(Clone, PartialEq, Debug)]
 pub enum Follow {
     /// The curve for everything.
@@ -237,6 +331,11 @@ fn keep(name: &str, v: &impl Serialize) -> bool {
     true
 }
 
+/// Where the levels stand. It changes only when they do.
+pub fn file() -> PathBuf {
+    dir().join("tuner.json")
+}
+
 pub fn levels() -> Levels {
     read("tuner.json").unwrap_or_default()
 }
@@ -399,6 +498,59 @@ mod tests {
         ] {
             assert!(from_json(&bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn a_line_has_the_corners_of_its_steps() {
+        let two = [(20.0, 80.0), (60.0, 30.0)];
+        assert_eq!(line(&two, false), [(0.0, 80.0), (20.0, 80.0), (60.0, 30.0), (100.0, 30.0)]);
+        assert_eq!(line(&two, true), [(0.0, 80.0), (20.0, 80.0), (60.0, 80.0), (60.0, 30.0), (100.0, 30.0)]);
+    }
+
+    #[test]
+    fn none_passes_its_neighbours() {
+        let all = [(0.0, 100.0), (40.0, 90.0), (70.0, 50.0)];
+        assert_eq!(within(&all, 1, (95.0, 120.0)), (69.0, 100.0));
+        assert_eq!(within(&all, 1, (-5.0, -5.0)), (1.0, 0.0));
+        assert_eq!(within(&all, 2, (100.0, 0.0)), (100.0, 0.0));
+        assert_eq!(within(&all, 0, (80.0, 5.0)), (39.0, 5.0));
+        // No room at all: it stays between them.
+        assert_eq!(within(&[(3.0, 1.0), (4.0, 1.0), (5.0, 1.0)], 1, (50.0, 1.0)), (4.0, 1.0));
+    }
+
+    #[test]
+    fn points_come_and_go() {
+        let all = || BALANCED.to_vec();
+        let (c, i) = edited(all(), 0, Edit::Add((55.0, 90.0)));
+        assert_eq!((c.len(), i, c[2]), (6, 2, (55.0, 90.0)));
+        assert_eq!(edited(all(), 1, Edit::Add((40.0, 3.0))), (all(), 1), "there is one already");
+        let (c, i) = edited(all(), 4, Edit::Remove(4));
+        assert_eq!((c.len(), i), (4, 3));
+        assert_eq!(edited(vec![(5.0, 5.0)], 0, Edit::Remove(0)).0.len(), 1, "the last one stays");
+        let (c, _) = edited(all(), 0, Edit::Move(1, (99.0, 40.0)));
+        assert_eq!(c[1], (69.0, 40.0), "none passes the next");
+        assert_eq!(edited(all(), 0, Edit::Move(9, (1.0, 1.0))).0, all());
+        let mut many = all();
+        for x in 1..60 {
+            many = edited(many, 0, Edit::Add((f64::from(x), 50.0))).0
+        }
+        assert_eq!(many.len(), MOST_POINTS);
+        assert!(from_json(&to_json(&many)).is_ok());
+        // As the window says it.
+        assert_eq!(serde_json::from_str::<Edit>(r#"{"move":[2,[10,20]]}"#).unwrap(), Edit::Move(2, (10.0, 20.0)));
+    }
+
+    #[test]
+    fn it_says_how_it_stands() {
+        let mut t = tuner();
+        let now = Some(Now { load: 80.0, held: 70.0 });
+        assert_eq!(says(&t, now, 144.0)[1..], ["Shared rate   50%", "CPU load at 70% after smoothing. Display refresh 144 Hz."]);
+        assert_eq!(says(&t, None, 60.0)[1], "Waiting for a reading");
+        t.watch = "heat".into();
+        assert!(says(&t, now, 60.0)[2].starts_with("Temperature at 70 \u{b0}C "));
+        assert_eq!(says(&t, Some(Now::default()), 60.0)[1], "Temperature unavailable");
+        t.on = false;
+        assert_eq!(says(&t, now, 60.0)[1], "Automatic tuning off");
     }
 
     #[test]

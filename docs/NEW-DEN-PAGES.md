@@ -48,11 +48,11 @@ before you build it: this list says what, not how.
 
 ## Animations
 
-- [ ] Vortex: building, stopped after a crash, needs a build, on, off. Rebuild, preview with a real window, switch.
-- [ ] The worn pair, large: which part it is at, frames, Replay, Pause.
-- [ ] 14 films of effects: a click takes both, Opens and Closes one of them.
-- [ ] Styles with films. Slower and faster (×1.25, ×0.8).
-- [ ] One by one: time or off, switch, 50–2000 ms, curve with handles, 7 presets, spring with stiffness 20–600 and damping 2–60, how.
+- [x] Vortex: building, stopped after a crash, needs a build, on, off. Rebuild, preview with a real window, switch.
+- [x] The worn pair, large: which part it is at, frames, Replay, Pause.
+- [x] 14 films of effects: a click takes both, Opens and Closes one of them. New: only those in sight play.
+- [x] Styles with films. Slower and faster (×1.25, ×0.8).
+- [x] One by one: time or off, switch, 50–2000 ms, curve with handles, 7 presets, spring with stiffness 20–600 and damping 2–60, how. New: a film of the one that is chosen, as fast as it is, also while its curve is dragged; the handles take the arrow keys.
 
 ## Shortcuts
 
@@ -66,9 +66,10 @@ before you build it: this list says what, not how.
 
 ## Performance
 
-- [ ] Ring with the reading; words for off, waiting, no temperature. Automatic.
-- [ ] Everything and each part, with its frames now or “still”. Shared, own curve, fixed. Copy the shared one.
-- [ ] Curve: drag, click adds, right click removes, arrow keys. Sliders for the point. Presets. Rows. Reads every second.
+- [x] Ring with the reading; words for off, waiting, no temperature. Automatic.
+- [x] Everything and each part, with its frames now or “still”. Shared, own curve, fixed. Copy the shared one.
+- [x] Curve: drag, click adds, right click removes, arrow keys. Sliders for the point. Presets. Rows. Reads every second. New: Ctrl with the arrow keys chooses another point.
+- [x] A frame rate can be typed as well.
 
 ## Hologram, Sounds, Fyzen Explorer
 
@@ -118,7 +119,7 @@ New with this Den; the old one has its rows.
 ## Screenshots, Gaming, Dictation, Lights, Phone
 
 - [ ] Screenshots: 4 shortcuts for Pawprint, to add or show. Rows. Help.
-- [ ] Gaming: readings, which screen, warnings, heat of the last minute, fans, CoolerControl, thermal curve, line for Steam with a check, Game Bar. Rows.
+- [x] Gaming: readings, which screen, warnings, heat of the last minute, fans, CoolerControl, thermal curve, line for Steam with a check, Game Bar, packages with their updates. Rows. New: rings for processor and graphics.
 - [ ] Dictation: switch, shortcut, models to get and use, language; words when Voxtype is missing.
 - [ ] Lights: look for them, glow now, rows; words when OpenRGB is missing.
 - [ ] Phone: pair, ring, clipboard, file, forget, charge, every 6 s; words when KDE Connect is missing.

@@ -125,6 +125,9 @@ In **Den → Animations**, the cards render the Vortex shader on miniature windo
 Click an image to use its effect both ways, or select **Opens** and **Closes**
 independently. The large preview plays that pair with the chosen timing, twist,
 glow and accent. Use **Pause** to inspect a frame or **Replay** to start over.
+Both Dens take the shader from `vortex_gl.cpp` when they are built, through
+[film.rs](../apps/crates/den-core/src/film.rs), which also has the timing of `main.cpp`. Its tests
+fail when the plugin moves in another way than the films.
 **Preview** opens a real window for three seconds so you can check the result
 in the compositor. Disabling motion leaves static samples in Den.
 Closing a window mid-animation reverses the effect from its last drawn frame.

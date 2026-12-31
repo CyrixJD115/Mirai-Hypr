@@ -73,8 +73,10 @@ Item {
         id: slide
         Row {
             spacing: 12
-            Slide { id: bar; from: root.s.min; to: root.s.max; step: root.s.step; value: Number(root.v ?? root.s.min); Accessible.name: root.s.title; onMoved: n => root.chosen(n) }
-            Words { width: 82; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter; text: Look.number(bar.shown, root.s.step, root.s.unit) }
+            Slide { id: bar; anchors.verticalCenter: parent.verticalCenter; from: root.s.min; to: root.s.max; step: root.s.step; value: Number(root.v ?? root.s.min); Accessible.name: root.s.title; onMoved: n => root.chosen(n) }
+            Words { visible: !typed.active; width: 82; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter; text: Look.number(bar.shown, root.s.step, root.s.unit) }
+            // A frame rate is a number that one has in mind already.
+            Loader { id: typed; active: root.s.unit === "fps"; visible: active; anchors.verticalCenter: parent.verticalCenter; sourceComponent: Typed { value: bar.shown; unit: root.s.unit; title: root.s.title; onDone: n => root.chosen(n) } }
         }
     }
     Component { id: pills; Pills { most: root.below ? root.room : root.room - 170; of: root.s.of ?? []; value: root.v; onChosen: one => root.chosen(one) } }
@@ -90,5 +92,5 @@ Item {
         }
     }
     Component { id: entry; Entry { width: root.wide ? root.room : 250; value: root.v ?? ""; hint: root.kind === "places" ? "Dallas, Texas (TX); Oslo, Norway" : root.s.hint ?? ""; onDone: words => root.chosen(words) } }
-    Component { id: draw; Press { words: "Draw it"; hint: "In Mirai Den Legacy"; onClicked: root.elsewhere() } }
+    Component { id: draw; Press { words: "Draw it"; hint: "To the curve"; onClicked: root.elsewhere() } }
 }

@@ -1096,8 +1096,8 @@ impl Den {
                 self.changed(result);
                 self.anim.restart(self.now);
             }
-            m => {
-                if let Some((name, all)) = animations::edit(self, &m) {
+            A::Edit(e) => {
+                if let Some((name, all)) = den_core::curve::edited(den_core::curve::current(&self.store), self.anim.chosen, &e) {
                     let result = self.store.set_animations(&name, &all);
                     self.changed(result);
                 }

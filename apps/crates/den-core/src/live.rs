@@ -218,7 +218,8 @@ impl Eye {
         }
     }
 
-    fn gpu(&mut self) -> Gpu {
+    /// Only the graphics card. One that sleeps is not woken for this.
+    pub fn gpu(&mut self) -> Gpu {
         let awake = self.large.as_ref().is_some_and(|c| text(c.join("device/power/runtime_status")) == "active");
         let ask = awake && self.large.as_ref().is_some_and(|c| has_screen(c));
         if !ask {

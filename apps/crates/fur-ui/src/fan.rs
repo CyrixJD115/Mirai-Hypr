@@ -1,20 +1,9 @@
 //! A curve like that of a fan: points to drag, over what is happening now.
 
 use crate::{Skin, fade, mix};
+pub use den_core::tuner::{Edit, Point as At, within};
 use iced::widget::canvas::{self, Action, Canvas, Frame, LineCap, LineDash, LineJoin, Path, Stroke, Text};
 use iced::{Element, Event, Fill, Point, Rectangle, Renderer, Size, Theme, keyboard, mouse};
-
-/// Both 0 to 100.
-pub type At = (f64, f64);
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Edit {
-    /// This one is meant from now on.
-    Choose(usize),
-    Move(usize, At),
-    Add(At),
-    Remove(usize),
-}
 
 pub struct Fan<M> {
     pub points: Vec<At>,
@@ -44,13 +33,6 @@ fn place(b: Size, (x, y): At) -> Point {
 fn read(b: Size, p: Point) -> At {
     let part = |v: f32| f64::from((v * 100.0).round().clamp(0.0, 100.0));
     (part((p.x - LEFT) / (b.width - LEFT - RIGHT)), part(1.0 - (p.y - TOP) / (b.height - TOP - BOTTOM)))
-}
-
-/// Points stay in order: none passes its neighbours.
-pub fn within(points: &[At], i: usize, (x, y): At) -> At {
-    let low = if i > 0 { points[i - 1].0 + 1.0 } else { 0.0 };
-    let high = points.get(i + 1).map_or(100.0, |p| p.0 - 1.0);
-    (x.clamp(low.min(high), high.max(low)), y.clamp(0.0, 100.0))
 }
 
 impl<M: Clone + 'static> Fan<M> {
@@ -167,14 +149,7 @@ impl<M: Clone> canvas::Program<M> for Fan<M> {
         word(&mut f, self.names.1.into(), place(b, (0.0, 100.0)) + iced::Vector::new(8.0, 9.0), 10.0, k.dim, Left);
 
         let tone = if self.locked { k.dim } else { k.accent };
-        let mut way = vec![(0.0, self.level(0.0))];
-        for (i, p) in self.points.iter().enumerate() {
-            if self.steps && i > 0 {
-                way.push((p.0, self.points[i - 1].1));
-            }
-            way.push(*p);
-        }
-        way.push((100.0, self.level(100.0)));
+        let way = den_core::tuner::line(&self.points, self.steps);
         let trace = |p: &mut canvas::path::Builder| {
             p.move_to(place(b, way[0]));
             way[1..].iter().for_each(|q| p.line_to(place(b, *q)));
@@ -268,16 +243,5 @@ mod tests {
             assert_eq!(read(b, place(b, p)), p);
         }
         assert_eq!(read(b, Point::new(-50.0, 900.0)), (0.0, 0.0), "outside is the edge");
-    }
-
-    #[test]
-    fn none_passes_its_neighbours() {
-        let all = [(0.0, 100.0), (40.0, 90.0), (70.0, 50.0)];
-        assert_eq!(within(&all, 1, (95.0, 120.0)), (69.0, 100.0));
-        assert_eq!(within(&all, 1, (-5.0, -5.0)), (1.0, 0.0));
-        assert_eq!(within(&all, 2, (100.0, 0.0)), (100.0, 0.0));
-        assert_eq!(within(&all, 0, (80.0, 5.0)), (39.0, 5.0));
-        // No room at all: it stays between them.
-        assert_eq!(within(&[(3.0, 1.0), (4.0, 1.0), (5.0, 1.0)], 1, (50.0, 1.0)), (4.0, 1.0));
     }
 }
