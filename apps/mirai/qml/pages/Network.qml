@@ -16,10 +16,8 @@ Page {
     /// The password is only in the field and on its way: nothing keeps it.
     function join(name, password) {
         if (!password) asked = "";
-        win.ask("network.join", [name, password]).then(done => {
-            if (!done) return;
-            if (done.wrong) win.say(done.wrong, true);
-            if (done.ask) root.asked = name;
+        win.ask("network.join", [name, password]).then(again => {
+            if (again) root.asked = name;
             else if (root.asked === name) root.asked = "";
         });
     }

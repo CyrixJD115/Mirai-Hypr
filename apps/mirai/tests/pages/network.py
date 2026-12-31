@@ -48,6 +48,10 @@ def test(t):
         code, log = d.run(t.program, ["0", "0", f"hand.tap({inside(G, 'join')})", "0", "0", "0", t.say("body.item.asked + '|' + text.text")], "Network")
         t.check("a known one that refuses is asked for a new password", said(log) == ["Grandma's Wi-Fi|Grandma's Wi-Fi did not let you in; is the password right?"], log)
 
+        c.slow("nmcli --ask", 1.5)
+        code, log = d.run(t.program, ["0", "0", f'body.item.join("{V[4:]}", "not this one")', "0", 'root.go("Power")', *["0"] * 5, t.say("here.name + '|' + text.text")], "Network")
+        t.check("how it went is said on another page as well", said(log) == ["Power|Vodafone-5G did not let you in; is the password right?"] and clean(log), log)
+
         c.slow("nmcli --ask", 30)
         code, log = d.run(t.program, ["0", "0", *tap(F, "join"), "0", "0", 'hand.type("correct horse")', "hand.key('Return')", "0", t.say("Rt.state.wifi.busy.slice(0, 5)"), f'hand.tap({inside(F, "stop")})', "0", "0", "0", t.say("Rt.state.wifi.busy + '|' + toast.shown")], "Network")
         t.check("what takes too long can be stopped, and nothing is said of it", said(log) == ["FRITZ", "|false"], log)

@@ -205,15 +205,16 @@ pub fn add(app: App, s: &Shared, all: &mut Pages) -> App {
     let app = s.slow(app, "network.power", move |_, task, on: bool| a.work(task, "*", || system::wifi_power(on)).unwrap_or(Ok(())));
     let app = s.slow(app, "network.powerBlue", move |_, task, on: bool| b.work(task, "*", || system::blue_power(on)).unwrap_or(Ok(())));
     let (a, b) = (air.clone(), blue.clone());
-    // Answers what was wrong, and whether another password may help.
+    // Answers whether another password may help. What was wrong is said from here: the page may be left by now.
     let app = s.slow(app, "network.join", move |_, task, (name, password): (String, String)| {
         let one = lock(&a.page.air).now.as_ref().and_then(|r| r.as_ref().ok()).and_then(|n| n.near.iter().find(|w| w.name == name)).cloned();
         let one = one.ok_or_else(|| format!("{name} is not in reach any more"))?;
         let done = a.work(task, &name, || system::wifi_join(&one, &password));
-        Ok(match done {
-            Some(Err(e)) => json!({ "wrong": e, "ask": one.locked && !one.on && e.contains("password") }),
-            _ => json!({ "wrong": "", "ask": false }),
-        })
+        let Some(Err(wrong)) = done else { return Ok(false) };
+        if let Some(rt) = a.page.window.get() {
+            rt.emit("say", &wrong);
+        }
+        Ok(one.locked && !one.on && wrong.contains("password"))
     });
     let app = s.slow(app, "network.pair", move |_, task, id: String| {
         let one = lock(&b.page.blue).now.as_ref().and_then(|r| r.as_ref().ok()).and_then(|n| n.things.iter().find(|t| t.id == id)).cloned();

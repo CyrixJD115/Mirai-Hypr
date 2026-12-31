@@ -26,8 +26,9 @@ def test(t):
         t.check("gets its shortcut, as one step to undo", s[2:] == ["SUPER + ALT + D SUPER + ALT + D", "undone:"], log)
         t.check("nothing is wrong in its words", clean(log), log)
 
+        c["bytes"] = 80
         big = inside("model large-v3-turbo", "take")
-        code, log = d.run(t.program, ["0", "0", "page.contentY = 500", "0", f"hand.tap({big})", "0", "0", t.say(f'{O}.busy + ({O}.part > 0 && {O}.part < 1)'), "0", t.say(inside("model large-v3-turbo", "part") + ".text"), "0", "0", "0", "0", "0", t.say(f'{O}.busy + {O}.models[4].mine + {O}.english + " " + text.text')], "Dictation")
+        code, log = d.run(t.program, ["0", "0", "page.contentY = 500", "0", f"hand.tap({big})", "0", "0", t.say(f'{O}.busy + ({O}.part > 0 && {O}.part < 1)'), "0", t.say(inside("model large-v3-turbo", "part") + ".text"), *["0"] * 12, t.say(f'{O}.busy + {O}.models[4].mine + {O}.english + " " + text.text')], "Dictation")
         s = said(log)
         t.check("a model comes, and it says how much of it is here", s and s[0] == "large-v3-turbotrue" and s[1].endswith("% of 1.6 GB"), log)
         t.check("then it listens", s[2] == "truefalse large-v3-turbo listens now." and c["voice"]["whisper.model"] == "large-v3-turbo" and "try-restart voxtype" in d.asked("systemctl"), log)

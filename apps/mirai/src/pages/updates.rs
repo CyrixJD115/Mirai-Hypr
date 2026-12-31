@@ -123,7 +123,8 @@ pub fn add(app: App, s: &Shared, all: &mut Pages) -> App {
             }
             true
         });
-        run.change(|s| s.working = false);
+        // What was known is not so any more, whichever page is open now.
+        run.change(|s| (s.working, s.asked) = (false, None));
         ended
     })
 }

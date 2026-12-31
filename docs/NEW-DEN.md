@@ -41,7 +41,7 @@ what is more than a row of settings. Check it again, it may have changed.
 | Agents, Reactions | missing | `helpers.rs` |
 | Plugins | missing | `plugs.rs` |
 | Login & lock | part | `login.rs` |
-| Displays, Sound, Network, Power, Updates | missing | `system.rs` |
+| Displays, Sound, Network, Power, Updates | done | `system.rs` |
 | Backups | part | `system.rs` |
 | Sounds, Screenshots, Lights | part | `extras.rs` |
 | Gaming | part | `extras.rs`, `extras/games.rs`, `game.rs` |
