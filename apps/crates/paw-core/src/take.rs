@@ -2,8 +2,9 @@
 
 use crate::desk::{self, Desk, Place, Screen, Sort, Thing};
 use crate::dress;
-use image::{RgbaImage, imageops};
+use image::RgbaImage;
 use serde::{Deserialize, Serialize};
+use std::os::fd::AsRawFd;
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -56,7 +57,13 @@ pub struct Shot {
 const PATIENCE: Duration = Duration::from_millis(1500);
 
 fn grim(args: &[&str]) -> Result<Child, String> {
-    Command::new("grim").args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().map_err(|e| format!("grim: {e}"))
+    let child = Command::new("grim").args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().map_err(|e| crate::missing("grim", &e))?;
+    // A picture goes through in a few pieces instead of a hundred.
+    if let Some(out) = &child.stdout {
+        // SAFETY: only makes the pipe larger, and it may refuse.
+        unsafe { libc::fcntl(out.as_raw_fd(), libc::F_SETPIPE_SZ, 1 << 20) };
+    }
+    Ok(child)
 }
 
 /// What grim answers, or why it does not.
@@ -65,7 +72,7 @@ fn answer(mut child: Child) -> Result<Vec<u8>, String> {
     let (mut out, mut err) = (child.stdout.take().ok_or("no way out")?, child.stderr.take().ok_or("no way out")?);
     let (tell, hear) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
-        let mut all = Vec::with_capacity(1 << 20);
+        let mut all = Vec::with_capacity(8 << 20);
         let _ = tell.send(out.read_to_end(&mut all).map(|_| all));
     });
     let all = match hear.recv_timeout(PATIENCE) {
@@ -128,6 +135,44 @@ pub fn screens<'a>(of: impl IntoIterator<Item = &'a Screen>, pointer: bool) -> R
     })
 }
 
+/// Rows from one picture into another. Whole rows at once: a picture of every screen has
+/// millions of pixels.
+fn rows(from: &RgbaImage, (x, y): (u32, u32), to: &mut RgbaImage, (tx, ty): (u32, u32), (w, h): (u32, u32)) {
+    let (wide, broad, long) = (from.width() as usize * 4, to.width() as usize * 4, w as usize * 4);
+    let (from, to): (&[u8], &mut [u8]) = (from, to);
+    for row in 0..h as usize {
+        let a = (y as usize + row) * wide + x as usize * 4;
+        let b = (ty as usize + row) * broad + tx as usize * 4;
+        to[b..b + long].copy_from_slice(&from[a..a + long]);
+    }
+}
+
+/// Larger, for a screen beside a finer one. The `image` crate takes seconds for a whole screen.
+fn grown(im: &RgbaImage, (w, h): (u32, u32)) -> RgbaImage {
+    // Where each new pixel lies between two old ones, and how far from the first, of 256.
+    let between = |new: u32, old: u32| -> Vec<(usize, usize, u32)> {
+        (0..new).map(|i| {
+            let at = ((f64::from(i) + 0.5) * f64::from(old) / f64::from(new) - 0.5).clamp(0.0, f64::from(old - 1));
+            (at as usize, (at as usize + 1).min(old as usize - 1), (at.fract() * 256.0) as u32)
+        }).collect()
+    };
+    let (across, down) = (between(w, im.width()), between(h, im.height()));
+    let (wide, from) = (im.width() as usize * 4, im.as_raw());
+    let mut out = RgbaImage::new(w, h);
+    let mut line = vec![0u32; wide];
+    for (to, (a, b, far)) in out.chunks_exact_mut(w as usize * 4).zip(down) {
+        for ((l, a), b) in line.iter_mut().zip(&from[a * wide..][..wide]).zip(&from[b * wide..][..wide]) {
+            *l = u32::from(*a) * (256 - far) + u32::from(*b) * far;
+        }
+        for (p, (a, b, far)) in to.chunks_exact_mut(4).zip(&across) {
+            for (c, v) in p.iter_mut().enumerate() {
+                *v = ((line[a * 4 + c] * (256 - far) + line[b * 4 + c] * far) >> 16) as u8;
+            }
+        }
+    }
+    out
+}
+
 /// A place on the desk out of the pictures of its screens, and how many pixels of it
 /// are one unit of the desk. As sharp as the sharpest screen it touches; where
 /// no screen is, there is nothing.
@@ -142,7 +187,9 @@ pub fn cut(parts: &[(Place, RgbaImage)], place: Place) -> Result<(RgbaImage, f64
     let of = |part: &(Place, RgbaImage), seen: Place| {
         let ((p, im), s) = (part, scale(part));
         let ((x, w), (y, h)) = (edges(seen.x - p.x, seen.x - p.x + seen.w, s, im.width()), edges(seen.y - p.y, seen.y - p.y + seen.h, s, im.height()));
-        imageops::crop_imm(im, x, y, w, h).to_image()
+        let mut out = RgbaImage::new(w, h);
+        rows(im, (x, y), &mut out, (0, 0), (w, h));
+        out
     };
     match &hit[..] {
         [] => Err("there is no screen there".into()),
@@ -154,11 +201,15 @@ pub fn cut(parts: &[(Place, RgbaImage)], place: Place) -> Result<(RgbaImage, f64
             let mut out = RgbaImage::new((whole.w * s).round().max(1.0) as u32, (whole.h * s).round().max(1.0) as u32);
             for (part, seen) in &hit {
                 let ((x, w), (y, h)) = (edges(seen.x - whole.x, seen.x - whole.x + seen.w, s, out.width()), edges(seen.y - whole.y, seen.y - whole.y + seen.h, s, out.height()));
+                if *seen == part.0 && part.1.dimensions() == (w, h) {
+                    rows(&part.1, (0, 0), &mut out, (x, y), (w, h));
+                    continue;
+                }
                 let mut im = of(part, *seen);
                 if im.dimensions() != (w, h) {
-                    im = imageops::resize(&im, w, h, imageops::FilterType::CatmullRom);
+                    im = grown(&im, (w, h));
                 }
-                imageops::replace(&mut out, &im, i64::from(x), i64::from(y));
+                rows(&im, (0, 0), &mut out, (x, y), (w, h));
             }
             Ok((out, s))
         }
@@ -232,7 +283,8 @@ pub fn take(what: &What, how: &How) -> Result<Shot, String> {
     if !wait(how.delay, &AtomicBool::new(false)) {
         return Err("called off".into());
     }
-    let desk = desk::look()?;
+    // The shell knows what is seen of its panels; nothing else needs to wait for its answer.
+    let desk = if matches!(what, What::Pointer | What::Panel { .. }) { desk::look()? } else { desk::quick()? };
     let part = |place: Place, title: String| {
         let touched = desk.screens.iter().filter(|s| s.place.within(&place).is_some());
         let (image, scale) = cut(&screens(touched, how.pointer)?, place)?;
@@ -295,6 +347,9 @@ mod tests {
         let (im, s) = cut(&both, Place { x: -10.0, y: 0.0, w: 20.0, h: 50.0 }).unwrap();
         assert_eq!((im.dimensions(), s), ((40, 100), 2.0));
         assert_eq!((im.get_pixel(5, 5).0, im.get_pixel(30, 80).0, im.get_pixel(30, 5).0), ([255, 0, 0, 255], [0, 0, 255, 255], [0; 4]), "nothing where there is no screen");
+        let mut two = plain(2, 1, [0, 0, 0]);
+        two.put_pixel(1, 0, Rgba([200, 100, 0, 255]));
+        assert_eq!(grown(&two, (4, 2)).pixels().take(4).map(|p| p[0]).collect::<Vec<_>>(), [0, 50, 150, 200]);
         assert!(cut(&both, Place { x: 500.0, y: 0.0, w: 5.0, h: 5.0 }).is_err());
         // One and a half: the edges fall on whole pixels.
         let odd = [(Place { x: 0.0, y: 0.0, w: 100.0, h: 100.0 }, plain(150, 150, [9; 3]))];

@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, VecDeque};
 use std::fs::File;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::os::unix::net::{UnixListener, UnixStream};
-use std::os::unix::process::CommandExt;
+use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::mpsc::{Receiver, Sender, channel};
@@ -18,8 +18,8 @@ use std::time::{Duration, Instant};
 
 enum Event {
     Asked(String, UnixStream),
-    /// A recorder is gone: of which part, and its number.
-    Ended(usize, u32),
+    /// A recorder is gone: of which part, its number, and whether something killed it.
+    Ended(usize, u32, bool),
     /// The session ends, or someone wants us to.
     Told,
 }
@@ -38,6 +38,8 @@ struct Keeper {
     /// What came while something else was waited for.
     later: VecDeque<Event>,
     _lock: File,
+    /// Its plan. As long as this is locked nobody rescues it.
+    _plan: File,
 }
 
 fn say(said: &Said) {
@@ -68,8 +70,13 @@ fn hold() -> Result<File, String> {
     let dir = crate::runtime_dir();
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let lock = File::create(lock_file()).map_err(|e| e.to_string())?;
-    lock.try_lock().map_err(|_| "a film is being made already".to_owned())?;
+    lock.try_lock().map_err(|_| super::BUSY.to_owned())?;
     Ok(lock)
+}
+
+/// The plan in a film's folder, for the one who works on it.
+fn claim(work: &Path) -> Option<File> {
+    File::open(work.join("plan.json")).ok().filter(|f| f.try_lock().is_ok())
 }
 
 /// SIGTERM and the like end the film instead of us. A thread waits for them; every other has them blocked.
@@ -130,8 +137,9 @@ impl Keeper {
         std::fs::create_dir_all(&work).map_err(|e| format!("{}: {e}", work.display()))?;
         let plan = Plan::new(file.clone(), order.video, fps, &pieces, ears.second.is_some());
         std::fs::write(work.join("plan.json"), serde_json::to_vec(&plan).unwrap_or_default()).map_err(|e| e.to_string())?;
+        let mine = claim(&work).ok_or("the film's folder cannot be used")?;
         let film = Film { file, since: now, what: order.what.clone(), paused: false, held: 0, at: 0, sound: order.sound, finishing: false, done: 0.0, keeper: std::process::id(), work };
-        let mut k = Self { film, plan, pieces, ears, way: Way::Processor, part: 0, running: vec![], hear, tell, later: VecDeque::new(), _lock: lock };
+        let mut k = Self { film, plan, pieces, ears, way: Way::Processor, part: 0, running: vec![], hear, tell, later: VecDeque::new(), _lock: lock, _plan: mine };
         k.first().inspect_err(|_| { let _ = std::fs::remove_dir_all(&k.film.work); })?;
         k.listen()?;
         k.write();
@@ -176,9 +184,12 @@ impl Keeper {
     }
 
     /// What the recorder said last, for people.
-    fn why(&self, part: usize) -> String {
+    fn why(&self, part: usize, killed: bool) -> String {
+        if killed {
+            return "the recorder crashed, or something ended it".into();
+        }
         let said = (0..self.pieces.len()).filter_map(|i| std::fs::read_to_string(self.log(part, i)).ok());
-        let bad = |l: &&str| ["error", "fail", "invalid", "no ", "cannot", "could", "not "].iter().any(|w| l.to_lowercase().contains(w));
+        let bad = |l: &&str| ["error", "fail", "invalid", "no ", "cannot", "could", "not "].iter().any(|w| l.to_lowercase().contains(w)) && !l.contains("on the fly");
         said.filter_map(|all| all.lines().map(str::trim).filter(|l| !l.is_empty()).rfind(bad).map(str::to_owned)).next().map_or_else(|| "the recorder ended by itself".into(), |l| format!("the recorder ended: {}", l.chars().take(160).collect::<String>()))
     }
 
@@ -217,10 +228,10 @@ impl Keeper {
                 return Err("the recorder does not begin".into());
             }
             match self.hear.recv_timeout(Duration::from_millis(15)) {
-                Ok(Event::Ended(p, id)) if p == part && self.running.contains(&id) => {
+                Ok(Event::Ended(p, id, killed)) if p == part && self.running.contains(&id) => {
                     self.running.retain(|r| *r != id);
                     self.halt();
-                    return Err(self.why(part));
+                    return Err(self.why(part, killed));
                 }
                 Ok(Event::Ended(..)) | Err(_) => {}
                 Ok(other) => self.later.push_back(other),
@@ -250,8 +261,8 @@ impl Keeper {
         let (id, part, tell) = (child.id(), self.part, self.tell.clone());
         self.running.push(id);
         std::thread::spawn(move || {
-            let _ = child.wait();
-            let _ = tell.send(Event::Ended(part, id));
+            let killed = child.wait().is_ok_and(|s| s.signal().is_some());
+            let _ = tell.send(Event::Ended(part, id, killed));
         });
         Ok(())
     }
@@ -267,7 +278,7 @@ impl Keeper {
         let mut hard = false;
         while !self.running.is_empty() {
             match self.hear.recv_timeout(end.saturating_duration_since(Instant::now())) {
-                Ok(Event::Ended(_, id)) => self.running.retain(|r| *r != id),
+                Ok(Event::Ended(_, id, _)) => self.running.retain(|r| *r != id),
                 Ok(other) => self.later.push_back(other),
                 Err(_) if hard => break,
                 Err(_) => {
@@ -328,9 +339,9 @@ impl Keeper {
                     };
                     answer(s, &said.map_or_else(Said::Error, |()| Said::Film(Box::new(self.film.clone()))));
                 }
-                Event::Ended(part, id) if part == self.part && self.running.contains(&id) => {
+                Event::Ended(part, id, killed) if part == self.part && self.running.contains(&id) => {
                     self.running.retain(|r| *r != id);
-                    return (vec![], Some(self.why(part)));
+                    return (vec![], Some(self.why(part, killed)));
                 }
                 Event::Ended(..) => {}
                 Event::Told => return (vec![], None),
@@ -421,10 +432,11 @@ fn announce(file: &Path, lasts: Duration, broke: Option<&str>) {
 
 /// Films whose keeper was killed: what there is of them becomes a file after all.
 pub fn rescue() -> Vec<PathBuf> {
-    let Ok(_lock) = hold() else { return vec![] };
     let mut out = vec![];
     for e in std::fs::read_dir(files::cache_dir()).into_iter().flatten().flatten().filter(|e| e.file_name().to_string_lossy().starts_with("film-")) {
         let work = e.path();
+        // Its keeper lives, or someone else does this already.
+        let Some(_mine) = claim(&work) else { continue };
         if let Some(plan) = std::fs::read(work.join("plan.json")).ok().and_then(|t| serde_json::from_slice::<Plan>(&t).ok()) {
             match join::make(&work, &plan, true, &mut |_| {}) {
                 Ok(file) => out.push(file),

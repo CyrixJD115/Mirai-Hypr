@@ -23,7 +23,8 @@ pub fn words(im: &RgbaImage) -> Result<String, String> {
     for way in ["3", "6", "11"] {
         let out = crate::feed("tesseract", &["-", "-", "-l", &known, "--psm", way, "--dpi", "300", "tsv"], &data)?;
         let text = layout(&String::from_utf8_lossy(&out));
-        if !text.is_empty() {
+        // Edges and icons are read as bars and dots.
+        if text.chars().any(char::is_alphanumeric) {
             return Ok(text);
         }
     }
@@ -151,14 +152,16 @@ fn layout(tsv: &str) -> String {
         before.sort_by(|a, b| a.top.total_cmp(&b.top));
     }
 
+    let sides: Vec<(f64, f64)> = rows.iter().map(|b| (b.iter().map(Line::left).fold(f64::MAX, f64::min), b.iter().map(Line::right).fold(0.0, f64::max))).collect();
     let mut out: Vec<String> = vec![];
-    for block in rows {
+    for (block, (from, to)) in rows.iter().zip(&sides) {
         if !out.is_empty() {
             out.push(String::new());
         }
-        let left = block.iter().map(Line::left).fold(f64::MAX, f64::min);
+        // How far in a line is, it is in what stands above and below it too.
+        let left = sides.iter().filter(|s| s.0 < *to && s.1 > *from).map(|s| s.0).fold(f64::MAX, f64::min);
         let mut part = (block[0].block, block[0].part);
-        for l in &block {
+        for l in block {
             if (l.block, l.part) != part && l.block == part.0 {
                 out.push(String::new());
             }
@@ -204,9 +207,9 @@ pub fn codes(im: &RgbaImage) -> Result<Vec<String>, String> {
     let grey = grey(im);
     let (w, h) = grey.dimensions();
     let mut out: Vec<String> = vec![];
-    let mut add = |found: String| {
-        if !found.is_empty() && !out.contains(&found) {
-            out.push(found);
+    let add = |out: &mut Vec<String>, code: String| {
+        if !code.is_empty() && !out.contains(&code) {
+            out.push(code);
         }
     };
     // Also light ones on a dark ground, and small ones that are easier to see when they are larger.
@@ -216,15 +219,21 @@ pub fn codes(im: &RgbaImage) -> Result<Vec<String>, String> {
             let mut ready = rqrr::PreparedImage::prepare_from_greyscale(g.width() as usize, g.height() as usize, |x, y| g.get_pixel(x as u32, y as u32)[0] ^ flip);
             for code in ready.detect_grids() {
                 if let Ok((_, text)) = code.decode() {
-                    add(text);
+                    add(&mut out, text);
                 }
             }
         }
     }
-    // Bar codes, and what is too bent for the above.
-    let bars = crate::feed("zbarimg", &["--quiet", "--raw", "--nodbus", "png:-"], &crate::keep::png(im)?);
+    // Bar codes, and what is too bent for the above. It guesses at letters like ü, so a
+    // QR code that was read is not asked for again.
+    let mut args = vec!["--quiet", "--raw", "--nodbus"];
+    if !out.is_empty() {
+        args.push("-Sqrcode.disable");
+    }
+    args.push("png:-");
+    let bars = crate::feed("zbarimg", &args, &crate::keep::png(im)?);
     for line in bars.as_deref().map(String::from_utf8_lossy).unwrap_or_default().lines() {
-        add(line.to_owned());
+        add(&mut out, line.to_owned());
     }
     match (out.is_empty(), bars) {
         (false, _) => Ok(out),

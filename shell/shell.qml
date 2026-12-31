@@ -69,6 +69,15 @@ ShellRoot {
         function open(): void { GlobalStates.barOpen = true }
         function edit(): void { P.Panels.act("edit", "", Ui.focused) }
     }
+    IpcHandler { // for Pawprint
+        target: "seen"
+        /// What can be seen of the panels and islands, on the desktop. Their windows are larger.
+        function places(): string {
+            const out = Object.values(P.Panels.views).map(v => { const p = v.places(); return { namespace: "furarchy-panel:" + v.pid, screen: v.screenName, name: P.Panels.panel(v.pid)?.name ?? "", x: p.x, y: p.y, width: p.shown ? p.width : 0, height: p.height } })
+            for (const name of Object.keys(IslandState.pills)) out.push(Object.assign({ namespace: "furarchy-island", screen: name, name: "" }, IslandState.pills[name].place()))
+            return JSON.stringify(out)
+        }
+    }
     GlobalShortcut { name: "barToggle"; description: "Toggle panels"; onPressed: GlobalStates.barOpen = !GlobalStates.barOpen }
     GlobalShortcut { name: "barOpen"; description: "Show panels"; onPressed: GlobalStates.barOpen = true }
     GlobalShortcut { name: "barClose"; description: "Hide panels"; onPressed: GlobalStates.barOpen = false }

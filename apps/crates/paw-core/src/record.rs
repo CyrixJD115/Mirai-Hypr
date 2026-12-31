@@ -103,6 +103,8 @@ pub struct Order {
     pub fps: u32,
 }
 
+const BUSY: &str = "a film is being made already";
+
 /// What the keeper says when it was asked for something, and when it has begun.
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -153,7 +155,7 @@ fn keeper_program() -> PathBuf {
 
 pub fn begin(order: &Order) -> Result<Film, String> {
     if now().is_some() {
-        return Err("a film is being made already".into());
+        return Err(BUSY.into());
     }
     let mut c = Command::new(keeper_program());
     c.args(["record", "keep"]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());

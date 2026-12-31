@@ -39,19 +39,10 @@ Singleton {
     }
     Timer { id: again; interval: 10000; onTriggered: voice.reload() }
 
-    property double recordingSince: 0
-    property int recordingFor: 0
-    Process {
-        id: look
-        command: ["pidof", "-q", "wf-recorder"]
-        onExited: code => { if (code !== 0) root.recordingSince = 0; else if (!root.recordingSince) root.recordingSince = Date.now() }
-    }
-    Timer {
-        interval: root.recordingSince ? 1000 : 2500; repeat: true; triggeredOnStart: true
-        running: root.cfg.enable && root.cfg.activities
-        onTriggered: { look.running = true; root.recordingFor = root.recordingSince ? (Date.now() - root.recordingSince) / 1000 : 0 }
-    }
-    function stopRecording() { Quickshell.execDetached(["pkill", "-INT", "-x", "wf-recorder"]) }
+    readonly property bool recordingSince: Paw.filming
+    readonly property int recordingFor: Paw.seconds
+    Binding { target: Paw; property: "watched"; value: root.cfg.enable && root.cfg.activities }
+    function stopRecording() { Paw.stop() }
 
     // For a few seconds after the plug goes in or out.
     property bool power: false

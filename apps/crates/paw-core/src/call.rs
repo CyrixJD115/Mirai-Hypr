@@ -7,6 +7,7 @@ use crate::record::{self, Film, Sound};
 use crate::take::{self, How, Shot, What};
 use crate::{keep, read};
 use serde_json::json;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
@@ -20,7 +21,7 @@ pawprint: pictures and films of the screen
   pawprint all               every screen
   pawprint pointer           what is under the pointer
   pawprint panel NAME        a panel of the shell: Bar, Dock, Island\u{2026}
-  pawprint open FILE         a picture you have
+  pawprint open FILE         a picture you have; - for one that is piped in
   pawprint home              your last pictures and films, and everything it can do
 
   pawprint words [\u{2026}]         copy the words in an area, in one of the above, or in FILE
@@ -122,7 +123,7 @@ impl Call {
                 "-h" | "--help" => return Ok(Self { goal: Goal::Help, ..call }),
                 // What comes behind it is no option, whatever it looks like: a file's name.
                 "--" => plain.extend(words.by_ref()),
-                _ if word.starts_with('-') && place(word).is_none() => return Err(format!("{word} is not known. See pawprint --help")),
+                _ if word.starts_with('-') && word != "-" && place(word).is_none() => return Err(format!("{word} is not known. See pawprint --help")),
                 _ => plain.push(word),
             }
         }
@@ -180,6 +181,7 @@ impl Call {
         match &self.goal {
             Goal::Help => done(HELP),
             Goal::Home if self.window => Ok(Next::Home),
+            Goal::Open(file) if self.window && file.as_os_str() == "-" => read_file(file).map(Next::Edit),
             Goal::Open(file) if self.window => if file.is_file() { Ok(Next::Open(file.clone())) } else { Err(format!("there is no file {}", file.display())) },
             Goal::Home | Goal::Open(_) => Err("that needs a window".into()),
             Goal::Cancel => if take::cancel() { done("") } else { Err("nothing is being waited for".into()) },
@@ -197,12 +199,7 @@ impl Call {
                 Some(f) if f.finishing => Err("the last film is still being made".into()),
                 Some(_) => Self { goal: Goal::Stop, ..self }.go(),
             },
-            Goal::Words | Goal::Codes if self.file.is_some() => {
-                let file = self.file.as_deref().unwrap_or(Path::new(""));
-                let im = open(file)?;
-                let place = Place { x: 0.0, y: 0.0, w: f64::from(im.width()), h: f64::from(im.height()) };
-                self.chosen(Shot { image: im, place, scale: 1.0, title: String::new() })
-            }
+            Goal::Words | Goal::Codes if self.file.is_some() => self.chosen(read_file(self.file.as_deref().unwrap_or(Path::new("-")))?),
             Goal::Film if self.what.is_none() && record::now().is_some() => Err("a film is being made already".into()),
             Goal::Picture | Goal::Words | Goal::Codes | Goal::Film => match self.what.clone() {
                 Some(what) => self.with(what),
@@ -261,9 +258,21 @@ impl Call {
     }
 }
 
-/// A picture on the disk.
+fn read_file(file: &Path) -> Result<Shot, String> {
+    let image = open(file)?;
+    let place = Place { x: 0.0, y: 0.0, w: f64::from(image.width()), h: f64::from(image.height()) };
+    let title = file.file_stem().filter(|s| *s != "-").unwrap_or_default().to_string_lossy().into_owned();
+    Ok(Shot { image, place, scale: 1.0, title })
+}
+
+/// A picture on the disk, or `-` for one that comes in.
 pub fn open(file: &Path) -> Result<image::RgbaImage, String> {
     let bad = |e: String| format!("{}: {e}", file.display());
+    if file.as_os_str() == "-" {
+        let mut all = vec![];
+        std::io::stdin().read_to_end(&mut all).map_err(|e| e.to_string())?;
+        return image::load_from_memory(&all).map(|i| i.to_rgba8()).map_err(|_| "what came in is no picture".into());
+    }
     // By what is in it: the ending may say something else.
     image::ImageReader::open(file).and_then(|r| r.with_guessed_format()).map_err(|e| bad(e.to_string()))?.decode().map(|i| i.to_rgba8()).map_err(|e| bad(e.to_string()))
 }
@@ -311,6 +320,7 @@ mod tests {
         assert_eq!(read(&["record", "stop"]).unwrap().goal, Goal::Stop);
         assert_eq!(read(&["panel", "Left", "sidebar"]).unwrap().what, Some(What::Panel { id: "Left sidebar".into() }));
         assert_eq!(read(&["words", "--", "--a.png"]).unwrap().file, Some("--a.png".into()));
+        assert_eq!((read(&["words", "-"]).unwrap().file, read(&["open", "-"]).unwrap().goal), (Some("-".into()), Goal::Open("-".into())));
         let c = read(&["window", "0x5", "--copy", "--save", "--no-border", "--shadow", "--pointer"]).unwrap();
         assert!(c.then.copy && c.then.save && !c.then.edit && !c.how.border && c.how.shadow && c.how.pointer);
         for (words, copy, save) in [(&["all", "--no-window"][..], false, true), (&["all", "--no-window", "--copy"], true, false), (&["all", "--no-window", "--edit"], false, true)] {

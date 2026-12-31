@@ -202,6 +202,7 @@ pub fn bind_lua(b: &Bind) -> String {
 
 /// The shortcuts a fresh FurArchy desktop has.
 pub fn default_binds() -> Vec<Bind> {
+    use crate::paw::{RECORD, RESTART};
     let b = |keys: &str, group: &str, name: &str, act: Act| Bind { keys: keys.into(), name: name.into(), group: group.into(), act, locked: false, repeat: false };
     let run = |c: &str| Act::Run { command: c.into() };
     let panel = |p: &str| Act::Panel { panel: p.into() };
@@ -226,9 +227,10 @@ pub fn default_binds() -> Vec<Bind> {
         b("SUPER + period", "Panels", "Island", panel("furarchy:island")),
         b("SUPER + SHIFT + S", "Tools", "Screenshot an area", panel("quickshell:regionScreenshot")),
         b("Print", "Tools", "Screenshot", panel("quickshell:regionScreenshot")),
+        b(RECORD.keys, "Tools", RECORD.name, run(RECORD.command)),
         b("SUPER + Escape", "Session", "Power menu", panel("quickshell:sessionToggle")),
         b("SUPER + CTRL + L", "Session", "Lock", panel("quickshell:lock")),
-        b("SUPER + SHIFT + R", "Session", "Restart the shell", run("den shell restart")),
+        b(RESTART.keys, "Session", RESTART.name, run(RESTART.command)),
         b("SUPER + SHIFT + M", "Session", "Log out now", Act::LogOut),
         b("SUPER + Q", "Windows", "Close", Act::Close),
         b("SUPER + V", "Windows", "Float", Act::Float),

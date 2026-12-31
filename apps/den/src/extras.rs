@@ -123,16 +123,11 @@ pub fn view(den: &Den, part: Part) -> El<'_, M> {
 fn shots<'a>(den: &'a Den, out: Column<'a, M>) -> Column<'a, M> {
     let (a, k) = den.arriving(1);
     let (b, j) = den.arriving(3);
-    let ways = column![
-        shortcut(den, k, "Choose an area or window", "pawprint", "SUPER + Print"),
-        shortcut(den, k, "The active window", "pawprint window", "ALT + Print"),
-        shortcut(den, k, "The whole screen", "pawprint screen", "CTRL + Print"),
-        shortcut(den, k, "Copy the words in an area", "pawprint words", "SUPER + SHIFT + T"),
-    ].spacing(15);
+    let ways = Column::with_children(den_core::paw::WAYS.iter().map(|w| shortcut(den, k, w.name, w.command, w.keys))).spacing(15);
     out.push(arrive(k, a, column![title("Pawprint", k), gap(9), card(k, ways)])).push(gap(18)).push(sections(den, "shots", 2)).push(gap(18))
         .push(arrive(k, b, card(j, column![
             small("Arrows, boxes, a pen, text and numbers; hide what others shall not read; cut, and put it in a frame of the theme's colours. Keys 1 to 8 choose a tool, Enter copies.", j),
-            small("Print alone still copies an area at once, without the editor. Saved pictures are in ~/Pictures/Screenshots.", j),
+            small("Print alone still copies an area at once, without the editor.", j),
         ].spacing(8))))
 }
 
