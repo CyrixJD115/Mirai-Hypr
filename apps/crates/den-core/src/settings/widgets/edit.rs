@@ -47,6 +47,14 @@ pub fn value(w: &Widget, types: &[Type], key: &str) -> Value {
     }
 }
 
+/// About how large it is, in pixels at its own size: only the shell knows it exactly.
+pub fn room(w: &Widget, types: &[Type]) -> (f64, f64) {
+    let own = |key: &str| value(w, types, key).as_f64().filter(|n| *n >= 24.0);
+    let wide = own("width").or_else(|| own("size")).unwrap_or(260.0);
+    let high = own("height").or_else(|| own("tall")).or_else(|| own("size").filter(|_| own("width").is_none())).unwrap_or(wide * 0.5);
+    (wide, high)
+}
+
 /// Something that can be set on one widget.
 #[derive(Clone, PartialEq, Debug)]
 pub struct Field {
@@ -213,6 +221,19 @@ mod tests {
         assert!(reorder(&mut all, "c", false));
         assert_eq!(all.each_ref().map(|w| w.id.as_str()), ["c", "d", "a", "b"]);
         assert!(!reorder(&mut all, "c", false));
+    }
+
+    #[test]
+    fn about_how_large() {
+        let of = |options: Value, set: Value| {
+            let t: Type = serde_json::from_value(json!({ "name": "x", "title": "X", "options": options })).unwrap();
+            room(&Widget { kind: "x".into(), set: set.as_object().unwrap().clone(), ..Widget::default() }, &[t])
+        };
+        let number = |key: &str, default: f64| json!({ "key": key, "kind": "number", "title": key, "min": 1, "max": 900, "step": 1, "default": default });
+        assert_eq!(of(json!([]), json!({})), (260.0, 130.0));
+        assert_eq!(of(json!([number("width", 400.0), number("size", 14.0)]), json!({})), (400.0, 200.0), "the size of its letters");
+        assert_eq!(of(json!([number("size", 300.0)]), json!({ "size": 200 })), (200.0, 200.0));
+        assert_eq!(of(json!([number("width", 400.0), number("height", 60.0)]), json!({})), (400.0, 60.0));
     }
 
     #[test]

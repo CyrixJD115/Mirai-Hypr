@@ -72,12 +72,11 @@ Window {
         });
     }
     function show(key) {
-        const line = key ? body.item?.find(key) : null;
-        if (!line) return;
-        wait.line = line; wait.restart();
+        if (!key || !body.item?.find(key)) return;
+        wait.key = key; wait.restart();
     }
-    // Once what was folded away has its height.
-    Timer { id: wait; property var line; interval: Look.slow + 30; onTriggered: if (line) { page.reveal(line); line.line.light() } }
+    // Once what was folded away has its height. In a list it may be another item by then.
+    Timer { id: wait; property string key; interval: Look.slow + 30; onTriggered: { const line = body.item?.find(key); if (line) { page.reveal(line); line.line.light() } } }
 
     // ---- the page and its arrival: one clock for all of it ----
 
