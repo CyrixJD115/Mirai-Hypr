@@ -77,7 +77,7 @@ Window {
         wait.line = line; wait.restart();
     }
     // Once what was folded away has its height.
-    Timer { id: wait; property var line; interval: Look.slow + 30; onTriggered: if (line) { page.reveal(line); line.line.light() } }
+    Timer { id: wait; property var line; interval: Look.slow + 30; onTriggered: if (wait.line) { page.reveal(wait.line); wait.line.line.light() } }
 
     // ---- the page and its arrival: one clock for all of it ----
 

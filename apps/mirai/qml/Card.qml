@@ -4,6 +4,8 @@ import QtQuick
 Column {
     id: root
     default property alias content: inside.data
+    /// What lies over all of it instead of standing in the column.
+    property alias over: frame.content
     property string name: ""
     property real a: 1
     property real pad: 18

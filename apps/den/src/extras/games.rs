@@ -60,10 +60,10 @@ fn cooling<'a>(state: &'a State, k: Skin) -> El<'a, M> {
     let mut data = column![].spacing(15);
     let top = c.fans.iter().map(|fan| fan.rpm).max();
     let mut plots = row![].spacing(24);
-    let chart = |name: String, past: Vec<f64>, second| {
+    let chart = |name: String, past: Vec<Option<f64>>, second| {
         column![
             label(name, 13.0, if second { k.second } else { k.accent }),
-            Trace { past: Vec::from_iter(past.into_iter().map(|v| v as f32)), slide: 1.0, room: 31, skin: k, second }.view(54.0)
+            Trace { past: past.into_iter().flatten().map(|v| v as f32).collect(), slide: 1.0, room: 31, skin: k, second }.view(54.0)
         ]
         .spacing(4)
         .width(Fill)

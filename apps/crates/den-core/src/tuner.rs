@@ -331,6 +331,11 @@ fn keep(name: &str, v: &impl Serialize) -> bool {
     true
 }
 
+/// Where the levels stand. It changes only when they do.
+pub fn file() -> PathBuf {
+    dir().join("tuner.json")
+}
+
 pub fn levels() -> Levels {
     read("tuner.json").unwrap_or_default()
 }

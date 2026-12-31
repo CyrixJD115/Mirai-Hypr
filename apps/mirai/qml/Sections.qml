@@ -10,10 +10,17 @@ Column {
     /// Only these sections, or all but those: for a page that puts them in several places.
     property var only: null
     property var but: []
+    /// Settings that the page shows in another way.
+    property var without: []
     property bool small: false
     readonly property alias count: cards.count
     readonly property var page: Rt.state.page
-    readonly property var shown: (page.sections ?? []).filter(s => (only === null || only.includes(s.name)) && !but.includes(s.name))
+    readonly property var shown: {
+        const mine = (page.sections ?? []).filter(s => (only === null || only.includes(s.name)) && !but.includes(s.name));
+        if (!without.length) return mine;
+        const left = mine.map(s => { const rows = s.rows.filter(r => !without.includes(r.key)); return { name: s.name, rows: rows, deep: rows.filter(r => r.deep).length } });
+        return left.filter(s => s.rows.length);
+    }
     width: parent?.width ?? 0
     spacing: 20
     visible: cards.count > 0

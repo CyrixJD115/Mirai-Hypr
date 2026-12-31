@@ -29,13 +29,17 @@ pub fn at(curve: &Curve, t: f32) -> f32 {
             let w = k.max(1.0).sqrt();
             let z = d / (2.0 * w);
             // Until it has calmed down to a hundredth.
-            let s = t * (4.6 / (z.clamp(0.08, 1.0) * w));
-            if z < 1.0 {
-                let q = w * (1.0 - z * z).sqrt();
-                1.0 - (-z * w * s).exp() * ((q * s).cos() + z * w / q * (q * s).sin())
-            } else {
-                1.0 - (1.0 + w * s) * (-w * s).exp()
-            }
+            let calm = 4.6 / (z.clamp(0.08, 1.0) * w);
+            let swing = |s: f32| {
+                if z < 1.0 {
+                    let q = w * (1.0 - z * z).sqrt();
+                    1.0 - (-z * w * s).exp() * ((q * s).cos() + z * w / q * (q * s).sin())
+                } else {
+                    1.0 - (1.0 + w * s) * (-w * s).exp()
+                }
+            };
+            // The last hundredth is spread over all of it, instead of a jump at the end.
+            swing(t * calm) - (swing(calm) - 1.0) * t
         }
     }
 }
@@ -181,6 +185,9 @@ mod tests {
         assert!((0..100).any(|i| at(&Curve::Spring([160.0, 7.0]), i as f32 / 100.0) > 1.2), "bounces");
         let w = way(&CURVES[0].1, 60);
         assert_eq!((w.len(), w[0], w[60]), (61, 0.0, 1.0));
+        for (name, c) in CURVES {
+            assert!((at(&c, 0.9999) - 1.0).abs() < 0.001, "{name} ends without a jump");
+        }
     }
 
     #[test]
