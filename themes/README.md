@@ -18,6 +18,11 @@ changes the background independently of frames, icons, movement and accessibilit
 2. Enter a name. Pick a colour on the left and use the colour picker or a
    six-digit hex value. Check the launcher, bar and terminal in the preview.
    Studio warns when text or accents are difficult to read.
+   In the new Den every colour says how well it reads, and **Make it
+   readable** repairs all of them at once. **All together** turns every hue,
+   makes the theme more or less colourful and takes the base to nearly
+   black. The slider under the preview shows your theme from modern to
+   futuristic. That place belongs to the desktop and is never in the pack.
 3. Choose **Add wallpapers** to select one or more images. Use **Set cover**
    to choose the first picture in the picker. **Use cover colours** samples
    a palette from that picture. You can still adjust individual colours.

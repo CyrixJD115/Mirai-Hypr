@@ -147,6 +147,8 @@ stops being shown as one of the old Den once it no longer uses `Later`.
 | `win.say(words, bad, undo)` | the message at the bottom, with Undo |
 | `win.confirm({ title, text, yes, danger })` | a question; promises true or false |
 | `win.choose({ title, filters: [["Pictures", ["png"]]], many, dir, save })` | the desktop's file dialog; promises paths, none if nothing was chosen. A test puts its own there: `root.choose = q => Promise.resolve(["/a.png"])` |
+| `win.turn(() => win.ask("…"))` | another view within the page: what is there leaves, that is done, what is new arrives. The page's `name` and `large` stand on top then |
+| `win.holding = (next, stay) => …` | something is not saved: whoever wants to leave asks this first, and `next()` goes on |
 | `win.active` | whether anyone is looking: nothing is read or drawn when not |
 
 `Card` is a frame with a name, `Field` a line with a control on the right, `Line` a setting, `Sections { win: root.win; from: 4 }` the

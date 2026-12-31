@@ -7,7 +7,8 @@ use den_core::events::{Events, KINDS, Reaction, Step};
 use den_core::settings::desk::{self, Anim, Bind, Rule};
 use den_core::settings::panels::{Catalog, Layout, made, rules};
 use den_core::settings::{Kind, Store, widgets};
-use den_core::walls::SOURCES;
+use den_core::looks;
+use den_core::walls::{self, SOURCES};
 use den_core::{hypr, packs, plugins, theme as colours};
 use serde_json::{Map, Value, json};
 use std::io::{BufRead, Write};
@@ -646,21 +647,21 @@ fn run(tool: &str, a: &Value, by: &str, stop: &AtomicBool) -> Said {
         }
         "find_wallpapers" => {
             let source = SOURCES.iter().find(|s| s.1 == word(a, "source")).ok_or("there is no such source")?.0;
-            let found = den_core::walls::search(source, word(a, "words"), a["page"].as_u64().unwrap_or(1) as u32, &Store::open().wallpaper_folder())?;
+            let found = walls::search(source, word(a, "words"), a["page"].as_u64().unwrap_or(1) as u32, &Store::open().wallpaper_folder())?;
             say(&serde_json::to_value(&found[..found.len().min(40)]).map_err(|e| e.to_string())?)
         }
         "use_wallpaper" => {
             let mut s = open(by);
             let at = word(a, "at");
-            let path = if at.is_empty() { String::new() } else { den_core::walls::get(at, &s.wallpaper_folder())?.display().to_string() };
-            crate::walls::wear(&mut s, &path, word(a, "screen"), false)?;
+            let path = if at.is_empty() { String::new() } else { walls::get(at, &s.wallpaper_folder())?.display().to_string() };
+            walls::wear(&mut s, &path, word(a, "screen"), false)?;
             say(&json!({ "file": path }))
         }
-        "theme_from_picture" => say(&json!(crate::extract::from_file(std::path::Path::new(need(a, "file")?))?)),
+        "theme_from_picture" => say(&json!(den_core::extract::from_file(std::path::Path::new(need(a, "file")?))?)),
         "looks" => match word(a, "action") {
-            "save" => crate::looks::save(&Store::open(), need(a, "name")?).and_then(|()| done()),
-            "wear" => crate::looks::wear(&mut open(by), need(a, "name")?).and_then(|()| done()),
-            _ => say(&json!(crate::looks::list().iter().map(|(n, t)| json!({ "name": n, "about": t })).collect::<Vec<_>>())),
+            "save" => looks::save(&Store::open(), need(a, "name")?).and_then(|()| done()),
+            "wear" => looks::wear(&mut open(by), need(a, "name")?).and_then(|()| done()),
+            _ => say(&json!(looks::list().iter().map(|l| json!({ "name": l.name, "about": l.about() })).collect::<Vec<_>>())),
         },
         "read_part" => {
             let s = Store::open();

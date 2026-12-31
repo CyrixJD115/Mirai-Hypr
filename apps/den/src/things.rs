@@ -46,7 +46,7 @@ pub struct State {
 }
 
 pub fn look() -> (Vec<Type>, Vec<String>) {
-    (widgets::types(), crate::hypr_screens())
+    (widgets::types(), den_core::walls::screens())
 }
 
 fn send(m: Message) -> M {

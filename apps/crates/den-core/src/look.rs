@@ -12,9 +12,7 @@ pub fn of(store: &Store) -> Value {
     let colors = pack.as_ref().map(|p| theme::Palette::from_colors(&p.colors)).unwrap_or_default();
     let live = tuner::levels();
     let fps = tuner::app_fps(store, &live);
-    // In the order Home shows them.
-    let bits = ["accent", "blue", "magenta", "red", "orange", "yellow", "green", "foreground", "dark_foreground", "muted"];
-    let bits: Vec<&String> = pack.iter().flat_map(|p| bits.iter().filter_map(|b| p.colors.get(*b))).collect();
+    let bits: Vec<&String> = pack.iter().flat_map(|p| packs::BITS.iter().filter_map(|b| p.colors.get(*b))).collect();
     let speed = store.get("desktop:motionSpeed").as_f64().unwrap_or(1.0).clamp(0.25, 3.0);
     let mut look = store.style();
     look["duration"] = json!(look["duration"].as_f64().unwrap_or(520.0) / speed);

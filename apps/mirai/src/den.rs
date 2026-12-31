@@ -8,6 +8,7 @@ use crate::scale;
 use den_core::settings::catalog::places;
 use den_core::settings::panels::Catalog;
 use den_core::settings::{Kind, PAGES, Setting, Store};
+use den_core::studio::Studio;
 use den_core::{kitty, look, packs, style, theme};
 use rt::Handle;
 use serde_json::{Map, Value, json};
@@ -23,6 +24,8 @@ pub struct Den {
     /// The panel, or the part of one, that is being looked at.
     pub picked: String,
     pub catalog: Result<Catalog, String>,
+    /// A theme that is being made. The window wears it instead of the desktop's.
+    pub studio: Option<Studio>,
     /// Asked when its page is opened.
     kitty: Option<String>,
     /// Those that are more than rows of settings, from the moment the window begins.
@@ -40,7 +43,7 @@ impl Den {
     pub fn open() -> Self {
         let mut store = Store::open();
         store.aside = true;
-        Self { store, page: nav::find("Home").expect("in the list"), filter: String::new(), picked: String::new(), catalog: Catalog::read(), kitty: None, pages: vec![] }
+        Self { store, page: nav::find("Home").expect("in the list"), filter: String::new(), picked: String::new(), catalog: Catalog::read(), studio: None, kitty: None, pages: vec![] }
     }
 
     pub fn begin(&mut self, rt: &Handle) {
@@ -109,7 +112,7 @@ impl Den {
 
     /// Everything the window is bound to. What did not change is not sent.
     pub fn show(&self, rt: &Handle) {
-        rt.set("look", look::of(&self.store));
+        rt.set("look", self.tried(look::of(&self.store)));
         let rows = self.ids();
         let mut sections: Vec<(&str, Vec<Value>)> = vec![];
         for s in &rows {
@@ -150,8 +153,9 @@ impl Den {
         }
         let total = self.store.all.iter().filter(|s| s.id.starts_with("hypr:")).count();
         rt.set("page", json!({ "name": self.page.name, "large": large, "kind": kind, "file": file, "glyph": self.page.glyph, "sections": sections, "total": total }));
-        rt.set("undo", self.store.can_undo().unwrap_or_default());
-        rt.set("redo", self.store.can_redo().unwrap_or_default());
+        let (back, again) = self.studio.as_ref().map_or_else(|| (self.store.can_undo(), self.store.can_redo()), |s| (s.can_undo(), s.can_redo()));
+        rt.set("undo", back.unwrap_or_default());
+        rt.set("redo", again.unwrap_or_default());
         self.follow(rt);
     }
 
@@ -178,6 +182,28 @@ impl Den {
         all.extend(theme::folders().iter().map(|d| d.join(self.store.look().theme).join("colors.toml")));
         all.extend(self.own().map(|p| p.follow(self)).unwrap_or_default());
         rt.follow(all);
+    }
+
+    /// While a theme is being made the window wears that instead.
+    fn tried(&self, mut look: Value) -> Value {
+        if let Some(s) = &self.studio {
+            let d = s.draft();
+            look["colors"] = json!(theme::Palette::from_colors(&d.colors));
+            look["bits"] = packs::BITS.iter().filter_map(|b| d.colors.get(*b)).map(String::as_str).collect();
+            (look["logo"], look["draft"]) = (json!(d.logo), json!(d.colors));
+            // Under a hand that moves they come one after another, without a wave.
+            look["dragged"] = s.dragged.into();
+        }
+        look
+    }
+
+    /// Undo or redo; of the theme that is being made, while there is one.
+    pub fn step(&mut self, back: bool) -> Result<String, String> {
+        match &mut self.studio {
+            Some(s) => s.undo(back),
+            None if back => self.store.undo(),
+            None => self.store.redo(),
+        }
     }
 
     /// Says what it is called.

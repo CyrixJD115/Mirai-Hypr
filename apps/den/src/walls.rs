@@ -4,16 +4,12 @@ use fur_ui::holo::Panel;
 use crate::app::{self, Den, NAV};
 use crate::rows::{heading, page, sections};
 use crate::themes::picture;
-use crate::{extract, hypr_screens, studio};
-use den_core::packs;
-use den_core::settings::Store;
-use den_core::theme::folders;
+use crate::studio;
 use den_core::walls::{self, Found, SOURCES, Source};
 use fur_ui::widgets::{El, Tone, arrive, gap, icon, input_style, label, press};
 use fur_ui::{FONT, Skin, fade};
 use iced::widget::{column, container, mouse_area, row, space, stack, text_input};
 use iced::{Border, Center, Fill, Padding, mouse};
-use std::path::Path;
 
 type M = app::Message;
 
@@ -54,45 +50,6 @@ impl Default for State {
     fn default() -> Self {
         Self { screens: vec![], source: Source::Mine, on: String::new(), words: String::new(), found: vec![], page: 1, turn: 0, busy: false, more: false, taking: None }
     }
-}
-
-/// Dress the desktop, or one screen, in a file. An empty path is the
-/// theme's own wallpaper.
-pub fn wear(s: &mut Store, path: &str, screen: &str, quiet: bool) -> Result<(), String> {
-    let mut look = s.look();
-    if !path.is_empty() {
-        if !Path::new(path).is_file() {
-            return Err(format!("{path} is not there"));
-        }
-        // The lock screen and lists show this instead of the video.
-        walls::make_still(path)?;
-    }
-    if screen.is_empty() {
-        look.screens.clear();
-        look.wallpaper = path.into();
-        // Colours that came from a wallpaper have none of their own.
-        if path.is_empty() && look.theme.starts_with("wall-") {
-            look.theme = den_core::theme::DEFAULT.into();
-        }
-        if !path.is_empty() && s.get("desktop:colorsFromWallpaper") == true {
-            let colors = extract::from_file(Path::new(path))?;
-            look.theme = packs::save_auto(&folders(), "From the wallpaper", &colors)?;
-        }
-    } else if path.is_empty() {
-        look.screens.remove(screen);
-    } else {
-        look.screens.insert(screen.into(), path.into());
-    }
-    if quiet { s.wear_quietly(&look) } else { s.set_look("Wallpaper", &look) }
-}
-
-/// Another one from the folder, by chance.
-pub fn next(s: &mut Store, quiet: bool) -> Result<String, String> {
-    let now = s.look().wallpaper;
-    let all: Vec<String> = walls::mine(&s.wallpaper_folder()).into_iter().map(|f| f.at).filter(|p| *p != now).collect();
-    let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.subsec_nanos() as usize);
-    let pick = all.get(nanos / 1000 % all.len().max(1)).ok_or_else(|| format!("there is nothing else in {}", s.wallpaper_folder().display()))?.clone();
-    wear(s, &pick, "", quiet).map(|()| pick)
 }
 
 fn send(m: Message) -> M {
@@ -161,13 +118,6 @@ pub fn view(den: &Den) -> El<'_, M> {
     page(den, out.push(foot).push(gap(20)).push(sections(den, "wallpapers", 3)))
 }
 
-pub fn draft(path: &str) -> Result<packs::Draft, String> {
-    let title: String = Path::new(path).file_stem().map(|s| s.to_string_lossy().replace(['-', '_'], " ")).unwrap_or_default().chars().take(30).collect();
-    // A theme holds pictures; a moving one is there as its still.
-    let still = walls::make_still(path)?;
-    Ok(packs::Draft { name: String::new(), title, colors: packs::complete(&extract::from_file(Path::new(path))?), effect: "none".into(), logo: String::new(), wallpapers: vec![], wallpaper: still.display().to_string(), mark: vec![] })
-}
-
 impl Den {
     fn wall_search(&mut self, page: u32) -> iced::Task<M> {
         let w = &mut self.walls;
@@ -227,7 +177,7 @@ impl Den {
             Message::Took(r, theme) => {
                 self.walls.taking = None;
                 match r {
-                    Ok(path) if theme => return app::beside(move || draft(&path), |d| send(Message::Drafted(d))),
+                    Ok(path) if theme => return app::beside(move || walls::draft(&path), |d| send(Message::Drafted(d))),
                     Ok(path) => return self.wear_wall(&path),
                     Err(e) => self.say(e, true, false),
                 }
@@ -255,15 +205,11 @@ impl Den {
 
     pub fn wear_wall(&mut self, path: &str) -> iced::Task<M> {
         let on = self.walls.on.clone();
-        let result = wear(&mut self.store, path, &on, false);
+        let result = walls::wear(&mut self.store, path, &on, false);
         if result.is_ok() {
             self.say("Wallpaper changed.", false, true);
         }
         self.changed(result);
         self.refresh()
     }
-}
-
-pub fn look() -> Vec<String> {
-    hypr_screens()
 }

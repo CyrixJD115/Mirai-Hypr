@@ -9,7 +9,7 @@ before you build it: this list says what, not how.
 - [x] Move it by dragging a heading. Close button.
 - [x] Search with Ctrl+K or Ctrl+F: arrows, Enter, Escape. Pages, settings, themes to wear. “Bar” and “dock” lead to Panels.
 - [x] Undo and redo as buttons and with Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y.
-- [x] Ctrl+1 Home, Ctrl+2 Themes. [ ] Ctrl+N new theme, Ctrl+S save the theme.
+- [x] Ctrl+1 Home, Ctrl+2 Themes. Ctrl+N new theme, Ctrl+S save the theme.
 - [x] Tab and Shift+Tab. What has the focus is seen and in sight.
 - [x] A message for 5 s, with Undo. A click puts it away.
 - [x] A setting that was found gets a light. Says to turn on Vortex or key sounds when that setting needs them. New here: shortcuts, rules and widgets are found as well.
@@ -23,28 +23,35 @@ before you build it: this list says what, not how.
 
 ## Themes
 
-- [ ] The worn theme: emblem, name, Edit (or Edit a copy), Export into a folder. New theme, import JSON, copy the prompt for an AI, paste JSON.
-- [ ] Its wallpapers with the current one marked, and All wallpapers.
-- [ ] Cards: cover or colours, emblem, name, effect and number of wallpapers, check when worn. A click wears it, with undo. Edit own ones, copy, delete own ones that are not worn, after a question; into the trash.
-- [ ] The rows of settings.
+- [x] The worn theme: emblem, name, Edit (or Edit a copy), Export into a folder. New theme, import JSON, copy the prompt for an AI, paste JSON.
+- [x] Its wallpapers with the current one marked, and All wallpapers.
+- [x] Cards: cover or colours, emblem, name, effect and number of wallpapers, check when worn. A click wears it, with undo. Edit own ones, copy, delete own ones that are not worn, after a question; into the trash.
+- [x] The rows of settings.
 
 ## Theme Studio
 
-- [ ] The window wears the draft. Name up to 80 letters. 7 main colours, 5 for the terminal. Picker and hex code; a wrong code is red and changes nothing.
-- [ ] A small desktop with it. Warns of low contrast: text 4.5, quiet text 3, accent 3.
-- [ ] Logo: choose, reset. Wallpapers: add many, set the cover, remove. Effect: strands, drift, embers, aurora, grid, none. Colours from the cover.
-- [ ] Cancel. Save and apply needs a name and valid codes. What went wrong with import and paste is said.
+- [x] The window wears the draft. Name up to 80 letters. 7 main colours, 5 for the terminal. Picker and hex code; a wrong code is red and changes nothing.
+- [x] A small desktop with it. Warns of low contrast: text 4.5, quiet text 3, accent 3.
+- [x] Logo: choose, reset. Wallpapers: add many, set the cover, remove. Effect: strands, drift, embers, aurora, grid, none. Colours from the cover.
+- [x] Cancel. Save and apply needs a name and valid codes. What went wrong with import and paste is said.
+
+New with this Den:
+
+- [x] Undo and redo within the draft. Leaving asks when something would be lost, also when the window closes.
+- [x] Each colour says how well it reads; the second one and those of the terminal count as well, 3 at least. One press repairs all.
+- [x] Turn the hue of all, more or less colourful, the base from lifted to nearly black, a second colour that goes with the accent.
+- [x] The small desktop at any place between modern and futuristic. Only to look at: a pack never has a place.
 
 ## Wallpapers
 
-- [ ] Sources as tabs, own ones first. Own ones search while typing, others on Enter. More. “Looking…”, and words when there is nothing.
-- [ ] For one screen or all. The theme's own. Another file, picture or video. Open my folder.
-- [ ] Cards with a badge for live ones. Make a theme from one. One download at a time.
-- [ ] The rows, and colours from the wallpaper.
+- [x] Sources as tabs, own ones first. Own ones search while typing, others on Enter. More. “Looking…”, and words when there is nothing.
+- [x] For one screen or all. The theme's own. Another file, picture or video. Open my folder.
+- [x] Cards with a badge for live ones. Make a theme from one. One download at a time, now with how much is here and a way to stop it.
+- [x] The rows, and colours from the wallpaper.
 
 ## Looks
 
-- [ ] Name up to 60 letters, Save this desktop, Enter too; errors about the name. Newest first, with theme and counts. Put it on, with undo. Remove, into the trash.
+- [x] Name up to 60 letters, Save this desktop, Enter too; errors about the name. Newest first, with theme and counts. Put it on, with undo. Remove, into the trash. New: one of the same name is replaced only after a question.
 
 ## Animations
 

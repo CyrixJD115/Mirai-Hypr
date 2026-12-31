@@ -8,7 +8,7 @@ const H: usize = 54;
 /// The middle of the calmest (or liveliest) place for something `w` by `h`
 /// large, all as parts of the screen.
 pub fn find(wallpaper: &Path, w: f64, h: f64, busy: bool, others: &[[f64; 4]]) -> Result<(f64, f64), String> {
-    let still = den_core::walls::make_still(&wallpaper.to_string_lossy())?;
+    let still = crate::walls::make_still(&wallpaper.to_string_lossy())?;
     let fail = |e: &dyn std::fmt::Display| format!("{}: {e}", wallpaper.display());
     let reader = image::ImageReader::open(&still).and_then(|r| r.with_guessed_format()).map_err(|e| fail(&e))?;
     let small = reader.decode().map_err(|e| fail(&e))?.thumbnail(400, 400).resize_to_fill(W as u32, H as u32, image::imageops::FilterType::Triangle).into_luma8();
@@ -50,18 +50,18 @@ fn best(light: &[u8], w: f64, h: f64, busy: bool, others: &[[f64; 4]]) -> (f64, 
 /// What sort of picture it is, by its colours alone: `plants`, `space`,
 /// `landscape`, `minimalist`, `abstract` or `city`.
 pub fn sort(wallpaper: &Path) -> Result<&'static str, String> {
-    let still = den_core::walls::make_still(&wallpaper.to_string_lossy())?;
+    let still = crate::walls::make_still(&wallpaper.to_string_lossy())?;
     let fail = |e: &dyn std::fmt::Display| format!("{}: {e}", wallpaper.display());
     let reader = image::ImageReader::open(&still).and_then(|r| r.with_guessed_format()).map_err(|e| fail(&e))?;
     let small = reader.decode().map_err(|e| fail(&e))?.thumbnail(400, 400).resize_to_fill(W as u32, H as u32, image::imageops::FilterType::Triangle).into_rgb8();
-    let all: Vec<_> = small.pixels().map(|p| den_core::lch::to_lch(p.0)).collect();
+    let all: Vec<_> = small.pixels().map(|p| crate::lch::to_lch(p.0)).collect();
     Ok(sort_of(&all))
 }
 
-fn sort_of(all: &[den_core::lch::Lch]) -> &'static str {
+fn sort_of(all: &[crate::lch::Lch]) -> &'static str {
     let n = all.len().max(1) as f32;
-    let part = |f: &dyn Fn(&den_core::lch::Lch) -> bool| all.iter().filter(|p| f(p)).count() as f32 / n;
-    let light = |s: &[den_core::lch::Lch]| s.iter().map(|p| p.0).sum::<f32>() / s.len().max(1) as f32;
+    let part = |f: &dyn Fn(&crate::lch::Lch) -> bool| all.iter().filter(|p| f(p)).count() as f32 / n;
+    let light = |s: &[crate::lch::Lch]| s.iter().map(|p| p.0).sum::<f32>() / s.len().max(1) as f32;
     let change = all.chunks(W).flat_map(|r| r.windows(2)).map(|p| (p[0].0 - p[1].0).abs()).sum::<f32>() / n;
     let vivid = part(&|p| p.1 > 0.08);
     if part(&|p| p.1 > 0.04 && (110.0..165.0).contains(&p.2)) > 0.35 {

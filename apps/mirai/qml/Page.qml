@@ -7,6 +7,9 @@ Column {
     id: root
     property var win
     property list<Sections> rows
+    /// What stands on top instead, while the page shows something within it.
+    property string name: ""
+    property string large: ""
     width: parent?.width ?? 0
     spacing: 20
     /// The row of a setting: something with a `line` to light up, or null.

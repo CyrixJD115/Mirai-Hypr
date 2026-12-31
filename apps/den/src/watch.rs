@@ -250,7 +250,7 @@ pub fn run() -> Result<(), String> {
             // A little early is better than a whole minute late.
             if every > 0.0 && turned.elapsed().as_secs_f64() + 30.0 >= every * 60.0 {
                 turned = Instant::now();
-                if let Err(e) = crate::walls::next(&mut s, true) {
+                if let Err(e) = den_core::walls::next(&mut s, true) {
                     eprintln!("den: {e}");
                 }
             }

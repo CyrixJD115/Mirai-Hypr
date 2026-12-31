@@ -28,7 +28,8 @@ v, _ = bus.call_with_unix_fd_list_sync("org.kde.KWin", "/org/kde/KWin/ScreenShot
 fds = None
 i = v.unpack()[0]
 t.join()
-Image.frombuffer("RGBA", (i["width"], i["height"]), bytes(data), "raw", "BGRA", i["stride"], 1).convert("RGB").crop((200, 90, 1400, 910)).save(sys.argv[1])
+# QImage's name for the order of the colours: from 16 on red comes first.
+Image.frombuffer("RGBA", (i["width"], i["height"]), bytes(data), "raw", "RGBA" if i["format"] in (16, 17, 18) else "BGRA", i["stride"], 1).convert("RGB").crop((200, 90, 1400, 910)).save(sys.argv[1])
 '''
 with Desk(out / "desk", desktop=desktop) as d:
     d.screen(1600, 1000)

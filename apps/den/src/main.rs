@@ -7,9 +7,7 @@ mod appearance;
 mod animations;
 mod helpers;
 mod home;
-mod extract;
 mod fyzen;
-mod spots;
 mod keys;
 mod login;
 mod looks;
@@ -25,14 +23,13 @@ mod extras;
 mod system;
 mod themes;
 mod things;
-mod thumbs;
 mod walls;
 mod watch;
 
 use den_core::settings::{Kind, Setting, Store, widgets};
 use den_core::shell::{dir as shell_dir, tell as tell_shell};
-use den_core::walls::SOURCES;
-use den_core::{packs, plugins};
+use den_core::walls::{self as wallpapers, SOURCES};
+use den_core::{looks as saved, packs, plugins, spots};
 use serde_json::{Value, json};
 use std::process::ExitCode;
 
@@ -267,17 +264,17 @@ fn act(words: &[&str], json: bool) -> Result<(), String> {
         ["panel", ref rest @ ..] => panel::act(rest, json),
         ["dress", ..] => Store::open().redress(),
         ["wall", "sort", file] => spots::sort(std::path::Path::new(file)).map(|s| println!("{s}")),
-        ["wall", "next"] => walls::next(&mut Store::open(), false).map(|p| println!("{p}")),
-        ["wall", "own"] => walls::wear(&mut Store::open(), "", "", false),
+        ["wall", "next"] => wallpapers::next(&mut Store::open(), false).map(|p| println!("{p}")),
+        ["wall", "own"] => wallpapers::wear(&mut Store::open(), "", "", false),
         ["wall", at] => wall(at, ""),
         ["wall", at, screen] if at != "find" => wall(at, screen),
         ["wall", "find", from, ref more @ ..] => {
             let source = SOURCES.iter().find(|s| s.1 == from).ok_or_else(|| format!("look in one of: {}", SOURCES.map(|s| s.1).join(", ")))?.0;
-            let found = den_core::walls::search(source, &more.join(" "), 1, &Store::open().wallpaper_folder())?;
+            let found = wallpapers::search(source, &more.join(" "), 1, &Store::open().wallpaper_folder())?;
             if json { show(&found) } else { found.iter().for_each(|f| println!("{:<24} {}", f.words, f.at)); Ok(()) }
         }
         ["look", "list"] => {
-            looks::list().iter().for_each(|(n, about)| println!("{n:<24} {about}"));
+            saved::list().iter().for_each(|l| println!("{:<24} {}", l.name, l.about()));
             Ok(())
         }
         ["backup"] => den_core::system::back_up(&den_core::config_dir(), &den_core::system::backup_dir(), "mine").map(|n| println!("{n}")),
@@ -289,8 +286,8 @@ fn act(words: &[&str], json: bool) -> Result<(), String> {
             den_core::hypr::request("reload")?;
             restart_shell()
         }),
-        ["look", "save", name] => looks::save(&Store::open(), name),
-        ["look", name] => looks::wear(&mut Store::open(), name),
+        ["look", "save", name] => saved::save(&Store::open(), name),
+        ["look", name] => saved::wear(&mut Store::open(), name),
         ["apply-as-root"] => den_core::greet::apply_as_root(),
         ["lock", "preview"] => tell_shell(&["lock", "preview"]),
         ["mcp"] => mcp::serve(),
@@ -352,13 +349,8 @@ fn act(words: &[&str], json: bool) -> Result<(), String> {
 
 fn wall(at: &str, screen: &str) -> Result<(), String> {
     let mut s = Store::open();
-    let path = if at.starts_with("https://") { den_core::walls::get(at, &s.wallpaper_folder())? } else { std::path::absolute(at).map_err(|e| e.to_string())? };
-    walls::wear(&mut s, &path.to_string_lossy(), screen, false)
-}
-
-fn hypr_screens() -> Vec<String> {
-    let all = den_core::hypr::json("monitors").ok().and_then(|v| Some(v.as_array()?.iter().filter_map(|m| m["name"].as_str().map(str::to_owned)).collect()));
-    all.unwrap_or_default()
+    let path = if at.starts_with("https://") { wallpapers::get(at, &s.wallpaper_folder())? } else { std::path::absolute(at).map_err(|e| e.to_string())? };
+    wallpapers::wear(&mut s, &path.to_string_lossy(), screen, false)
 }
 
 pub fn show(v: &impl serde::Serialize) -> Result<(), String> {

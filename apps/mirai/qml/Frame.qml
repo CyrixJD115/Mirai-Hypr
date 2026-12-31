@@ -11,6 +11,7 @@ Item {
     property real lit: 0
     property color tone: Look.accent
     property real solid: 0.8
+    property color ground: Look.bg  // another theme's, on its card
     property bool bare: false       // only the opening, without a frame at rest
     readonly property string style: Look.reveal
     readonly property bool centered: style !== "scan" && style !== "sweep"
@@ -22,7 +23,7 @@ Item {
     // Its corners, in proportion to a large panel's.
     readonly property real cut: (small ? 9 : 16) * Look.cut / 14
     readonly property real radius: (small ? 12 : 22) * Look.radius / 24
-    readonly property color inside: Look.mix(Look.mix(Look.bg, tone, 0.035), Look.mix(Look.bg, Look.line, 0.12), Look.soft)
+    readonly property color inside: Look.mix(Look.mix(ground, tone, 0.035), Look.mix(ground, Look.line, 0.12), Look.soft)
 
     Loader {
         anchors { fill: parent; margins: -14 }
