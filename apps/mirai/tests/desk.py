@@ -9,7 +9,8 @@ class Answer(socketserver.BaseRequestHandler):
     def handle(self):
         said = self.request.recv(1 << 16).decode(errors="replace")
         mine = next((v for k, v in self.server.answers.items() if said.startswith(k)), None)
-        if mine is not None: out = mine if isinstance(mine, str) else json.dumps(mine(said) if callable(mine) else mine)
+        if callable(mine): mine = mine(said)
+        if mine is not None: out = mine if isinstance(mine, str) else json.dumps(mine)
         elif said.startswith("j/monitors"):
             out = json.dumps([{"id": i, "name": n, "x": x, "y": 0, "width": w, "height": h, "refreshRate": 60, "scale": 1, "transform": 0, "make": "Fox", "model": n, "mirrorOf": "none", "availableModes": []} for i, (n, x, w, h) in enumerate(self.server.screens)])
         elif said.startswith("j/"): out = "[]"
@@ -40,6 +41,8 @@ class Desk:
         self.tools = self.at / "tools"
         shutil.rmtree(self.tools, ignore_errors=True); self.tools.mkdir()
         self.tool("pkill"); self.tool("slangc")
+        # These would speak to the user's own network, sound, screen light, lights and phone. pages/_computer.py has ones that answer.
+        for t in "nmcli bluetoothctl pactl powerprofilesctl brightnessctl busctl checkupdates yay flatpak openrgb voxtype kdeconnect-cli systemctl".split(): self.tool(t)
         self.tool("kitty", '[ "$1" = --version ] && echo "kitty 0.51.1 created by a fox"')
         # Of the user's session only what finds programs and fonts.
         self.env = {k: v for k, v in os.environ.items() if k in ("PATH", "LANG", "LD_LIBRARY_PATH")} | {
