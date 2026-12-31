@@ -8,6 +8,7 @@ Item {
     property real to: 1
     property real step: 0.01
     property real value: 0
+    property real zero: from        // where the light begins; one that goes both ways has it in the middle
     property real own: 0
     property bool held: false
     readonly property real shown: held ? own : value
@@ -33,9 +34,11 @@ Item {
     HoverHandler { id: over; cursorShape: Qt.PointingHandCursor }
 
     readonly property real room: width - 16
-    readonly property real at: 8 + room * (to > from ? Math.max(0, Math.min(1, (shown - from) / (to - from))) : 0)
+    function place(v) { return 8 + room * (to > from ? Math.max(0, Math.min(1, (v - from) / (to - from))) : 0) }
+    readonly property real at: place(shown)
+    readonly property real begin: zero > from ? place(zero) : 0
     Rectangle { x: 0; anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 4; radius: 2; color: Look.fade(Look.line, 0.6) }
-    Rectangle { x: 0; anchors.verticalCenter: parent.verticalCenter; width: root.at; height: 4; radius: 2; color: Look.accent }
+    Rectangle { x: Math.min(root.begin, root.at); anchors.verticalCenter: parent.verticalCenter; width: Math.abs(root.at - root.begin); height: 4; radius: 2; color: Look.accent }
     Rectangle {
         readonly property real size: root.hot ? 16 : 13
         x: root.at - width / 2; anchors.verticalCenter: parent.verticalCenter

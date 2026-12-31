@@ -3,7 +3,7 @@
 use crate::packs::{self, Colors, Draft};
 use crate::settings::Store;
 use crate::{extract, theme};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -11,9 +11,10 @@ use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize)]
+#[derive(Clone, Copy, Default, PartialEq, Eq, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Source {
+    #[default]
     Mine,
     Wallhaven,
     /// e621's safe half.
@@ -39,6 +40,8 @@ pub struct Found {
     pub live: bool,
 }
 
+/// What is said when nobody waited for it any more.
+pub const CANCELLED: &str = "cancelled";
 const AGENT: &str = "den-wallpapers/0.1";
 const HOSTS: [&str; 6] = ["wallhaven.cc", "w.wallhaven.cc", "th.wallhaven.cc", "motionbgs.com", "static1.e926.net", "static1.e621.net"];
 
@@ -48,6 +51,10 @@ pub fn is_live(path: &str) -> bool {
 
 fn ends(path: &str, with: &[&str]) -> bool {
     Path::new(path).extension().and_then(|e| e.to_str()).is_some_and(|e| with.iter().any(|w| e.eq_ignore_ascii_case(w)))
+}
+
+fn missing(program: &str, what: &str, e: &std::io::Error) -> String {
+    if e.kind() == std::io::ErrorKind::NotFound { format!("{program} is needed {what}, and is not installed") } else { format!("{program}: {e}") }
 }
 
 /// The picture that stands for a moving one where nothing moves.
@@ -63,7 +70,7 @@ pub fn make_still(path: &str) -> Result<PathBuf, String> {
     }
     let to = still(path);
     if !to.is_file() {
-        let out = Command::new("ffmpeg").args(["-v", "error", "-y", "-ss", "0.5", "-i"]).arg(path).args(["-frames:v", "1", "-q:v", "3"]).arg(&to).output().map_err(|e| format!("ffmpeg: {e}"))?;
+        let out = Command::new("ffmpeg").args(["-v", "error", "-y", "-ss", "0.5", "-i"]).arg(path).args(["-frames:v", "1", "-q:v", "3"]).arg(&to).output().map_err(|e| missing("ffmpeg", "for wallpapers that move", &e))?;
         if !out.status.success() || !to.is_file() {
             return Err(format!("no picture could be taken from {path}"));
         }
@@ -124,17 +131,45 @@ fn wrong(said: &[u8]) -> String {
     }
 }
 
-fn curl(url: &str, data: &[(&str, &str)], more: &[&str]) -> Result<Vec<u8>, String> {
-    let out = ask(url, data, more)?.output().map_err(|e| format!("curl: {e}"))?;
-    if out.status.success() { Ok(out.stdout) } else { Err(wrong(&out.stderr)) }
+/// Runs it until it is done or nobody waits for it any more. What comes goes to `hear`.
+fn run(mut c: Command, mut hear: impl FnMut(&[u8]) + Send + 'static, go_on: &mut dyn FnMut() -> bool) -> Result<(), String> {
+    let mut curl = c.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().map_err(|e| missing("curl", "to look for wallpapers", &e))?;
+    let (mut out, mut err) = (curl.stdout.take().expect("it is piped"), curl.stderr.take().expect("it is piped"));
+    let listen = std::thread::spawn(move || {
+        let mut b = [0; 1 << 14];
+        while let Ok(n @ 1..) = out.read(&mut b) {
+            hear(&b[..n]);
+        }
+    });
+    let done = loop {
+        if let Some(s) = curl.try_wait().map_err(|e| format!("curl: {e}"))? {
+            break s;
+        }
+        if !go_on() {
+            let _ = curl.kill();
+            let _ = curl.wait();
+            return Err(CANCELLED.into());
+        }
+        std::thread::sleep(Duration::from_millis(40));
+    };
+    let _ = listen.join();
+    let mut words = vec![];
+    let _ = err.read_to_end(&mut words);
+    if done.success() { Ok(()) } else { Err(wrong(&words)) }
 }
 
-fn quick(url: &str, data: &[(&str, &str)]) -> Result<Vec<u8>, String> {
-    curl(url, data, &["--max-time", "25", "--max-filesize", "20000000"])
+fn curl(url: &str, data: &[(&str, &str)], more: &[&str], go_on: &mut dyn FnMut() -> bool) -> Result<Vec<u8>, String> {
+    let all = Arc::new(Mutex::new(vec![]));
+    let into = all.clone();
+    run(ask(url, data, more)?, move |b| into.lock().unwrap_or_else(PoisonError::into_inner).extend_from_slice(b), go_on)?;
+    let mut all = all.lock().unwrap_or_else(PoisonError::into_inner);
+    Ok(std::mem::take(&mut *all))
 }
+
+const QUICK: [&str; 4] = ["--max-time", "25", "--max-filesize", "20000000"];
 
 pub fn small(url: &str) -> Result<Vec<u8>, String> {
-    quick(url, &[])
+    curl(url, &[], &QUICK, &mut || true)
 }
 
 fn wallhaven(v: &Value) -> Vec<Found> {
@@ -175,6 +210,12 @@ fn motion(html: &str) -> Vec<Found> {
 }
 
 pub fn search(source: Source, words: &str, page: u32, folder: &Path) -> Result<Vec<Found>, String> {
+    search_while(source, words, page, folder, &mut || true)
+}
+
+/// The same, for as long as somebody waits for it.
+pub fn search_while(source: Source, words: &str, page: u32, folder: &Path, go_on: &mut dyn FnMut() -> bool) -> Result<Vec<Found>, String> {
+    let mut quick = |url: &str, data: &[(&str, &str)]| curl(url, data, &QUICK, go_on);
     let (words, page) = (words.trim(), page.max(1).to_string());
     let json = |b: Vec<u8>| serde_json::from_slice::<Value>(&b).map_err(|e| format!("the answer is unclear: {e}"));
     Ok(match source {
@@ -203,6 +244,16 @@ fn length(headers: &str) -> Option<u64> {
     last.lines().filter_map(|l| l.split_once(':')).find(|(k, _)| k.trim().eq_ignore_ascii_case("content-length"))?.1.trim().parse().ok().filter(|n| *n > 0)
 }
 
+/// The file in the folder that something from far away is, or will be.
+pub fn place(at: &str, folder: &Path) -> PathBuf {
+    if !at.starts_with("https://") {
+        return at.into();
+    }
+    let name = at.split_once('#').map_or_else(|| at.rsplit('/').next().unwrap_or("wallpaper").to_owned(), |(_, n)| format!("{n}.mp4"));
+    let name: String = name.chars().filter(|c| c.is_ascii_alphanumeric() || "-_.".contains(*c)).collect();
+    folder.join(name.trim_start_matches('.'))
+}
+
 /// Bring it into the folder and answer the file.
 pub fn get(at: &str, folder: &Path) -> Result<PathBuf, String> {
     fetch(at, folder, &mut |_, _| true)
@@ -214,14 +265,13 @@ pub fn fetch(at: &str, folder: &Path, go_on: &mut dyn FnMut(u64, Option<u64>) ->
     if !at.starts_with("https://") {
         return Ok(at.into());
     }
-    let (url, name) = at.split_once('#').map_or((at, at.rsplit('/').next().unwrap_or("wallpaper").to_owned()), |(u, n)| (u, format!("{n}.mp4")));
-    let name: String = name.chars().filter(|c| c.is_ascii_alphanumeric() || "-_.".contains(*c)).collect();
-    let to = folder.join(name.trim_start_matches('.'));
+    let to = place(at, folder);
     if to.is_file() {
         return Ok(to);
     }
+    let url = at.split('#').next().unwrap_or(at);
     std::fs::create_dir_all(folder).map_err(|e| format!("{}: {e}", folder.display()))?;
-    let part = to.with_file_name(format!(".{name}.part"));
+    let part = to.with_file_name(format!(".{}.part", to.file_name().unwrap_or_default().to_string_lossy()));
     let result = bring(url, &part, go_on);
     let kind = std::fs::File::open(&part).ok().and_then(|mut f| { let mut b = [0; 12]; f.read_exact(&mut b).ok().map(|()| b) });
     // An error page is no wallpaper, whatever it is called.
@@ -235,31 +285,11 @@ pub fn fetch(at: &str, folder: &Path, go_on: &mut dyn FnMut(u64, Option<u64>) ->
 
 fn bring(url: &str, part: &Path, go_on: &mut dyn FnMut(u64, Option<u64>) -> bool) -> Result<(), String> {
     let _ = std::fs::remove_file(part);
-    let mut c = ask(url, &[], &["--max-time", "600", "--max-filesize", "600000000", "-D", "-", "-o", &part.to_string_lossy()])?;
-    let mut curl = c.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().map_err(|e| format!("curl: {e}"))?;
     let headers = Arc::new(Mutex::new(String::new()));
-    let (mut said, heard) = (curl.stdout.take().expect("it is piped"), headers.clone());
-    std::thread::spawn(move || {
-        let mut b = [0; 4096];
-        while let Ok(n @ 1..) = said.read(&mut b) {
-            heard.lock().unwrap_or_else(PoisonError::into_inner).push_str(&String::from_utf8_lossy(&b[..n]));
-        }
-    });
-    let done = loop {
-        if let Some(s) = curl.try_wait().map_err(|e| format!("curl: {e}"))? {
-            break s;
-        }
-        let here = part.metadata().map_or(0, |m| m.len());
-        if !go_on(here, length(&headers.lock().unwrap_or_else(PoisonError::into_inner))) {
-            let _ = curl.kill();
-            let _ = curl.wait();
-            return Err("cancelled".into());
-        }
-        std::thread::sleep(Duration::from_millis(80));
-    };
-    let mut words = vec![];
-    let _ = curl.stderr.take().map(|mut e| e.read_to_end(&mut words));
-    if done.success() { Ok(()) } else { Err(wrong(&words)) }
+    let heard = headers.clone();
+    let c = ask(url, &[], &["--max-time", "600", "--max-filesize", "600000000", "-D", "-", "-o", &part.to_string_lossy()])?;
+    let hear = move |b: &[u8]| heard.lock().unwrap_or_else(PoisonError::into_inner).push_str(&String::from_utf8_lossy(b));
+    run(c, hear, &mut || go_on(part.metadata().map_or(0, |m| m.len()), length(&headers.lock().unwrap_or_else(PoisonError::into_inner))))
 }
 
 /// The screens that can be dressed.
@@ -378,8 +408,10 @@ mod tests {
     #[test]
     fn only_known_places() {
         for bad in ["http://wallhaven.cc/x", "https://evil.example/x", "https://wallhaven.cc.evil.example/", "file:///etc/passwd"] {
-            assert!(curl(bad, &[], &[]).is_err(), "{bad}");
+            assert!(curl(bad, &[], &[], &mut || true).is_err(), "{bad}");
         }
+        let at = |a: &str| place(a, Path::new("/w")).display().to_string();
+        assert_eq!((at("https://motionbgs.com/dl/hd/2956#cute-fox"), at("https://w.wallhaven.cc/full/ab/wallhaven-ab.jpg"), at("/a/b.png")), ("/w/cute-fox.mp4".into(), "/w/wallhaven-ab.jpg".into(), "/a/b.png".into()));
         assert_eq!(still("/a/fox.mp4"), PathBuf::from("/a/.fox.mp4.jpg"));
     }
 }

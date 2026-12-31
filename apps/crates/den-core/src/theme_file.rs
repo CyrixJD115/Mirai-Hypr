@@ -45,7 +45,8 @@ pub fn image_name(file: &str) -> bool {
     })
 }
 
-fn check_image(path: &Path, logo: bool) -> Result<(), String> {
+/// Can this be a picture of a theme, or its logo?
+pub fn check_image(path: &Path, logo: bool) -> Result<(), String> {
     let fail = |e: std::io::Error| format!("{} — {e}", path.display());
     let meta = path.metadata().map_err(fail)?;
     if !meta.is_file() || meta.len() > 64 * 1024 * 1024 || !image_name(path.to_str().unwrap_or(""))

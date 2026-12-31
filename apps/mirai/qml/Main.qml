@@ -36,7 +36,24 @@ Window {
     property string target: ""
     onHereChanged: if (!leaving.running && !sent) target = here.name
     property bool sent: false
+    /// Set by a page with something that is not saved yet. It gets what is to happen, asks, and
+    /// does it or not; `stay` says that this page goes on being the one.
+    property var holding: null
+    onClosing: close => { if (holding) { close.accepted = false; holding(() => root.close()) } }
+    /// Something else on the same page: what is there leaves, `act` is done (it promises when), and what is new arrives.
+    property var turned: null
+    function turn(act) {
+        if (sent || leaving.running) return;
+        turned = act;
+        leave();
+    }
+    /// Theme Studio, with the draft that this command makes. Nothing leaves before there is one.
+    function studio(name, args) {
+        if (holding) { holding(() => studio(name, args), true); return }
+        ask(name, args).then(made => { if (!made) return; if (here.name === "Themes") turn(() => ask("studio.show")); else go("Themes") });
+    }
     function go(name, then) {
+        if (holding && name !== target) { holding(() => go(name, then)); return }
         if (name === target) {
             if (leaving.running || sent) after = then ?? after; else if (then) then();
             return;
@@ -48,21 +65,24 @@ Window {
         if (sent) return; // goes on to this one from there
         if (name === here.name) { leaving.stop(); come(); return }
         if (leaving.running) return;
+        leave();
+    }
+    function leave() {
         if (Look.opening && !coming.running) clock = span;
         coming.stop();
         if (Look.opening && clock > 0) leaving.restart(); else send();
     }
     function send() {
-        const name = target;
-        sent = true;
-        ask("go", name).then(() => {
+        const name = target, act = turned;
+        sent = true; turned = null;
+        (act ? act() : ask("go", name)).then(() => {
             sent = false;
             if (target !== name && target !== here.name) { send(); return }
             target = here.name;
             arrive();
         });
     }
-    function wear(name) { ask("wear", name).then(title => { if (title) say("Wearing " + title + ".", false, true) }) }
+    function wear(name) { if (holding) { holding(() => wear(name), true); return } ask("wear", name).then(title => { if (title) say("Wearing " + title + ".", false, true) }) }
     /// To what was found: its page, the row, and a light on it.
     function lead(hit) {
         go(hit.go, () => {
@@ -150,6 +170,8 @@ Window {
     readonly property var wanted: Rt.state.look
     property Wave wave: null
     onWantedChanged: {
+        // Under a hand that moves, the hand is the animation.
+        if (wanted.dragged && (!wave || wave.begun)) { Look.o = wanted; return }
         const same = ["colors", "logo", "bits"].every(k => JSON.stringify(Look.o[k]) === JSON.stringify(wanted[k]));
         if (wave && !wave.begun) return; // puts on what there is by then
         if (same || !wanted.motion || !Look.motion || !Look.effects || !root.visible) { Look.o = wanted; return }
@@ -234,8 +256,8 @@ Window {
                     Column {
                         id: head
                         width: parent.width; spacing: 10
-                        Words { caps: true; text: root.here.name; color: Look.second }
-                        Words { width: parent.width; text: root.here.large; wrapMode: Text.WordWrap; font { pixelSize: 32; weight: Font.Light } }
+                        Words { caps: true; text: body.item?.name || root.here.name; color: Look.second }
+                        Words { width: parent.width; text: body.item?.large || root.here.large; wrapMode: Text.WordWrap; font { pixelSize: 32; weight: Font.Light } }
                     }
                     DragHandler { target: null; onActiveChanged: if (active) root.startSystemMove() }
                 }
@@ -314,6 +336,7 @@ Window {
         }
     }
 
+    readonly property alias telling: toast.shown
     function say(words, bad, undo) {
         // One goes before another comes, instead of changing under the reader's eyes.
         if (toast.a > 0 && toast.words !== words && Look.opening) { toast.next = [words, bad, undo]; toast.shown = false; return }
@@ -327,5 +350,6 @@ Window {
     Shortcut { sequences: ["Ctrl+Shift+Z", "Ctrl+Y"]; onActivated: root.step(false) }
     Shortcut { sequence: "Ctrl+1"; onActivated: root.go("Home") }
     Shortcut { sequence: "Ctrl+2"; onActivated: root.go("Themes") }
+    Shortcut { sequence: "Ctrl+N"; onActivated: root.studio("studio.fresh") }
     Shortcut { sequence: "Escape"; enabled: root.over !== "" || toast.shown; onActivated: { if (root.over) root.over = ""; else toast.shown = false } }
 }

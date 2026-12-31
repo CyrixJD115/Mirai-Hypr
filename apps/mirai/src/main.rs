@@ -209,7 +209,7 @@ fn main() -> ExitCode {
         }))
         .on("step", with(|s, rt, back| {
             let back = back == true;
-            let name = s.act(rt, |d| if back { d.store.undo() } else { d.store.redo() })?;
+            let name = s.act(rt, |d| d.step(back))?;
             Ok(format!("{} {name}", if back { "Undone:" } else { "Redone:" }).into())
         }))
         .on("back", with(|s, rt, a| {

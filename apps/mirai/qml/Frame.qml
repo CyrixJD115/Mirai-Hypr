@@ -11,6 +11,7 @@ Item {
     property real lit: 0
     property color tone: Look.accent
     property real solid: 0.8
+    property color ground: Look.bg  // another theme's, on its card
     property bool bare: false       // only the opening, without a frame at rest
     readonly property string style: Look.reveal
     readonly property bool centered: style !== "scan" && style !== "sweep"
@@ -39,7 +40,7 @@ Item {
             property real heavy: Look.o.heavy ? 1 : 0
             property real line: root.bare ? (Look.o.line ?? 1) * (1 - root.travel) : Look.o.line ?? 1
             property color accent: root.tone
-            property color inside: Look.mix(Look.bg, root.tone, 0.035)
+            property color inside: Look.mix(root.ground, root.tone, 0.035)
             fragmentShader: "qrc:/art/holo.frag.qsb"
         }
     }
@@ -53,7 +54,7 @@ Item {
             ShapePath {
                 strokeWidth: 1
                 strokeColor: Look.fade(root.tone, (0.3 + 0.4 * root.lit) * (Look.o.line ?? 1))
-                fillColor: Look.fade(Look.mix(Look.bg, root.tone, 0.035), root.solid)
+                fillColor: Look.fade(Look.mix(root.ground, root.tone, 0.035), root.solid)
                 startX: 0.5; startY: 0.5
                 PathLine { x: plain.width - plain.cut; y: 0.5 }
                 PathLine { x: plain.width - 0.5; y: plain.cut }
@@ -71,8 +72,8 @@ Item {
         radius: Math.min(root.small ? 12 : 22, height / 2)
         border { width: 1; color: Look.mix(Look.fade(Look.line, 0.55), root.tone, root.lit * 0.6) }
         gradient: Gradient {
-            GradientStop { position: 0; color: Look.fade(Look.mix(Look.bg, Look.line, 0.26), 0.82) }
-            GradientStop { position: 1; color: Look.fade(Look.bg, 0.82) }
+            GradientStop { position: 0; color: Look.fade(Look.mix(root.ground, Look.line, 0.26), 0.82) }
+            GradientStop { position: 1; color: Look.fade(root.ground, 0.82) }
         }
     }
     Item {

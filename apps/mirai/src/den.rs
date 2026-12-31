@@ -7,6 +7,7 @@ use crate::pages::{Page, Pages};
 use den_core::settings::catalog::places;
 use den_core::settings::panels::Catalog;
 use den_core::settings::{Kind, PAGES, Setting, Store};
+use den_core::studio::Studio;
 use den_core::{kitty, packs, theme};
 use rt::Handle;
 use serde_json::{Map, Value, json};
@@ -22,6 +23,8 @@ pub struct Den {
     /// The panel, or the part of one, that is being looked at.
     pub picked: String,
     pub catalog: Result<Catalog, String>,
+    /// A theme that is being made. The window wears it instead of the desktop's.
+    pub studio: Option<Studio>,
     /// Asked when its page is opened.
     kitty: Option<String>,
     /// Those that are more than rows of settings, from the moment the window begins.
@@ -39,7 +42,7 @@ impl Den {
     pub fn open() -> Self {
         let mut store = Store::open();
         store.aside = true;
-        Self { store, page: nav::find("Home").expect("in the list"), filter: String::new(), picked: String::new(), catalog: Catalog::read(), kitty: None, pages: vec![] }
+        Self { store, page: nav::find("Home").expect("in the list"), filter: String::new(), picked: String::new(), catalog: Catalog::read(), studio: None, kitty: None, pages: vec![] }
     }
 
     pub fn begin(&mut self, rt: &Handle) {
@@ -138,8 +141,9 @@ impl Den {
         }
         let total = self.store.all.iter().filter(|s| s.id.starts_with("hypr:")).count();
         rt.set("page", json!({ "name": self.page.name, "large": large, "kind": kind, "file": file, "glyph": self.page.glyph, "sections": sections, "total": total }));
-        rt.set("undo", self.store.can_undo().unwrap_or_default());
-        rt.set("redo", self.store.can_redo().unwrap_or_default());
+        let (back, again) = self.studio.as_ref().map_or_else(|| (self.store.can_undo(), self.store.can_redo()), |s| (s.can_undo(), s.can_redo()));
+        rt.set("undo", back.unwrap_or_default());
+        rt.set("redo", again.unwrap_or_default());
         self.follow(rt);
     }
 
@@ -171,21 +175,34 @@ impl Den {
     /// motion. A pack has no say in the latter.
     fn look(&self) -> Value {
         let pack = packs::resolve(&theme::folders(), &self.store.look().theme);
-        let colors = pack.as_ref().map(|p| theme::Palette::from_colors(&p.colors)).unwrap_or_default();
+        let draft = self.studio.as_ref().map(Studio::draft);
+        let all = draft.map(|d| &d.colors).or(pack.as_ref().map(|p| &p.colors));
+        let colors = all.map(theme::Palette::from_colors).unwrap_or_default();
         let get = |k: &str| self.store.get(&format!("desktop:{k}"));
         let num = |k: &str, or: f64| get(k).as_f64().unwrap_or(or);
         let live = den_core::tuner::levels();
         let fps = den_core::tuner::app_fps(&self.store, &live);
         // In the order Home shows them.
         let bits = ["accent", "blue", "magenta", "red", "orange", "yellow", "green", "foreground", "dark_foreground", "muted"];
-        let bits: Vec<&String> = pack.iter().flat_map(|p| bits.iter().filter_map(|b| p.colors.get(*b))).collect();
+        let bits: Vec<&String> = all.iter().flat_map(|c| bits.iter().filter_map(|b| c.get(*b))).collect();
         let speed = num("motionSpeed", 1.0).clamp(0.25, 3.0);
         json!({
-            "colors": colors, "theme": pack.as_ref().map(|p| p.title.as_str()).unwrap_or_default(), "logo": pack.as_ref().map(|p| p.logo.as_str()).unwrap_or_default(),
+            "colors": colors, "theme": pack.as_ref().map(|p| p.title.as_str()).unwrap_or_default(), "logo": draft.map(|d| &d.logo).or(pack.as_ref().map(|p| &p.logo)),
+            // All colours of the theme being made; while one is dragged they come one after another, without a wave.
+            "draft": draft.map(|d| &d.colors), "dragged": self.studio.as_ref().is_some_and(|s| s.dragged),
             "hologram": get("hologram") == true, "heavy": get("holoFrame") == "heavy", "grid": get("holoDots") == true,
             "glow": num("holoGlow", 1.0), "line": num("holoLine", 1.0), "reveal": get("holoReveal"),
             "bits": bits, "motion": get("motion") != false && fps > 0.0, "fps": fps, "every": f64::from(fps) >= live.hz(), "duration": num("holoDuration", 520.0).clamp(120.0, 1200.0) / speed, "speed": speed,
         })
+    }
+
+    /// Undo or redo; of the theme that is being made, while there is one.
+    pub fn step(&mut self, back: bool) -> Result<String, String> {
+        match &mut self.studio {
+            Some(s) => s.undo(back),
+            None if back => self.store.undo(),
+            None => self.store.redo(),
+        }
     }
 
     /// Says what it is called.

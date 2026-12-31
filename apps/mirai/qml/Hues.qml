@@ -7,7 +7,6 @@ Item {
     property string value: "#808080"
     readonly property bool clear: value.length === 9
     // Qt writes the see-through part first, the settings last.
-    readonly property color now: /^#[0-9a-f]{6}/i.test(value) ? value.slice(0, 7) : "#808080"
     property real h: 0
     property real s: 0
     property real v: 0
@@ -18,6 +17,7 @@ Item {
     onValueChanged: if (value !== sent) take()
     Component.onCompleted: take()
     function take() {
+        const now = Qt.color(/^#[0-9a-f]{6}/i.test(value) ? value.slice(0, 7) : "#808080");
         if (now.hsvHue >= 0) h = now.hsvHue; // grey has none: keep the last
         s = now.hsvSaturation; v = now.hsvValue;
         alpha = clear ? parseInt(value.slice(7), 16) / 255 : 1;
