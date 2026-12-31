@@ -23,7 +23,7 @@ Item {
 
         // Rectangular clipping is enough where corners are cut. Only round
         // ones need a separate texture and mask over the entire list.
-        layer.enabled: Appearance.rounding.normal > 6
+        layer.enabled: Appearance.rounding.normal > 6 && GraphicsInfo.api !== GraphicsInfo.Software // which draws no masks
         layer.effect: OpacityMask {
             maskSource: Rectangle {
                 width: listview.width
