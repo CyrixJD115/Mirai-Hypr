@@ -53,7 +53,7 @@ void main() {
     // The corners are drawn once more, brighter, as thin as the rest.
     vec2 q = now - abs(p);
     float reach = min(13.0, min(now.x, now.y) * 0.5);
-    float corner = (1.0 - smoothstep(0.0, 0.001 + 26.0 * shade, q.x + q.y - reach - max(c, r))) * step(-1.0, min(q.x, q.y));
+    float corner = clamp(1.0 - (q.x + q.y - reach - max(c, r)) / (0.001 + 26.0 * shade), 0.0, 1.0) * step(-1.0, min(q.x, q.y));
     float strong = edge * corner * step(0.02, wide) * (0.62 + 0.38 * lit) * span * bright;
     if (heavy > 0.5) {
         float far = step(q.x + q.y, min(30.0, min(now.x, now.y) * 0.55) + c * 0.6);
@@ -62,7 +62,7 @@ void main() {
     }
     if (ticks > 0.5) {
         float far = max(q.x, q.y), near = min(q.x, q.y);
-        float bracket = (1.0 - smoothstep(reach - 0.5, reach + 0.5, far)) * (1.0 - smoothstep(1.7, 2.3, near)) * step(0.0, near);
+        float bracket = step(far, reach) * step(near, 2.0) * step(0.0, near);
         strong = max(strong * 0.3, bracket * step(0.02, wide) * span * clamp(bright, 0.55, 1.0));
     }
     // While it is still a line, all of it is hot.
@@ -99,8 +99,8 @@ void main() {
         a = max(a, scan);
     }
     if (shadow > 0.0) {
-        vec2 fall = flat_ > 0.5 ? vec2(3.0, 0.0) : vec2(0.0, 3.0);
-        float s = 1.0 - smoothstep(-9.0, margin - 3.0, box(p - fall, now, c, r));
+        // It falls down: nearer below the frame, and further off above it.
+        float s = 1.0 - smoothstep(-9.0, margin - 3.0, d - 3.0 + 6.0 * up);
         a += s * s * 0.75 * shadow * (1.0 - in_) * span * wide * (1.0 - a);
     }
     float seen = step(0.0005, open);
