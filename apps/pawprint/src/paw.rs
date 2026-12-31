@@ -2,6 +2,7 @@
 //! draws, reads or writes runs beside them, on a view taken in a moment.
 
 use crate::files::Files;
+use crate::film;
 use crate::look;
 use crate::sheet::Sheet;
 use crate::still::{self, Later};
@@ -11,11 +12,11 @@ use paw_core::call::{self, Call, Goal, Next};
 use paw_core::choice::{self, Then};
 use paw_core::paint::{Fonts, Frame, Mark};
 use paw_core::record::Sound;
-use paw_core::{Choices, How, Place, Shot, What, desk, dress, keep, read};
+use paw_core::{Choices, How, Place, Shot, What, desk, dress, keep, read, record};
 use rt::{App, Handle, Result, Task};
 use serde::Deserialize;
 use serde_json::{Value, json};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{ExitCode, Stdio};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, mpsc};
 use std::thread;
@@ -169,6 +170,7 @@ impl Paw {
                 self.edit(rt, shot);
                 rt.set("mode", "ask");
             }
+            Next::Open(file) if film::is(&file) => self.panel(rt, &file),
             Next::Open(file) => match call::open(&file) {
                 Ok(im) => {
                     let title = file.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
@@ -179,7 +181,24 @@ impl Paw {
                 Err(e) => self.fail(rt, &e),
             },
             Next::Home => rt.set("mode", "home"),
-            Next::Filming(_) => rt.set("mode", "filming"),
+            Next::Filming(_) => {
+                // Begun by words alone: the window knows no screens yet.
+                if let Ok(files) = still::look() {
+                    rt.set("still", files.show());
+                }
+                rt.set("mode", "filming");
+            }
+        }
+    }
+
+    /// A film that is there: to look at, cut and keep.
+    fn panel(&self, rt: &Handle, file: &Path) {
+        match film::about(file) {
+            Ok(about) => {
+                rt.set("reel", about);
+                rt.set("mode", "film");
+            }
+            Err(e) => self.fail(rt, &e),
         }
     }
 
@@ -483,6 +502,25 @@ pub fn run(paw: Paw, next: Next, began: Instant) -> ExitCode {
             p.remember(tools);
             Ok(Value::Null)
         }))
+        // ---- films ----
+        .background("film.watch", beside(|p, task, _| Ok(film::watch(task, p.rt.get().ok_or("too early")?).map(|()| Value::Null)?)))
+        .background("film.stop", beside(|p, _, _| {
+            let file = record::end(true)?;
+            p.panel(p.rt.get().ok_or("too early")?, &file);
+            Ok(Value::Null)
+        }))
+        .background("film.pause", |_, on: bool| Ok(record::pause(on)?))
+        .background("film.cut", beside(|p, _, a| {
+            let file: PathBuf = serde_json::from_value(a[0].clone())?;
+            let new = record::cut(&file, a[1].as_f64().unwrap_or(0.0), a[2].as_f64().unwrap_or(0.0))?;
+            p.panel(p.rt.get().ok_or("too early")?, &new);
+            Ok(new.display().to_string().into())
+        }))
+        .background("film.turn", |task, (file, kind): (PathBuf, String)| Ok(record::turning(&file, &kind, &mut |done| task.progress(done))?.display().to_string()))
+        .background("film.strip", beside(|p, task, a| Ok(film::strip(task, &serde_json::from_value::<PathBuf>(a[0].clone())?, a[1].as_u64().unwrap_or(8) as u32, &p.files).map(|()| Value::Null)?)))
+        .on("film.copy", |_, file: PathBuf| Ok(keep::copy_file(&file)?))
+        .background("film.play", |_, file: PathBuf| Ok(keep::open(&file)?))
+        .on("trash", |_, file: PathBuf| Ok(keep::trash(&file)?))
         // ---- words, files, the web ----
         .on("words.copy", on(|_, _, t| Ok(keep::copy_words(t.as_str().unwrap_or_default()).map(|()| Value::Null)?)))
         .on("folder", on(|_, _, f| Ok(keep::show(f.as_str().unwrap_or_default().as_ref()).map(|()| Value::Null)?)))

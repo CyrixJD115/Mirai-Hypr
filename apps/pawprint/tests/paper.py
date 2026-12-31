@@ -1,6 +1,6 @@
 """A made-up desk to take pictures of: two screens with windows, a bar and words on
 them, and stand-ins for the programs that would look at the real one."""
-import json, os, pathlib, sys
+import json, os, pathlib, subprocess, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../mirai/tests"))
 from desk import Desk
 from PIL import Image, ImageDraw, ImageFont
@@ -54,5 +54,13 @@ def desk(folder, desktop=None, **more):
     d.tool("wl-paste", f"cat {keep}")
     d.tool("notify-send"); d.tool("xdg-open"); d.tool("gio")
     d.env["PAWPRINT_INSIDE"] = "1"
+    # Records a film that is there already, for as long as it is let.
+    film = pathlib.Path(folder).resolve().parent / "film.mp4"
+    if not film.exists(): subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=30:duration=4", "-pix_fmt", "yuv420p", str(film)], check=True)
+    d.tool("wf-recorder", f"""while [ $# -gt 0 ]; do case $1 in -f) f=$2;; esac; shift; done
+trap 'cp {film} "$f"; exit 0' INT TERM
+: >"$f"; while :; do sleep .05; done""")
+    d.tool("pactl", "echo out")
+    d.films = pathlib.Path(d.env["HOME"]) / "Videos"
     d.pictures = pathlib.Path(d.env["HOME"]) / "Pictures/Screenshots"
     return d

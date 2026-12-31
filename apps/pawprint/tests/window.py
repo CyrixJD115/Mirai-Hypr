@@ -2,7 +2,7 @@
 """Uses Pawprint as a person would, on a made-up desk without a screen: nothing of the
 real one is seen or changed. usage: tests/window.py PROGRAM OUT [NAME…]
 NAME is choose, tools, picture, words, theme, film or start; without one all of them."""
-import json, os, pathlib, sys, time
+import json, os, pathlib, shutil, subprocess, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
 from paper import desk, SECRET
 from PIL import Image, ImageChops
@@ -180,7 +180,6 @@ def picture():
 
 def words():
     """The words in a picture, and that hidden ones cannot be read."""
-    import shutil, subprocess
     F = say('JSON.stringify(Rt.state.words.found)')
     with desk(out / "desk") as d:
         # As a table: where each word stands, and what it is.
@@ -213,7 +212,6 @@ def theme():
     """Another theme while it is open, and without motion or hologram."""
     with desk(out / "desk") as d:
         words = paper(d)
-        import subprocess
         env = d.env | {"QT_QPA_PLATFORM": "offscreen", "QT_QUICK_BACKEND": "software", "RT_SHOT": str(out / "outside.png"), "RT_STEP": "900", "RT_WAIT": "1800", "RT_SCRIPT": "\n".join([*drawn([], "arrow", (100, 100), (300, 200)), say('"was " + Look.accent + studio.count'), "0", "0", "0", say('"now " + Look.accent + studio.count + studio.sel')])}
         p = subprocess.Popen([program, *words], env=env, stderr=subprocess.PIPE, text=True)
         time.sleep(4.2)
@@ -225,6 +223,32 @@ def theme():
         with desk(out / "desk", desktop=how) as d:
             code, log = d.run(program, ['hand.over("desk", 420, 300)', 'chooser.set({ x: 100, y: 100, w: 300, h: 200 })', "0", key("A"), 'hand.tap("edit")', "0", "0", say("mode + Look.motion"), key("B"), "0", 'hand.tap("frame")', "0"])
             check(f"with {how}", f"SAID edit{str(how.get('motion', True)).lower()}" in log and quiet(log), log)
+
+def film():
+    """From the count to the panel after it, with a stand-in for the recorder."""
+    # Its two parts, before and after the pause, are four seconds each. The player says much that is not ours.
+    def ours(log): return not any(k in log for k in (".qml", "RT_SCRIPT", "TypeError"))
+    def films(d): return sorted(d.films.glob("*")) if d.films.exists() else []
+    with desk(out / "desk") as d:
+        RIM = say('JSON.stringify([reel.count, reel.counting, reel.on, reel.at])')
+        code, log = d.run(program, ['chooser.set({ x: 100, y: 100, w: 500, h: 250 })', "0", 'hand.tap("sound desktop")', 'hand.tap("film")', "0", RIM, "0", 'hand.tap("skip")', "0", "0", RIM, say('"clock " + hand.find("clock").text + " " + (reel.ms > 300)'), 'hand.tap("hold")', "0", "0", say('"held " + reel.hold + " " + reel.ms'), "0", "0", say('"held " + reel.hold + " " + reel.ms'), 'hand.tap("hold")', "0", "0", 'hand.tap("stop")', "0", "0", "0", "0", say('mode + " " + here.o.kind + " " + here.o.seconds + " " + here.o.bytes'), say('"strip " + here.strip.length')], "record")
+        held = [l.split("SAID held ")[1] for l in log.splitlines() if "SAID held" in l]
+        check("a count that can be skipped, then it films", "SAID [3,true,false" in log and "SAID [" in log and ",false,true," in log, log)
+        check("the pill has a running clock", "SAID clock 00:0" in log and " true" in log, log)
+        check("held, the clock stands still", len(held) == 2 and held[0] == held[1] and held[0].startswith("true"), log)
+        check("then there is the film", len(films(d)) == 1 and "SAID film mp4 8" in log, f"{films(d)} {log}")
+        check("nothing is wrong in its words", ours(log), log)
+        check("what was filmed is what was chosen, without sound", '100,100 500x250' in d.asked("wf-recorder") and "-a" not in d.asked("wf-recorder").split(), d.asked("wf-recorder"))
+        name = str(films(d)[0]) if films(d) else ""
+        code, log = d.run(program, ["0", "0", 'hand.drag("begin", 200, 0)', "0", 'hand.drag("end", -100, 0)', "0", say('"cut " + here.from.toFixed(1) + " " + here.to.toFixed(1)'), 'hand.tap("cut")', *["0"] * 5, say('"now " + here.o.name + " " + here.o.seconds.toFixed(1)'), 'hand.tap("as gif")', *["0"] * 8, say('"done " + here.working + here.last'), 'hand.tap("copy")', "0", 'hand.tap("folder")', "0", 'hand.key("Delete")', "0", say("modal"), 'hand.tap("yes")', "0"], "open", name, shot="", RT_SHOT="")
+        check("cut at both ends, as a new file", "SAID cut 1.4 7.3" in log and "SAID now" in log and len(films(d)) >= 2, f"{films(d)} {log}")
+        check("made into a GIF", any(f.suffix == ".gif" and f.stat().st_size > 1000 for f in films(d)), f"{films(d)} {log}")
+        check("copied, shown and, after a question, thrown away", "file://" in d.clipboard.read_text(errors="replace") and "SAID ask" in log and "trash" in d.asked("gio") and code == 0, d.asked("gio") + log)
+        check("nothing is wrong in its words, up to here", ours(log), log)
+        code, log = d.run(program, ['chooser.set({ x: 100, y: 100, w: 500, h: 250 })', "0", 'hand.tap("film")', "0", 'hand.key("Escape")', "0", "0"], "record", shot="", RT_SHOT="")
+        check("Escape during the count: no film", code == 0 and '"recording":false' in subprocess.run([str(program), "record", "state"], env=d.env, capture_output=True, text=True).stdout.replace(" ", ""), log)
+        code, log = d.run(program, ['hand.tap("take desk")', "0", 'hand.tap("film")', "0", say('"all " + reel.hidden + JSON.stringify(reel.at)'), 'hand.tap("cancel")', "0"], "record", shot="", RT_SHOT="")
+        check("when all is filmed there is no place for the pill", "SAID all true" in log, log)
 
 for name, test in list(globals().items()):
     if name in ("choose", "tools", "picture", "words", "theme", "film", "start") and callable(test) and (not only or name in only): test()

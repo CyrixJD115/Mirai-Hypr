@@ -44,6 +44,30 @@ wtype a; sleep .2; "$MOUSE" drag 400 500 700 300; sleep .4; grim "$OUT/4-arrow.p
 wtype -k Return; sleep 1.5; grim "$OUT/5-edit.png"
 check "then the picture is in a window" 'hyprctl clients | grep -q "class: pawprint" && [ $(over) = 0 ]'
 wtype -k Escape; sleep .5
-check "QML has nothing to complain about" '! grep -vE " after [0-9]+ ms|host portal|^$" "$OUT/say.log"'
+grep -vE " after [0-9]+ ms|host portal|^$" "$OUT/say.log" >"$OUT/wrong.log"; kill $P 2>/dev/null; sleep .4
+
+# A film of an area, with the real recorder: the pill and the rim are never in it.
+pawed() { hyprctl -j layers | jq -r --arg n "$1" '[.[] | .levels[][] | select(.namespace == $n)] | length'; }
+# Somewhere on the first screen, which the mouse counts as all of both.
+at() { echo $(( $1 * 1920 / 4480 )) $(( $2 * 1080 / 1440 )); }
+begin record --sound none; "$MOUSE" drag $(at 300 200) $(at 1100 700); sleep .5; grim -o WAYLAND-1 "$OUT/6-film.png"
+wtype -k Return; sleep 1.2; grim -o WAYLAND-1 "$OUT/7-count.png"
+for _ in $(seq 60); do "$PROGRAM" record state | grep -q '"recording":true' && break; sleep .2; done; sleep 3; grim -o WAYLAND-1 "$OUT/8-filming.png"
+check "the pill and the rim are layers of their own" '[ $(pawed furarchy-pawprint-pill) = 1 ] && [ $(pawed furarchy-pawprint-rim) = 1 ] && [ $(pawed furarchy-pawprint) = 0 ]'
+check "it is being filmed" '"$PROGRAM" record state | grep -q "\"recording\":true"'
+read -r X Y W H < <(hyprctl -j layers | jq -r '[.[] | .levels[][] | select(.namespace == "furarchy-pawprint-pill")][0] | "\(.x) \(.y) \(.w) \(.h)"')
+"$MOUSE" click $(at $((X + W - 60)) $((Y + 14 + 30))); sleep 4; grim -o WAYLAND-1 "$OUT/9-reel.png"
+F=$(ls "$HOME"/Videos/*.mp4 2>/dev/null | head -1)
+check "Stop on the pill ends it, and the film is there" '[ -n "$F" ] && [ "$(ffprobe -v error -select_streams v -show_entries stream=width,height -of csv=p=0 "$F")" = 800,500 ]'
+[ -n "$F" ] && ffmpeg -v error -ss 1 -i "$F" -frames:v 1 "$OUT/film.png"
+check "the panel is a window" 'hyprctl clients | grep -q "class: pawprint" && [ $(pawed furarchy-pawprint-pill) = 0 ]'
+grep -E "[.]qml" "$OUT/say.log" >>"$OUT/wrong.log"
+kill $P 2>/dev/null; sleep .4
+# All of one screen: the pill has to go to the other one.
+"$PROGRAM" record screen WAYLAND-1 --sound none >"$OUT/say.log" 2>&1 & P=$!; sleep 2.5
+check "with one screen filmed the pill is on the other" '[ "$(hyprctl -j layers | jq -r "to_entries[] | select([.value.levels[][].namespace] | index(\"furarchy-pawprint-pill\")) | .key")" = SIDE ]'
+"$PROGRAM" record stop >/dev/null 2>&1; sleep 1
+check "ended by somebody else it goes quietly" '! kill -0 $P 2>/dev/null'
+check "QML has nothing to complain about" '! [ -s "$OUT/wrong.log" ]'
 kill $P 2>/dev/null; kill $H; sleep .3; kill $K
 exit $FAIL

@@ -2,6 +2,7 @@
 //! `paw_core::call`; here is the rest: to choose, to mark, to film, and the start window.
 
 mod files;
+mod film;
 mod look;
 mod paw;
 mod sheet;

@@ -51,6 +51,7 @@ Window {
             studio.tool = ""; studio.flush();
             root.over = true;
             if (!args) { Rt.call("quit"); return }
+            if (args.act === "film") { reel.begin(args); return }
             Rt.call("take", args).catch(e => Rt.call("fail", e.message));
         }
     }
@@ -92,8 +93,66 @@ Window {
             focus: true
             Component.onCompleted: root.drawn = true
             Repeater {
-                model: chooser.still.screens
-                Shade { required property var modelData; screen: modelData; win: root; chooser: root.chooser; studio: root.studio; x: screen.x - chooser.still.all.x; y: screen.y - chooser.still.all.y; width: screen.w; height: screen.h; focus: screen.focused }
+                model: chooser.still.screens.length
+                Shade { required property int index; screen: chooser.still.screens[index]; win: root; chooser: root.chooser; studio: root.studio; x: screen.x - chooser.still.all.x; y: screen.y - chooser.still.all.y; width: screen.w; height: screen.h; focus: screen.focused }
+            }
+        }
+    }
+
+    // ---- to film ----
+
+    property alias reel: reel
+    Filming { id: reel; win: root }
+    readonly property bool filming: reel.counting || reel.starting || mode === "filming"
+    /// With layers, or without them.
+    function make(name, props) {
+        let c = Qt.createComponent(name + "Layer.qml");
+        if (c.status === Component.Error) c = Qt.createComponent(name + "Plain.qml");
+        return c.status === Component.Ready ? c.createObject(null, props) : null;
+    }
+    Component { id: rim; Rim { anchors.fill: parent; reel: root.reel } }
+    Component { id: pill; Pill { reel: root.reel; win: root } }
+    Instantiator {
+        active: root.filming && !root.inside
+        model: chooser.still.screens.length
+        delegate: Item {
+            id: edge
+            required property int index
+            property var window: null
+            Component.onCompleted: {
+                const s = chooser.still.screens[index];
+                window = root.make("Rim", { name: s.name });
+                if (!window) return;
+                const r = rim.createObject(window.contentItem, { screen: s });
+                window.visible = Qt.binding(() => r.touched && (!r.whole || reel.counting));
+            }
+            Component.onDestruction: if (window) { window.visible = false; window.destroy() }
+        }
+    }
+    Instantiator {
+        active: root.filming && !root.inside && reel.at !== null
+        delegate: Item {
+            property var window: null
+            Component.onCompleted: {
+                window = root.make("Pill", { name: reel.at.screen, edge: reel.at.edge, off: reel.at.off, room: Qt.binding(() => reel.pill), keys: Qt.binding(() => reel.counting) });
+                pill.createObject(window.contentItem.children[0], {});
+                window.visible = true;
+            }
+            Component.onDestruction: if (window) { window.room = window.room; window.keys = false; window.destroy() }
+        }
+    }
+    Loader {
+        active: root.inside && root.filming
+        focus: active
+        anchors.fill: parent
+        sourceComponent: Item {
+            objectName: "filming"
+            Repeater { model: chooser.still.screens.length; Rim { required property int index; screen: chooser.still.screens[index]; reel: root.reel; x: screen.x - chooser.still.all.x; y: screen.y - chooser.still.all.y; width: screen.w; height: screen.h } }
+            Pill {
+                readonly property var s: chooser.still.screens.find(s => s.name === reel.at?.screen) ?? null
+                visible: s !== null
+                reel: root.reel; win: root
+                x: (s?.x ?? 0) - chooser.still.all.x + ((s?.w ?? 0) - width) / 2; y: (s?.y ?? 0) - chooser.still.all.y + (reel.at?.edge === "top" ? reel.at.off : (s?.h ?? 0) - height - (reel.at?.off ?? 0))
             }
         }
     }
