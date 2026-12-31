@@ -24,7 +24,7 @@ Rectangle {
 
     Column {
         x: 28; y: 26; spacing: 4
-        Words { text: "mirai"; font { pixelSize: 30; weight: Font.Light } }
+        Words { title: true; text: "mirai"; size: 30; font.weight: Font.Light }
         Words { caps: true; text: "Den"; color: Look.second }
     }
     DragHandler { target: null; onActiveChanged: if (active) root.Window.window.startSystemMove() }
@@ -42,8 +42,8 @@ Rectangle {
             y: root.spot
             Behavior on y { enabled: Look.motion; Lively { epsilon: 0.3 } }
             radius: Look.round(13)
-            color: Look.fade(Look.accent, 0.11)
-            border { width: 1; color: Look.fade(Look.accent, 0.35) }
+            color: Look.fade(Look.accent, Look.filled ? 0.15 : 0.11)
+            border { width: 1; color: Look.fade(Look.accent, Look.filled ? 0 : 0.35) }
         }
         Repeater {
             model: root.rows.length

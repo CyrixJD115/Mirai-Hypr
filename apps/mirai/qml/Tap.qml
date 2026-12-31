@@ -30,7 +30,7 @@ Item {
             width: words.implicitWidth + 22; height: 27
             // Never out of the window.
             x: { root.hovered; const at = root.mapToItem(null, root.width / 2, 0).x, w = root.Window.width; return Math.max(0, 8 + width / 2 - at) - Math.max(0, at + width / 2 + 8 - w) }
-            Words { id: words; anchors.centerIn: parent; text: root.hint; font.pixelSize: 11 }
+            Words { id: words; anchors.centerIn: parent; text: root.hint; size: 11 }
         }
     }
 }

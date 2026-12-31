@@ -30,11 +30,11 @@ Item {
             selectionColor: Look.fade(Look.accent, 0.35); selectedTextColor: Look.fg
             selectByMouse: true
             activeFocusOnTab: true
-            font { family: Look.font; pixelSize: root.size }
+            font { family: Look.font; pixelSize: Look.sized(root.size, Look.font); features: Look.features(Look.font) }
             onAccepted: root.commit()
             Keys.onEscapePressed: event => { if (root.live || !root.changed) event.accepted = false; else text = root.value }
         }
-        Words { visible: !input.text; anchors { left: parent.left; leftMargin: 11; right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter } elide: Text.ElideRight; text: root.hint; color: Look.fade(Look.dim, 0.6); font.pixelSize: root.size }
+        Words { visible: !input.text; anchors { left: parent.left; leftMargin: 11; right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter } elide: Text.ElideRight; text: root.hint; color: Look.fade(Look.dim, 0.6); size: root.size }
     }
     Press { visible: !root.live; anchors { right: parent.right; verticalCenter: parent.verticalCenter } glyph: "\u{F012C}"; hint: "Use it"; enabled: root.changed; tone: root.changed ? "main" : "quiet"; onClicked: root.commit() }
 }

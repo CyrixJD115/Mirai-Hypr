@@ -8,6 +8,8 @@ Column {
     readonly property var o: Rt.state.terminal ?? ({ themes: [], own: [], version: null, wrong: null, worn: false, busy: false })
     readonly property var values: Rt.state.values ?? ({})
     function v(name) { return values["desktop:kitty" + name]?.v }
+    /// A strength as it is in Kitty: less where the desktop's style has less, unless it was chosen here.
+    function strong(name) { return (v(name) ?? 1) * (o.shares?.[name] ?? 1) }
     readonly property bool on: v("Holo") === true
     /// Without the desktop's hologram there is none in kitty either.
     readonly property bool can: Look.hologram && Look.effects
@@ -26,7 +28,7 @@ Column {
     NumberAnimation { id: ring; target: root; property: "bell"; from: 1; to: 0; duration: 280 }
     // What was changed is shown again once it is settled.
     readonly property string timing: ["Style", "Open", "Write", "Pace", "Trail"].map(v).join()
-    readonly property string light: ["Frame", "Back", "Dots", "Light", "Glow"].map(v).join()
+    readonly property string light: ["Frame", "Dots", "Light", "Glow"].map(strong).join() + v("Back")
     readonly property string bits: String(v("Erase"))
     readonly property var styles: o.styles ?? []
     readonly property int style: Math.max(0, styles.findIndex(s => s[0] === v("Style")))
@@ -59,9 +61,9 @@ Column {
         width: parent.width; height: lines * probe.height + 2 * pad
         opacity: Look.ramp(0, 0.5, root.win.part(1))
         TextMetrics { id: letter; font: probe.font; text: "MMMMMMMMMM" }
-        Words { id: probe; visible: false; text: "M"; lineHeight: 1.18 }
+        Words { id: probe; mono: true; visible: false; text: "M"; lineHeight: 1.18 }
         readonly property real step: letter.advanceWidth / 10
-        component Said: Words { renderType: Text.CurveRendering; property int col; property int line; x: screen.pad + col * screen.step; y: screen.pad + line * probe.height; lineHeight: probe.lineHeight }
+        component Said: Words { mono: true; renderType: Text.CurveRendering; property int col; property int line; x: screen.pad + col * screen.step; y: screen.pad + line * probe.height; lineHeight: probe.lineHeight }
         Item {
             id: text
             anchors.fill: parent
@@ -87,10 +89,10 @@ Column {
             active: root.can && screen.width > 0
             sourceComponent: ShaderEffect {
                 component Soft: Behavior { enabled: Look.motion; NumberAnimation { duration: Look.quick } }
-                property real frame: root.v("Frame") ?? 1
-                property real dots: Look.o.grid ? root.v("Dots") ?? 1 : 0
-                property real mist: root.v("Light") ?? 1
-                property real glow: root.v("Glow") ?? 1
+                property real frame: root.strong("Frame")
+                property real dots: Look.o.grid ? root.strong("Dots") : 0
+                property real mist: root.strong("Light")
+                property real glow: root.strong("Glow")
                 Soft on frame {}
                 Soft on dots {}
                 Soft on mist {}
@@ -128,7 +130,7 @@ Column {
             objectName: "kitty says"
             anchors.verticalCenter: parent.verticalCenter
             x: 18; width: parent.width - buttons.width - 36
-            wrapMode: Text.WordWrap; lineHeight: 1.3; font.pixelSize: 12
+            wrapMode: Text.WordWrap; lineHeight: 1.3; size: 12
             color: root.o.wrong ? Look.danger : Look.dim
             readonly property string kitty: "Kitty " + root.o.version
             text: root.o.wrong ? root.o.wrong + "."

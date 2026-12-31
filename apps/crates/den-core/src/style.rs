@@ -121,7 +121,7 @@ pub fn name(at: f64) -> &'static str {
 /// All of it as it is drawn, with the user's own choices (glow, lines, grid,
 /// reveal, duration) on top. `desktop` is what stands in `hypr-shell.json`.
 ///
-/// Numbers: `at`, `radius` and `cut` (px), `line`, `glow`, `icon`, `grid`, `body`, `shade`, `shadow` (0 to 1,
+/// Numbers: `at`, `radius` and `cut` (px), `line`, `glow`, `icon`, `grid`, `dots`, `body`, `shade`, `shadow` (0 to 1,
 /// `line` and `glow` up to 2), `duration` (ms), `track` (px between the letters of labels).
 /// Words: `name`, `reveal`, and the font for each use as `fonts.main`, `title`, `reading`, `numbers`, `label`,
 /// `mono`. Switches: `hologram`, `heavy`, `ticks`, `caps`.
@@ -147,6 +147,8 @@ pub fn of(desktop: &Map<String, Value>) -> Map<String, Value> {
     let get = |o: &Map<String, Value>, k: &str| o.get(k).and_then(Value::as_f64).unwrap_or(0.0);
     out.insert("line".into(), json!(get(&out, "line") * num("holoLine", 1.0).clamp(0.0, 3.0)));
     out.insert("glow".into(), json!(get(&out, "glow") * num("holoGlow", 1.0).clamp(0.0, 2.0)));
+    // Behind everything, not only inside: this one stays when the user wants none in the panels.
+    out.insert("dots".into(), out["grid"].clone());
     if desktop.get("holoDots") == Some(&Value::Bool(false)) {
         out.insert("grid".into(), json!(0.0));
     }

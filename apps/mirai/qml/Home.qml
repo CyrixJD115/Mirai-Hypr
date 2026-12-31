@@ -48,8 +48,8 @@ Item {
                 id: head
                 width: parent.width - (root.win.tight ? 150 : 0); spacing: 2
                 Words { caps: true; text: "Profile"; color: Look.second; bottomPadding: 6 }
-                Words { objectName: "user"; width: parent.width; text: root.facts.user; elide: Text.ElideRight; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 24; font { pixelSize: 54; weight: Font.Light } }
-                Words { width: parent.width; elide: Text.ElideRight; text: root.facts.host ? "@" + root.facts.host : ""; color: Look.accent; font.pixelSize: 15 }
+                Words { objectName: "user"; title: true; width: parent.width; text: root.facts.user; elide: Text.ElideRight; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 24; size: 54; font.weight: Font.Light }
+                Words { width: parent.width; elide: Text.ElideRight; text: root.facts.host ? "@" + root.facts.host : ""; color: Look.accent; size: 15 }
             }
             DragHandler { target: null; onActiveChanged: if (active) root.Window.window.startSystemMove() }
         }
@@ -80,8 +80,8 @@ Item {
                             value: gauge.value; danger: gauge.r.danger
                             Column {
                                 anchors.centerIn: parent
-                                Words { anchors.horizontalCenter: parent.horizontalCenter; text: Math.round(gauge.value * 100); color: gauge.r.danger ? Look.danger : Look.fg; font { pixelSize: 27; weight: Font.Light } }
-                                Words { anchors.horizontalCenter: parent.horizontalCenter; text: gauge.r.small; color: Look.dim; font.pixelSize: rings.one < 108 ? 9 : 10 }
+                                Words { number: true; anchors.horizontalCenter: parent.horizontalCenter; text: Math.round(gauge.value * 100); color: gauge.r.danger ? Look.danger : Look.fg; size: 27; font.weight: Font.Light }
+                                Words { number: true; anchors.horizontalCenter: parent.horizontalCenter; text: gauge.r.small; color: Look.dim; size: rings.one < 108 ? 9 : 10 }
                             }
                         }
                         Words { anchors.horizontalCenter: parent.horizontalCenter; caps: true; text: gauge.r.name; color: Look.dim }
@@ -103,7 +103,7 @@ Item {
                     a: root.win.part(2 + index)
                     width: (graphs.width - graphs.spacing) / 2; height: 108
                     Words { id: title; x: 16; y: 14; caps: true; text: graph.g.name; color: Look.dim }
-                    Words { anchors { right: parent.right; rightMargin: 16; left: title.right; leftMargin: 8; baseline: title.baseline } horizontalAlignment: Text.AlignRight; elide: Text.ElideRight; text: graph.index ? graph.g.says : Math.round(root.shown(0) * 100) + " %"; font.pixelSize: graph.width < 270 ? 9 : 11 }
+                    Words { number: true; anchors { right: parent.right; rightMargin: 16; left: title.right; leftMargin: 8; baseline: title.baseline } horizontalAlignment: Text.AlignRight; elide: Text.ElideRight; text: graph.index ? graph.g.says : Math.round(root.shown(0) * 100) + " %"; size: graph.width < 270 ? 9 : 11 }
                     Trace {
                         objectName: "trace " + graph.g.name
                         x: 16; y: 38; width: parent.width - 32; height: 58

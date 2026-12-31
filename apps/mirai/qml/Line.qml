@@ -8,6 +8,9 @@ Item {
     property var v
     property bool changed: false
     property bool small: false      // its name in the settings, underneath
+    /// What stands beside a slider instead of its number, and its colour.
+    property var says: null
+    property color tone: Look.accent
     signal chosen(var value)
     signal reset()
     signal elsewhere()
@@ -34,7 +37,7 @@ Item {
         spacing: 3
         Row {
             spacing: 9
-            Words { id: title; text: root.s.title ?? ""; font.pixelSize: 14; elide: Text.ElideRight; width: Math.min(implicitWidth, names.width - 30) }
+            Words { id: title; text: root.s.title ?? ""; size: 14; elide: Text.ElideRight; width: Math.min(implicitWidth, names.width - 30) }
             Press {
                 height: 18; implicitHeight: 18
                 anchors.verticalCenter: title.verticalCenter
@@ -44,8 +47,8 @@ Item {
                 onClicked: root.reset()
             }
         }
-        Words { visible: text; width: parent.width; text: root.s.help ?? ""; color: Look.dim; font.pixelSize: 11; wrapMode: Text.WordWrap; lineHeight: 1.2 }
-        Words { visible: root.small; width: parent.width; elide: Text.ElideRight; text: (root.s.key ?? "").replace(/^hypr:/, ""); color: Look.fade(Look.dim, 0.6); font.pixelSize: 10 }
+        Words { visible: text; width: parent.width; text: root.s.help ?? ""; color: Look.dim; size: 11; wrapMode: Text.WordWrap; lineHeight: 1.2 }
+        Words { visible: root.small; mono: true; width: parent.width; elide: Text.ElideRight; text: (root.s.key ?? "").replace(/^hypr:/, ""); color: Look.fade(Look.dim, 0.6); size: 10 }
     }
     Loader {
         id: control
@@ -73,8 +76,8 @@ Item {
         id: slide
         Row {
             spacing: 12
-            Slide { id: bar; from: root.s.min; to: root.s.max; step: root.s.step; value: Number(root.v ?? root.s.min); Accessible.name: root.s.title; onMoved: n => root.chosen(n) }
-            Words { width: 82; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter; text: Look.number(bar.shown, root.s.step, root.s.unit) }
+            Slide { id: bar; from: root.s.min; to: root.s.max; step: root.s.step; value: Number(root.v ?? root.s.min); tone: root.tone; Accessible.name: root.s.title; onMoved: n => root.chosen(n) }
+            Words { number: true; width: 82; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter; color: Qt.colorEqual(root.tone, Look.dim) ? Look.dim : Look.fg; text: root.says ? root.says(bar.shown, bar.held) : Look.number(bar.shown, root.s.step, root.s.unit) }
         }
     }
     Component { id: pills; Pills { most: root.below ? root.room : root.room - 170; of: root.s.of ?? []; value: root.v; onChosen: one => root.chosen(one) } }
@@ -85,7 +88,7 @@ Item {
             implicitWidth: 120; implicitHeight: 26
             Accessible.name: root.s.title
             onClicked: root.open = !root.open
-            Words { anchors { left: parent.left; verticalCenter: parent.verticalCenter } text: parent.code.slice(0, 7); color: parent.hot ? Look.fg : Look.dim }
+            Words { mono: true; anchors { left: parent.left; verticalCenter: parent.verticalCenter } text: parent.code.slice(0, 7); color: parent.hot ? Look.fg : Look.dim }
             Rectangle { anchors { right: parent.right; verticalCenter: parent.verticalCenter } width: 46; height: 24; radius: Look.round(12); color: /^#[0-9a-f]{6}/i.test(parent.code) ? parent.code.slice(0, 7) : "transparent"; border { width: 1.5; color: Look.fade(Look.fg, parent.hot ? 1 : 0.7) } }
         }
     }

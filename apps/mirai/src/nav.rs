@@ -37,7 +37,7 @@ pub const NAV: [(&str, &[Entry]); 6] = [
     ]),
     ("Shell", &[
         e("Panels", "\u{F10AB}", Panels),
-        e("Hologram", "\u{F0AFA}", Rows("hologram", "Light and motion")),
+        e("Hologram", "\u{F0AFA}", Rows("hologram", "From modern to futuristic")),
         e("Performance", "\u{F04C5}", Own("Performance", "performance", "How often it draws")),
         e("Sounds", "\u{F0313}", Own("Sounds", "sounds", "What you hear")),
         e("Island", "\u{F1050}", Rows("island", "What matters now")),

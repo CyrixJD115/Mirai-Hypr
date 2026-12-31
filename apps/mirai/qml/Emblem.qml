@@ -19,8 +19,8 @@ Item {
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
         Orbit { strokeWidth: 1; strokeColor: Look.fade(Look.line, 0.8) }
-        Orbit { r: root.core * 1.18; strokeWidth: 1.4; strokeColor: Look.fade(root.tone, 0.5); strokeStyle: ShapePath.DashLine; dashPattern: [2.2, 1.6] }
-        Orbit { r: root.core * 1.62; strokeWidth: 1; strokeColor: Look.fade(Look.line, 0.7); strokeStyle: ShapePath.DashLine; dashPattern: [1, 4.4] }
+        Orbit { r: root.core * 1.18; strokeWidth: 1.4; strokeColor: Look.fade(root.tone, 0.5 * Look.icon); strokeStyle: ShapePath.DashLine; dashPattern: [2.2, 1.6] }
+        Orbit { r: root.core * 1.62; strokeWidth: 1; strokeColor: Look.fade(Look.line, 0.7 * Look.icon); strokeStyle: ShapePath.DashLine; dashPattern: [1, 4.4] }
     }
     Image {
         id: art
@@ -35,7 +35,7 @@ Item {
     Loader {
         id: light
         anchors { fill: art; margins: -4 }
-        active: Look.hologram && Look.effects && art.status === Image.Ready
+        active: Look.icon > 0 && Look.effects && art.status === Image.Ready
         sourceComponent: ShaderEffect {
             property var artwork: art
             property vector2d size: Qt.vector2d(width, height)
@@ -45,10 +45,11 @@ Item {
             property color tint: Look.second
             property real mono: 0
             property real circle: 0
-            property real line: Look.o.line ?? 1
-            property real glow: Look.o.glow ?? 1
-            property real grid: Look.o.grid ? 1 : 0
-            property real rim: Look.o.heavy ? 1.35 : 1
+            property real amount: Look.icon
+            property real line: Look.o.ownLine ?? 1
+            property real glow: Look.o.ownGlow ?? 1
+            property real grid: Math.min(1, Look.grid)
+            property real rim: Look.heavy ? 1.35 : 1
             property real lit: 0
             fragmentShader: "qrc:/art/icon.frag.qsb"
         }

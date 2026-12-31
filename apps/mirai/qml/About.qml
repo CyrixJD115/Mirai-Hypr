@@ -51,14 +51,14 @@ Column {
                                 Emblem { anchors.centerIn: parent; width: 74; height: 74; logo: "file://" + side.t.logo; tone: side.t.accent }
                             }
                             Words { anchors.horizontalCenter: parent.horizontalCenter; caps: true; text: side.t.when; color: side.t.accent }
-                            Words { anchors.horizontalCenter: parent.horizontalCenter; text: side.t.title; font { pixelSize: 22; weight: Font.Light } }
-                            Words { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, parent.width); horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; text: side.t.note; color: Look.dim; font.pixelSize: 11 }
+                            Words { title: true; anchors.horizontalCenter: parent.horizontalCenter; text: side.t.title; size: 22; font.weight: Font.Light }
+                            Words { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, parent.width); horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; text: side.t.note; color: Look.dim; size: 11 }
                             Press { objectName: "wear " + side.t.title; anchors.horizontalCenter: parent.horizontalCenter; enabled: !side.worn; tone: "main"; words: side.worn ? "You wear it" : "Wear it"; onClicked: root.win.ask("wear", side.t.id) }
                         }
                     }
                 }
             }
-            Words { width: parent.width; text: root.o.lead; wrapMode: Text.WordWrap; lineHeight: 1.35; font.pixelSize: 15; horizontalAlignment: Text.AlignHCenter }
+            Words { width: parent.width; text: root.o.lead; wrapMode: Text.WordWrap; lineHeight: 1.35; size: 15; horizontalAlignment: Text.AlignHCenter }
         }
     }
 
@@ -82,8 +82,8 @@ Column {
                 Column {
                     id: words
                     x: 20; y: 20; width: parent.width - 40; spacing: 10
-                    Words { width: parent.width; wrapMode: Text.WordWrap; text: root.o.story[index].name; font.pixelSize: 16 }
-                    Words { width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.35; text: root.o.story[index].text; color: Look.dim; font.pixelSize: 12 }
+                    Words { title: true; width: parent.width; wrapMode: Text.WordWrap; text: root.o.story[index].name; size: 16 }
+                    Words { width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.35; text: root.o.story[index].text; color: Look.dim; size: 12 }
                 }
             }
         }
@@ -105,8 +105,8 @@ Column {
                         id: maker
                         required property int index
                         width: makers.width; spacing: 6
-                        Words { width: 130; text: root.o.makers[maker.index].name; color: maker.index ? Look.fg : Look.accent; font { pixelSize: 14; weight: maker.index ? Font.Normal : Font.DemiBold } }
-                        Words { width: root.wide ? parent.width - 136 : parent.width; wrapMode: Text.WordWrap; text: root.o.makers[maker.index].text; color: Look.dim; font.pixelSize: 12 }
+                        Words { width: 130; text: root.o.makers[maker.index].name; color: maker.index ? Look.fg : Look.accent; size: 14; font.weight: maker.index ? Font.Normal : Font.DemiBold }
+                        Words { width: root.wide ? parent.width - 136 : parent.width; wrapMode: Text.WordWrap; text: root.o.makers[maker.index].text; color: Look.dim; size: 12 }
                     }
                 }
             }
@@ -126,8 +126,8 @@ Column {
                     id: number
                     required property int index
                     spacing: 8; height: 32
-                    Words { anchors.verticalCenter: parent.verticalCenter; text: root.o.numbers[number.index].n; color: Look.accent; font { pixelSize: 20; weight: Font.Light } }
-                    Words { anchors.verticalCenter: parent.verticalCenter; text: root.o.numbers[number.index].of; color: Look.dim; font.pixelSize: 11 }
+                    Words { number: true; anchors.verticalCenter: parent.verticalCenter; text: root.o.numbers[number.index].n; color: Look.accent; size: 20; font.weight: Font.Light }
+                    Words { anchors.verticalCenter: parent.verticalCenter; text: root.o.numbers[number.index].of; color: Look.dim; size: 11 }
                 }
             }
             Row {

@@ -4,6 +4,7 @@
 use crate::light;
 use crate::nav::{self, Entry, How};
 use crate::pages::{Page, Pages};
+use crate::scale;
 use den_core::settings::catalog::places;
 use den_core::settings::panels::Catalog;
 use den_core::settings::{Kind, PAGES, Setting, Store};
@@ -115,8 +116,10 @@ impl Den {
         // Before the page itself: its rows look for their values at once.
         rt.set("values", rows.iter().map(|s| (s.id.clone(), json!({ "v": self.value(s), "set": self.store.is_set(&s.id) }))).collect::<Map<_, _>>());
         self.show_panels(rt);
-        if self.page.name == "Terminal" {
-            rt.set("terminal", self.terminal());
+        match self.page.name {
+            "Terminal" => rt.set("terminal", self.terminal()),
+            "Hologram" => rt.set("scale", scale::state(&self.store)),
+            _ => {}
         }
         let sections: Vec<Value> = sections.into_iter().map(|(name, rows)| json!({ "name": name, "deep": rows.iter().filter(|r| r["deep"] == true).count(), "rows": rows })).collect();
         let (mut file, own) = ("", self.own());

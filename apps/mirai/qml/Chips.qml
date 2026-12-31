@@ -73,7 +73,7 @@ GridView {
             Row {
                 x: 10; spacing: 9; anchors.verticalCenter: parent.verticalCenter
                 Text { text: cell.kind.symbol; color: cell.on ? Look.accent : Look.dim; font { family: Look.symbols; pixelSize: 18 } anchors.verticalCenter: parent.verticalCenter }
-                Words { width: Math.min(implicitWidth, chip.width - 46); elide: Text.ElideRight; text: cell.kind.title; font.pixelSize: 12; color: cell.on ? Look.accent : Look.fg; anchors.verticalCenter: parent.verticalCenter }
+                Words { width: Math.min(implicitWidth, chip.width - 46); elide: Text.ElideRight; text: cell.kind.title; size: 12; color: cell.on ? Look.accent : Look.fg; anchors.verticalCenter: parent.verticalCenter }
             }
         }
     }

@@ -75,7 +75,7 @@ Item {
                 hint: screen.main ? (root.o.own ? "The main screen · press to let the shell choose" : "The main screen, chosen by the shell") : "Make this the main screen"
                 onClicked: root.win.panel({ do: "main", screen: screen.main ? (root.o.own ? "" : screen.me.name) : screen.me.name })
             }
-            Words { anchors { horizontalCenter: parent.horizontalCenter; top: parent.verticalCenter; topMargin: 15 } text: Math.round(screen.me.w) + "×" + Math.round(screen.me.h); color: Look.fade(Look.dim, 0.7); font.pixelSize: 10; visible: parent.height > 110 }
+            Words { anchors { horizontalCenter: parent.horizontalCenter; top: parent.verticalCenter; topMargin: 15 } text: Math.round(screen.me.w) + "×" + Math.round(screen.me.h); color: Look.fade(Look.dim, 0.7); size: 10; visible: parent.height > 110 }
             Repeater {
                 model: root.all.length
                 Item {

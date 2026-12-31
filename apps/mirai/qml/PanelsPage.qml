@@ -32,8 +32,8 @@ Column {
         Column {
             id: none
             x: 20; y: 20; width: parent.width - 40; spacing: 12
-            Words { text: root.o.problem ? "The catalog of panels cannot be read" : "There are no panels yet"; font.pixelSize: 14 }
-            Words { width: parent.width; wrapMode: Text.WordWrap; color: Look.dim; font.pixelSize: 11; text: root.o.problem || "They can be made from the bar and the dock as you had set them, or you begin with an empty one." }
+            Words { text: root.o.problem ? "The catalog of panels cannot be read" : "There are no panels yet"; size: 14 }
+            Words { width: parent.width; wrapMode: Text.WordWrap; color: Look.dim; size: 11; text: root.o.problem || "They can be made from the bar and the dock as you had set them, or you begin with an empty one." }
             Row {
                 visible: !root.o.problem; spacing: 8
                 Press { objectName: "adopt"; words: "From my bar and dock"; tone: "main"; onClicked: root.win.ask("adopt") }
@@ -80,7 +80,7 @@ Column {
                 }
                 Press { objectName: "edit"; symbol: "edit"; words: "Edit on the desktop"; onClicked: root.win.ask("edit") }
             }
-            Words { visible: !root.o.seen; anchors { right: parent.right; rightMargin: 20; top: parent.top; topMargin: 12 } text: "Hyprland does not answer: this screen is made up"; color: Look.dim; font.pixelSize: 10 }
+            Words { visible: !root.o.seen; anchors { right: parent.right; rightMargin: 20; top: parent.top; topMargin: 12 } text: "Hyprland does not answer: this screen is made up"; color: Look.dim; size: 10 }
         }
     }
 
@@ -112,7 +112,7 @@ Column {
                 }
                 Chips { page: root; width: parent.width }
                 Words { visible: !root.home?.parts.length; text: "Nothing yet. Add a part."; color: Look.dim }
-                Words { visible: root.home?.parts.length > 1; text: "Drag to move, or Alt with the arrow keys."; color: Look.fade(Look.dim, 0.7); font.pixelSize: 10 }
+                Words { visible: root.home?.parts.length > 1; text: "Drag to move, or Alt with the arrow keys."; color: Look.fade(Look.dim, 0.7); size: 10 }
             }
         }
     }
@@ -130,8 +130,8 @@ Column {
             Text { visible: !!root.part; text: root.sort?.symbol ?? ""; color: Look.accent; font { family: Look.symbols; pixelSize: 22 } anchors.verticalCenter: parent.verticalCenter }
             Column {
                 anchors.verticalCenter: parent.verticalCenter; spacing: 1
-                Words { text: root.sort ? root.sort.title : root.home?.name ?? ""; font.pixelSize: 16 }
-                Words { text: root.sort ? root.sort.help : "The panel itself"; color: Look.dim; font.pixelSize: 10 }
+                Words { text: root.sort ? root.sort.title : root.home?.name ?? ""; size: 16 }
+                Words { text: root.sort ? root.sort.help : "The panel itself"; color: Look.dim; size: 10 }
             }
         }
         Row {
@@ -204,7 +204,7 @@ Column {
     }
     Words {
         visible: (root.me?.rules ?? 0) > 0
-        leftPadding: 18; color: Look.dim; font.pixelSize: 11
+        leftPadding: 18; color: Look.dim; size: 11
         text: root.me?.rules === 1 ? "A rule changes some of this by itself. Edit it on the desktop." : `${root.me?.rules} rules change some of this by themselves. Edit them on the desktop.`
     }
     // What holds for all panels is an ordinary page of settings.
