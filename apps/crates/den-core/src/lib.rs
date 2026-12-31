@@ -29,6 +29,7 @@ pub mod packs;
 pub mod plugins;
 pub mod rules;
 pub mod runner;
+pub mod screens;
 pub mod settings;
 pub mod shell;
 pub mod style;

@@ -2,7 +2,7 @@
 """The same page in the old Den and in this one, for the eye: a picture of each
 from the same private KWin, and several of the way there.
 usage: tests/beside.py OLD NEW OUT PAGE… [--from PAGE] [--set '{"hologram": false}']"""
-import json, os, pathlib, subprocess, sys, time
+import importlib, json, os, pathlib, subprocess, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
 from desk import Desk
 
@@ -35,6 +35,9 @@ with Desk(out / "desk", desktop=desktop) as d:
     env = d.env
     shot = lambda name: subprocess.run([sys.executable, "-c", SHOT, str(out / name)], env=env, check=True)
     for page in args[3:]:
+        # A page whose test makes something up for it, such as a computer, has a `prepare(desk)`.
+        try: importlib.import_module(f"pages.{page.lower()}").prepare(d)
+        except (ImportError, AttributeError): pass
         for name, program in (("old", old), ("new", new)):
             p = subprocess.Popen([str(program), *(["legacy"] if name == "old" else []), start or page], env=env, stdout=subprocess.DEVNULL, stderr=open(out / f"{name}.log", "w"))
             if not start:

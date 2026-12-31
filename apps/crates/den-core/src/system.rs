@@ -3,12 +3,104 @@
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::io::Write;
+use std::cell::Cell;
+use std::io::{BufRead, BufReader, Read, Write};
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Output, Stdio};
+use std::sync::mpsc;
+use std::time::Duration;
 
-pub(crate) fn ask(program: &str, args: &[&str]) -> Result<String, String> {
-    let out = Command::new(program).args(args).env("LC_ALL", "C.UTF-8").stdin(Stdio::null()).output().map_err(|e| format!("{program}: {e}"))?;
+type Stop<'a> = dyn Fn() -> bool + Sync + 'a;
+
+thread_local! {
+    static STOP: Cell<Option<&'static Stop<'static>>> = const { Cell::new(None) };
+}
+
+fn with<R>(stop: Option<&'static Stop<'static>>, work: impl FnOnce() -> R) -> R {
+    struct Before(Option<&'static Stop<'static>>);
+    impl Drop for Before {
+        fn drop(&mut self) {
+            STOP.set(self.0);
+        }
+    }
+    let _before = Before(STOP.replace(stop));
+    work()
+}
+
+/// Every program that `work` starts from here is ended as soon as `stop` says so.
+/// Nobody shall wait for a network that is not wanted any more.
+pub fn until<R>(stop: &Stop, work: impl FnOnce() -> R) -> R {
+    // SAFETY: only this file looks at it, and only while `work` runs: `with` takes it away again, also in a panic.
+    with(Some(unsafe { std::mem::transmute::<&Stop, &'static Stop<'static>>(stop) }), work)
+}
+
+/// Two things at once. What ends this thread's programs ends those of the other as well.
+fn both<A, B: Send>(a: impl FnOnce() -> A, b: impl FnOnce() -> B + Send) -> (A, B) {
+    let stop = STOP.get();
+    std::thread::scope(|s| {
+        let other = s.spawn(move || with(stop, b));
+        (a(), other.join().unwrap_or_else(|e| std::panic::resume_unwind(e)))
+    })
+}
+
+/// Runs a program to its end, or until somebody stops it. `line` hears what it says meanwhile.
+pub(crate) fn talk(c: &mut Command, input: Option<&[u8]>, line: &mut dyn FnMut(&str)) -> std::io::Result<Output> {
+    let stop = STOP.get();
+    if stop.is_some() {
+        // A group of its own, so that what it started ends with it.
+        c.process_group(0);
+    }
+    let mut child = c.stdin(if input.is_some() { Stdio::piped() } else { Stdio::null() }).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()?;
+    if let (Some(mut to), Some(words)) = (child.stdin.take(), input) {
+        // One that has ended already does not want to hear it.
+        let _ = to.write_all(words);
+    }
+    let (says, hear) = mpsc::channel();
+    let (mut out, mut err) = (child.stdout.take(), child.stderr.take());
+    let also = says.clone();
+    std::thread::spawn(move || {
+        for l in out.take().map(BufReader::new).into_iter().flat_map(|r| r.split(b'\n')).map_while(Result::ok) {
+            let _ = says.send((false, l));
+        }
+    });
+    std::thread::spawn(move || {
+        let mut all = vec![];
+        let _ = err.as_mut().map(|e| e.read_to_end(&mut all));
+        let _ = also.send((true, all));
+    });
+    let (mut stdout, mut stderr) = (vec![], vec![]);
+    loop {
+        match hear.recv_timeout(Duration::from_millis(50)) {
+            Ok((true, all)) => stderr = all,
+            Ok((false, l)) => {
+                line(&String::from_utf8_lossy(&l));
+                stdout.extend(l);
+                stdout.push(b'\n');
+            }
+            Err(mpsc::RecvTimeoutError::Disconnected) => return Ok(Output { status: child.wait()?, stdout, stderr }),
+            Err(mpsc::RecvTimeoutError::Timeout) if stop.is_some_and(|stop| stop()) => {
+                let end = |signal| {
+                    // SAFETY: the group is that of our own child, which nobody has waited for yet.
+                    unsafe { libc::kill(-(child.id() as i32), signal) };
+                };
+                end(libc::SIGTERM);
+                std::thread::sleep(Duration::from_millis(100));
+                end(libc::SIGKILL); // for one that does not listen
+                let _ = child.wait();
+                return Err(std::io::Error::new(std::io::ErrorKind::Interrupted, "stopped"));
+            }
+            Err(_) => {}
+        }
+    }
+}
+
+pub(crate) fn gone(program: &str, e: &std::io::Error) -> String {
+    if e.kind() == std::io::ErrorKind::NotFound { format!("{program} is not installed") } else { format!("{program}: {e}") }
+}
+
+/// What it said, or what it complained of.
+pub(crate) fn heard(program: &str, out: &Output) -> Result<String, String> {
     let text = |b: &[u8]| String::from_utf8_lossy(b).trim().to_owned();
     if out.status.success() {
         return Ok(text(&out.stdout));
@@ -16,6 +108,11 @@ pub(crate) fn ask(program: &str, args: &[&str]) -> Result<String, String> {
     let (err, said) = (text(&out.stderr), text(&out.stdout));
     let words = if err.is_empty() { said } else { err };
     Err(words.lines().last().map_or_else(|| format!("{program} did not work"), str::to_owned))
+}
+
+pub(crate) fn ask(program: &str, args: &[&str]) -> Result<String, String> {
+    let out = talk(Command::new(program).args(args).env("LC_ALL", "C.UTF-8"), None, &mut |_| {}).map_err(|e| gone(program, &e))?;
+    heard(program, &out)
 }
 
 // Screens --------------------------------------------------------------------
@@ -58,8 +155,8 @@ impl Screen {
         if !self.on {
             return format!("hl.monitor({{ output = {}, disabled = true }})", q(&self.name));
         }
-        let mirror = if self.mirror.is_empty() { String::new() } else { format!(", mirror = {}", q(&self.mirror)) };
-        format!("hl.monitor({{ output = {}, mode = \"{}x{}@{:.2}\", position = \"{}x{}\", scale = {}, transform = {}, vrr = {}{mirror} }})", q(&self.name), self.width, self.height, self.rate, self.x, self.y, self.scale, self.turn % 4, u8::from(self.vrr))
+        // Hyprland adds to what it was told before, so what is not so is said as well.
+        format!("hl.monitor({{ output = {}, disabled = false, mode = \"{}x{}@{:.2}\", position = \"{}x{}\", scale = {}, transform = {}, vrr = {}, mirror = {} }})", q(&self.name), self.width, self.height, self.rate, self.x, self.y, self.scale, self.turn % 4, u8::from(self.vrr), q(&self.mirror))
     }
 }
 
@@ -98,14 +195,21 @@ pub fn plugged() -> Vec<Plugged> {
     crate::hypr::json("monitors all").map(|v| read_screens(&v)).unwrap_or_default()
 }
 
-/// Put a screen beside the others: touching, and level when it nearly is.
-/// Without this there would be gaps the pointer can't cross.
-pub fn settle(all: &mut [Screen], moved: usize) {
-    let me = all[moved].clone();
-    let (w, h) = me.size();
-    let (x, y) = (me.x as f64, me.y as f64);
+/// Two screens that the pointer can cross between.
+fn touch(a: &Screen, b: &Screen) -> bool {
+    let ((ax, ay), (aw, ah)) = ((a.x as f64, a.y as f64), a.size());
+    let ((bx, by), (bw, bh)) = ((b.x as f64, b.y as f64), b.size());
+    let near = |p: f64, q: f64| (p - q).abs() <= 1.0;
+    let along = |p: f64, pl: f64, q: f64, ql: f64| (p + pl).min(q + ql) - p.max(q) > 1.0;
+    (near(ax + aw, bx) || near(bx + bw, ax)) && along(ay, ah, by, bh) || (near(ay + ah, by) || near(by + bh, ay)) && along(ax, aw, bx, bw)
+}
+
+/// To the nearest free side of one of those `beside`, and level when it nearly is.
+fn place(all: &mut [Screen], moved: usize, beside: &[bool]) {
+    let (w, h) = all[moved].size();
+    let (x, y) = (all[moved].x as f64, all[moved].y as f64);
     let mut best: Option<(f64, f64, f64)> = None;
-    for (i, o) in all.iter().enumerate().filter(|(_, o)| o.on && o.mirror.is_empty()) {
+    for (i, o) in all.iter().enumerate().filter(|(i, o)| beside[*i] && o.on && o.mirror.is_empty()) {
         if i == moved { continue }
         let ((ox, oy), (ow, oh)) = ((o.x as f64, o.y as f64), o.size());
         let level = |at: f64, size: f64, other: f64, others: f64| {
@@ -126,8 +230,28 @@ pub fn settle(all: &mut [Screen], moved: usize) {
     if let Some((_, nx, ny)) = best {
         (all[moved].x, all[moved].y) = (nx.round() as i64, ny.round() as i64);
     }
+}
+
+/// Put a screen beside the others: touching, and level when it nearly is. Those
+/// it leaves alone move up. Without this there would be gaps the pointer can't cross.
+pub fn settle(all: &mut [Screen], moved: usize) {
+    let own = |s: &Screen| s.on && s.mirror.is_empty();
+    if own(&all[moved]) {
+        place(all, moved, &vec![true; all.len()]);
+    }
+    for _ in 0..all.len() {
+        // All that can be reached from the one that was moved, or from the first.
+        let mut here = vec![false; all.len()];
+        let mut next: Vec<usize> = Some(moved).filter(|i| own(&all[*i])).or_else(|| all.iter().position(own)).into_iter().collect();
+        while let Some(i) = next.pop() {
+            here[i] = true;
+            next.extend((0..all.len()).filter(|j| !here[*j] && own(&all[*j]) && touch(&all[i], &all[*j])));
+        }
+        let Some(lost) = (0..all.len()).find(|i| !here[*i] && own(&all[*i])) else { break };
+        place(all, lost, &here);
+    }
     // The first corner is 0,0 again.
-    let on = || all.iter().filter(|s| s.on);
+    let on = || all.iter().filter(|s| own(s));
     let (left, top) = (on().map(|s| s.x).min().unwrap_or(0), on().map(|s| s.y).min().unwrap_or(0));
     for s in all.iter_mut() {
         (s.x, s.y) = (s.x - left, s.y - top);
@@ -155,9 +279,13 @@ pub struct Sound {
     /// What pactl calls it.
     pub id: String,
     pub title: String,
+    /// Which plug it is, or what a program plays.
+    pub about: String,
     pub volume: f64,
     pub mute: bool,
     pub main: bool,
+    /// A program that is not paused.
+    pub plays: bool,
 }
 
 pub fn read_sounds(kind: Where, all: &Value, main: &str) -> Vec<Sound> {
@@ -170,7 +298,10 @@ pub fn read_sounds(kind: Where, all: &Value, main: &str) -> Vec<Sound> {
             let title = if kind == Where::App { prop("application.name").or(prop("media.name")) } else { s["description"].as_str() };
             let loud = s["volume"].as_object().into_iter().flatten().filter_map(|(_, c)| c["value_percent"].as_str()?.trim_end_matches('%').trim().parse::<f64>().ok()).fold(0.0, f64::max);
             let id = if kind == Where::App { s["index"].to_string() } else { s["name"].as_str().unwrap_or_default().to_owned() };
-            Sound { main: kind != Where::App && id == main, id, title: title.unwrap_or("Something").to_owned(), volume: loud, mute: s["mute"] == true, kind }
+            let title = title.unwrap_or("Something").to_owned();
+            let port = s["ports"].as_array().into_iter().flatten().find(|p| p["name"] == s["active_port"]).and_then(|p| p["description"].as_str());
+            let about = if kind == Where::App { prop("media.name") } else { port }.filter(|a| !title.contains(a)).unwrap_or_default().to_owned();
+            Sound { main: kind != Where::App && id == main, id, title, about, volume: loud, mute: s["mute"] == true, plays: kind == Where::App && s["corked"] != true, kind }
         })
         .collect()
 }
@@ -195,6 +326,41 @@ pub fn set_mute(s: &Sound, on: bool) -> Result<(), String> {
 
 pub fn set_main(s: &Sound) -> Result<(), String> {
     ask("pactl", &[&format!("set-default-{}", s.kind.word()), &s.id]).map(|_| ())
+}
+
+/// How loud a piece of sound is to the ear, 0 to 1: 48 dB below the loudest is silence.
+fn loudness(samples: &[u8]) -> f64 {
+    let most = samples.as_chunks::<2>().0.iter().map(|b| i16::from_le_bytes(*b).unsigned_abs()).max().unwrap_or(0);
+    if most == 0 { 0.0 } else { (1.0 + (f64::from(most) / 32768.0).log10() * 20.0 / 48.0).clamp(0.0, 1.0) }
+}
+
+/// Hears an output, some 25 times a second, until `heard` answers that it is
+/// enough. It keeps the sound awake, so ask for it only while something plays.
+pub fn listen(output: &str, heard: &mut dyn FnMut(f64) -> bool) -> Result<(), String> {
+    const RATE: usize = 8000;
+    let mut c = Command::new("parec");
+    c.args([&format!("--device={output}.monitor"), "--raw", "--format=s16le", &format!("--rate={RATE}"), "--channels=1", "--latency-msec=40", "--client-name=Mirai Den", "--stream-name=Level"]);
+    let mut child = c.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().map_err(|e| gone("parec", &e))?;
+    let (says, hear) = mpsc::sync_channel(4);
+    let mut from = child.stdout.take().ok_or("parec says nothing")?;
+    std::thread::spawn(move || {
+        let mut piece = [0u8; RATE / 25 * 2];
+        while from.read_exact(&mut piece).is_ok() && says.send(loudness(&piece)).is_ok() {}
+    });
+    loop {
+        // Nothing at all comes while the output sleeps.
+        let level = match hear.recv_timeout(Duration::from_millis(200)) {
+            Ok(level) => level,
+            Err(mpsc::RecvTimeoutError::Timeout) => 0.0,
+            Err(mpsc::RecvTimeoutError::Disconnected) => break,
+        };
+        if !heard(level) {
+            break;
+        }
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+    Ok(())
 }
 
 // Network ----------------------------------------------------------------------
@@ -241,8 +407,12 @@ fn cells(line: &str) -> Vec<String> {
     out
 }
 
+fn read_known(text: &str) -> Vec<String> {
+    text.lines().map(|l| cells(l).swap_remove(0)).collect()
+}
+
 pub fn read_wifi(text: &str, known: &str) -> Vec<Wifi> {
-    let known: Vec<String> = known.lines().map(|l| cells(l).swap_remove(0)).collect();
+    let known = read_known(known);
     let mut all: Vec<Wifi> = vec![];
     for c in text.lines().map(cells).filter(|c| c.len() >= 4 && !c[1].is_empty()) {
         let w = Wifi { on: c[0] == "*", signal: c[2].parse().unwrap_or(0), locked: !c[3].is_empty() && c[3] != "--", known: known.contains(&c[1]), name: c[1].clone() };
@@ -271,22 +441,54 @@ fn things() -> Vec<Thing> {
     all
 }
 
+/// Wi-Fi and cables.
+#[derive(Clone, PartialEq, Debug, Default)]
+pub struct Air {
+    /// This computer has Wi-Fi at all.
+    pub here: bool,
+    pub on: bool,
+    pub near: Vec<Wifi>,
+    /// The plug, and how it stands with it.
+    pub wires: Vec<(String, String)>,
+}
+
+fn known() -> String {
+    ask("nmcli", &["-t", "-f", "NAME,TYPE", "connection", "show"]).unwrap_or_default()
+}
+
 /// `look` searches the air anew, which takes some seconds.
-pub fn net(look: bool) -> Net {
+pub fn air(look: bool) -> Result<Air, String> {
     let get = |a: &[&str]| ask("nmcli", a).unwrap_or_default();
-    let blue = ask("bluetoothctl", &["show"]).unwrap_or_default().contains("Powered: yes");
-    if look && blue {
+    // The one that says whether anything answers.
+    let devices: Vec<Vec<String>> = ask("nmcli", &["-t", "-f", "DEVICE,TYPE,STATE,CONNECTION", "device"])?.lines().map(cells).filter(|c| c.len() > 3).collect();
+    let here = devices.iter().any(|c| c[1] == "wifi");
+    let on = here && get(&["radio", "wifi"]) == "enabled";
+    let near = if on { read_wifi(&get(&["-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "device", "wifi", "list", "--rescan", if look { "yes" } else { "no" }]), &known()) } else { vec![] };
+    Ok(Air { here, on, near, wires: devices.into_iter().filter(|c| c[1] == "ethernet" && c[2] != "unavailable").map(|mut c| (c.swap_remove(0), c.swap_remove(2))).collect() })
+}
+
+#[derive(Clone, PartialEq, Debug, Default)]
+pub struct Blue {
+    /// This computer has Bluetooth at all.
+    pub here: bool,
+    pub on: bool,
+    pub things: Vec<Thing>,
+}
+
+/// `look` searches for new ones as well, which takes six seconds.
+pub fn blue(look: bool) -> Result<Blue, String> {
+    let state = ask("bluetoothctl", &["show"]).or_else(|e| if e.contains("not installed") { Err(e) } else { Ok(String::new()) })?;
+    let (here, on) = (state.contains("Powered:"), state.contains("Powered: yes"));
+    if look && on {
         let _ = ask("bluetoothctl", &["--timeout", "6", "scan", "on"]);
     }
-    let known = get(&["-t", "-f", "NAME,TYPE", "connection", "show"]);
-    let wires = get(&["-t", "-f", "DEVICE,TYPE,STATE,CONNECTION", "device"]).lines().map(cells).filter(|c| c.len() > 3 && c[1] == "ethernet" && c[2] != "unavailable").map(|c| (c[0].clone(), c[2].clone())).collect();
-    Net {
-        wifi: get(&["radio", "wifi"]) == "enabled",
-        near: read_wifi(&get(&["-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "device", "wifi", "list", "--rescan", if look { "yes" } else { "no" }]), &known),
-        wires,
-        blue,
-        things: if blue { things() } else { vec![] },
-    }
+    Ok(Blue { here, on, things: if on { things() } else { vec![] } })
+}
+
+/// Both of them.
+pub fn net(look: bool) -> Net {
+    let (air, blue) = both(|| air(look).unwrap_or_default(), || blue(look).unwrap_or_default());
+    Net { wifi: air.on, near: air.near, wires: air.wires, blue: blue.on, things: blue.things }
 }
 
 pub fn wifi_power(on: bool) -> Result<(), String> {
@@ -299,12 +501,26 @@ pub fn wifi_join(w: &Wifi, password: &str) -> Result<(), String> {
         return ask("nmcli", &["connection", "down", "id", &w.name]).map(|_| ());
     }
     if w.known && password.is_empty() {
-        return ask("nmcli", &["connection", "up", "id", &w.name]).map(|_| ());
+        return ask("nmcli", &["connection", "up", "id", &w.name]).map(|_| ()).map_err(|e| {
+            // It would go on trying.
+            with(None, || ask("nmcli", &["connection", "down", "id", &w.name])).ok();
+            refused(&w.name, &e)
+        });
     }
-    let mut child = Command::new("nmcli").args(["--ask", "device", "wifi", "connect", &w.name]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().map_err(|e| format!("nmcli: {e}"))?;
-    child.stdin.take().ok_or("no way in")?.write_all(format!("{password}\n").as_bytes()).map_err(|e| e.to_string())?;
-    let out = child.wait_with_output().map_err(|e| e.to_string())?;
-    if out.status.success() { Ok(()) } else { Err(format!("{} did not let you in; is the password right?", w.name)) }
+    let new = !read_known(&known()).contains(&w.name);
+    let mut c = Command::new("nmcli");
+    let out = talk(c.args(["--ask", "device", "wifi", "connect", &w.name]).env("LC_ALL", "C.UTF-8"), Some(format!("{password}\n").as_bytes()), &mut |_| {});
+    out.map_err(|e| gone("nmcli", &e)).and_then(|o| heard("nmcli", &o)).map(|_| ()).map_err(|e| {
+        // It keeps what it could not join, and would say next time that it knows the password.
+        with(None, || if new && read_known(&known()).contains(&w.name) { ask("nmcli", &["connection", "delete", "id", &w.name]).ok(); });
+        refused(&w.name, &e)
+    })
+}
+
+fn refused(name: &str, why: &str) -> String {
+    let why = why.trim_start_matches("Error: ");
+    // In the words of nmcli: "Secrets were required, but not provided", "802.1X supplicant took too long".
+    if ["ecrets", "802.1", "802-11-wireless-security", "assword"].iter().any(|w| why.contains(w)) { format!("{name} did not let you in; is the password right?") } else { format!("{name}: {why}") }
 }
 
 pub fn blue_power(on: bool) -> Result<(), String> {
@@ -316,10 +532,10 @@ pub fn blue_join(t: &Thing) -> Result<(), String> {
         return ask("bluetoothctl", &["disconnect", &t.id]).map(|_| ());
     }
     if !t.paired {
-        ask("bluetoothctl", &["--timeout", "25", "pair", &t.id])?;
+        ask("bluetoothctl", &["--timeout", "25", "pair", &t.id]).map_err(|e| format!("{} was not paired: {e}", t.name))?;
         ask("bluetoothctl", &["trust", &t.id])?;
     }
-    ask("bluetoothctl", &["--timeout", "15", "connect", &t.id]).map(|_| ())
+    ask("bluetoothctl", &["--timeout", "15", "connect", &t.id]).map(|_| ()).map_err(|e| if e.contains("Failed to connect") || e.contains("not available") { format!("{} does not answer. Is it switched on, and near?", t.name) } else { format!("{}: {e}", t.name) })
 }
 
 // Power ------------------------------------------------------------------------
@@ -356,12 +572,36 @@ pub fn read_battery(dir: &Path) -> Option<Battery> {
     Some(Battery { charge: n("capacity")?, state, health: full.zip(design).map(|(f, d)| (f / d * 100.0).min(100.0)), cycles: n("cycle_count").unwrap_or(0.0) as u32, watts, hours })
 }
 
+const PROFILES: [&str; 3] = ["power-saver", "balanced", "performance"];
+
+/// What `busctl` says: first the one in use, then all of them.
+fn read_profiles(text: &str) -> Option<(String, Vec<String>)> {
+    let mut lines = text.lines().map_while(|l| serde_json::from_str::<Value>(l).ok());
+    let now = lines.next()?["data"].as_str()?.to_owned();
+    let all = lines.next()?;
+    let has = |p: &str| all["data"].as_array().into_iter().flatten().any(|o| o["Profile"]["data"] == p);
+    Some((now, PROFILES.iter().filter(|p| has(p)).map(|p| (*p).to_owned()).collect()))
+}
+
+/// What `powerprofilesctl list` says, with a star before the one in use.
+fn list_profiles(text: &str) -> (String, Vec<String>) {
+    let line = |p: &str| text.lines().find(|l| l.trim_start_matches(['*', ' ']) == format!("{p}:"));
+    let now = PROFILES.iter().find(|p| line(p).is_some_and(|l| l.trim_start().starts_with('*')));
+    (now.map(|p| (*p).to_owned()).unwrap_or_default(), PROFILES.iter().filter(|p| line(p).is_some()).map(|p| (*p).to_owned()).collect())
+}
+
+/// `powerprofilesctl` starts Python for every answer, a quarter of a second of
+/// work. This is asked every few seconds, so its service is asked directly.
+fn profiles() -> (String, Vec<String>) {
+    const NAME: &str = "org.freedesktop.UPower.PowerProfiles";
+    let said = ask("busctl", &["--system", "--json=short", "get-property", NAME, "/org/freedesktop/UPower/PowerProfiles", NAME, "ActiveProfile", "Profiles"]);
+    said.ok().and_then(|t| read_profiles(&t)).unwrap_or_else(|| list_profiles(&ask("powerprofilesctl", &["list"]).unwrap_or_default()))
+}
+
 pub fn power() -> Power {
-    let list = ask("powerprofilesctl", &["list"]).unwrap_or_default();
-    let profiles: Vec<String> = ["power-saver", "balanced", "performance"].iter().filter(|p| list.contains(&format!("{p}:"))).map(|p| (*p).to_owned()).collect();
+    let (profile, profiles) = profiles();
     let light = ask("brightnessctl", &["-m", "-c", "backlight"]).ok().and_then(|t| t.split(',').nth(3)?.trim_end_matches('%').parse().ok());
-    let battery = std::fs::read_dir("/sys/class/power_supply").into_iter().flatten().flatten().map(|e| e.path()).find(|p| p.file_name().is_some_and(|n| n.to_string_lossy().starts_with("BAT"))).and_then(|p| read_battery(&p));
-    Power { profile: ask("powerprofilesctl", &["get"]).unwrap_or_default(), profiles, light, battery }
+    Power { profile, profiles, light, battery: crate::machine::battery().and_then(|p| read_battery(&p)) }
 }
 
 pub fn set_profile(p: &str) -> Result<(), String> {
@@ -387,12 +627,46 @@ pub fn read_updates(text: &str, source: &'static str) -> Vec<Update> {
     text.lines().filter_map(|l| { let p: Vec<&str> = l.split_whitespace().collect(); (p.len() >= 4 && p[2] == "->").then(|| Update { name: p[0].into(), from: p[1].into(), to: p[3].into(), source }) }).collect()
 }
 
+/// Where updates come from, the program that knows of them, and its package.
+pub const SOURCES: [(&str, &str, &str); 3] = [("Arch", "checkupdates", "pacman-contrib"), ("AUR", "yay", "yay"), ("Flatpak", "flatpak", "flatpak")];
+
+/// What is new in one of them. Asking the network takes some seconds.
+pub fn updates_of(source: &str) -> Result<Vec<Update>, String> {
+    let get = |program: &str, args: &[&str]| talk(Command::new(program).args(args).env("LC_ALL", "C.UTF-8"), None, &mut |_| {}).map_err(|e| gone(program, &e));
+    match source {
+        "Arch" => {
+            let out = get("checkupdates", &["--nocolor"])?;
+            // It ends with 2 when there is nothing new.
+            if out.status.code() == Some(2) { Ok(vec![]) } else { heard("checkupdates", &out).map(|t| read_updates(&t, "Arch")) }
+        }
+        "AUR" => {
+            let out = get("yay", &["-Qua", "--color=never"])?;
+            // Nothing new is a failure for it as well, but then it has nothing to complain of.
+            let wrong = String::from_utf8_lossy(&out.stderr).to_lowercase();
+            if !out.status.success() && ["error", "failed", "lookup"].iter().any(|w| wrong.contains(w)) { return Err(heard("yay", &out).unwrap_err()) }
+            Ok(read_updates(&String::from_utf8_lossy(&out.stdout), "AUR"))
+        }
+        "Flatpak" => {
+            let flat = heard("flatpak", &get("flatpak", &["remote-ls", "--updates", "--columns=name,version"])?)?;
+            Ok(flat.lines().filter(|l| !l.trim().is_empty()).map(|l| { let (n, v) = l.split_once('\t').unwrap_or((l, "")); Update { name: n.trim().into(), from: String::new(), to: v.trim().into(), source: "Flatpak" } }).collect())
+        }
+        _ => Err(format!("nothing comes from {source}")),
+    }
+}
+
 pub fn updates() -> Vec<Update> {
-    let mut all = read_updates(&ask("checkupdates", &["--nocolor"]).unwrap_or_default(), "Arch");
-    all.extend(read_updates(&ask("yay", &["-Qua", "--color=never"]).unwrap_or_default(), "AUR"));
-    let flat = ask("flatpak", &["remote-ls", "--updates", "--columns=name,version"]).unwrap_or_default();
-    all.extend(flat.lines().filter(|l| !l.trim().is_empty()).map(|l| { let (n, v) = l.split_once('\t').unwrap_or((l, "")); Update { name: n.into(), from: String::new(), to: v.into(), source: "Flatpak" } }));
-    all
+    SOURCES.iter().flat_map(|s| updates_of(s.0).unwrap_or_default()).collect()
+}
+
+/// Everything at once: some packages without the others would break Arch.
+const UPDATE: &str = "if command -v yay >/dev/null; then yay -Syu; else sudo pacman -Syu; fi; command -v flatpak >/dev/null && flatpak update; echo; read -rp 'Done. Press Enter to close.'";
+
+/// Keeps how the desktop is now, then opens the terminal, where it is seen what
+/// happens and the password is given.
+pub fn update(mut terminal: Command) -> Result<Child, String> {
+    back_up(&crate::config_dir(), &backup_dir(), "before-update")?;
+    let name = terminal.get_program().to_string_lossy().into_owned();
+    terminal.args(["-e", "bash", "-c", UPDATE]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().map_err(|e| gone(&name, &e))
 }
 
 /// Those after which the computer should start anew.
@@ -510,7 +784,7 @@ mod tests {
             }
         }
         assert_eq!((all.iter().map(|s| s.x).min(), all.iter().map(|s| s.y).min()), (Some(0), Some(0)));
-        assert_eq!(s("A\"", 0, 0).lua(), r#"hl.monitor({ output = "A\"", mode = "1920x1080@60.00", position = "0x0", scale = 1, transform = 0, vrr = 0 })"#);
+        assert_eq!(s("A\"", 0, 0).lua(), r#"hl.monitor({ output = "A\"", disabled = false, mode = "1920x1080@60.00", position = "0x0", scale = 1, transform = 0, vrr = 0, mirror = "" })"#);
     }
 
     #[test]
@@ -523,6 +797,42 @@ mod tests {
         let u = read_updates("linux 7.3-1 -> 7.4-1\nerror: nonsense\n", "Arch");
         assert!(u.len() == 1 && wants_restart(&u) && !wants_restart(&read_updates("vim 1 -> 2", "Arch")));
         assert_eq!(mode("1920x1080@144.00Hz"), Some((1920, 1080, 144.0)));
+    }
+
+    #[test]
+    fn hears_how_loud_it_is() {
+        let piece = |v: i16| [v.to_le_bytes(), (-v / 2).to_le_bytes()].concat();
+        assert_eq!((loudness(&piece(0)), loudness(&piece(i16::MIN + 1)).round(), loudness(&[])), (0.0, 1.0, 0.0));
+        assert!((loudness(&piece(16384)) - 0.8746).abs() < 0.001 && loudness(&piece(1)) == 0.0);
+    }
+
+    #[test]
+    fn reads_the_profiles() {
+        let bus = r#"{"type":"s","data":"balanced"}
+{"type":"aa{sv}","data":[{"Profile":{"type":"s","data":"power-saver"}},{"Profile":{"type":"s","data":"balanced"}}]}"#;
+        assert_eq!(read_profiles(bus), Some(("balanced".into(), vec!["power-saver".into(), "balanced".into()])));
+        assert_eq!(read_profiles("Failed to get property"), None);
+        let list = "  performance:\n    CpuDriver:\tintel_pstate\n    Degraded:   no\n\n* balanced:\n    CpuDriver:\tintel_pstate\n\n  power-saver:\n";
+        assert_eq!(list_profiles(list), ("balanced".into(), PROFILES.map(str::to_owned).to_vec()));
+        assert_eq!(list_profiles(""), (String::new(), vec![]));
+    }
+
+    #[test]
+    fn says_why_a_network_refuses() {
+        assert_eq!(refused("Fox", "Error: Connection activation failed: Secrets were required, but not provided."), "Fox did not let you in; is the password right?");
+        assert_eq!(refused("Fox", "Error: No network with SSID 'Fox' found."), "Fox: No network with SSID 'Fox' found.");
+    }
+
+    #[test]
+    fn a_program_ends_when_nobody_waits_for_it() {
+        let began = std::time::Instant::now();
+        let (one, other) = until(&|| began.elapsed() > Duration::from_millis(200), || both(|| ask("sh", &["-c", "sleep 30 & sleep 30"]), || ask("sleep", &["30"])));
+        assert!(one.is_err() && other.is_err() && began.elapsed() < Duration::from_secs(5), "{one:?} {other:?} {:?}", began.elapsed());
+        assert_eq!(ask("echo", &["still", "there"]).as_deref(), Ok("still there"));
+        let mut heard = vec![];
+        let out = talk(Command::new("sh").args(["-c", "read a; echo \"got $a\"; echo two; echo bad >&2; exit 3"]), Some(b"it\n"), &mut |l| heard.push(l.to_owned())).unwrap();
+        assert_eq!((heard, out.status.code(), out.stderr), (vec!["got it".into(), "two".into()], Some(3), b"bad\n".to_vec()));
+        assert!(ask("no-such-program-here", &[]).unwrap_err().contains("is not installed"));
     }
 
     /// Only looks: cargo test -- --ignored

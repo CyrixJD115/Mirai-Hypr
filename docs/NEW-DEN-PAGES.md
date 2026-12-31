@@ -113,20 +113,24 @@ New with this Den; the old one has its rows.
 
 ## Displays, Sound, Network, Power
 
-- [ ] Displays: a plan to drag, reset, Try it, then 15 s of “Can you see this?”. Per screen on, size, rate, scale, turn, VRR, mirror.
-- [ ] Sound: outputs, inputs, programs; mute, 0–150 %, use. Every 1.5 s.
-- [ ] Network: Wi-Fi switch, search, cables, 14 networks, password of at least 8, connect. Bluetooth: switch, battery, pair, connect. Every 8 s.
-- [ ] Power: profiles, brightness, battery with charge, time, watts, health and cycles; the way to Login & lock. Every 4 s.
+- [x] Displays: a plan to drag, reset, Try it, then 15 s of “Can you see this?”. Per screen on, size, rate, scale, turn, VRR, mirror.
+  New: arrow keys, the others move up while one is dragged, no gap stays behind, and what is tried is no setting before it is kept:
+  a program of its own puts the old screens back, also when the window is gone.
+- [x] Sound: outputs, inputs, programs; mute, 0–150 %, use. Every 1.5 s. New: which plug, what a program plays, and how loud it is.
+- [x] Network: Wi-Fi switch, search, cables, 14 networks, password of at least 8, connect. Bluetooth: switch, battery, pair, connect. Every 8 s.
+  New: everything can be stopped, a network that refused is asked for its password again, words when there is no Wi-Fi or no service.
+- [x] Power: profiles, brightness, battery with charge, time, watts, health and cycles; the way to Login & lock. Every 4 s.
 
 ## Updates and Backups
 
-- [ ] Updates: list, whether to restart, look again, update, which backs up first and opens a terminal.
+- [x] Updates: list, whether to restart, look again, update, which backs up first and opens a terminal.
+  New: by source, each as soon as it answers, and who does not answer is not called up to date.
 - [x] Backups: every day, back up now, list with sizes, put back after a question.
 
 ## Screenshots, Gaming, Dictation, Lights, Phone
 
 - [ ] Screenshots: 4 shortcuts for Pawprint, to add or show. Rows. Help.
 - [x] Gaming: readings, which screen, warnings, heat of the last minute, fans, CoolerControl, thermal curve, line for Steam with a check, Game Bar, packages with their updates. Rows. New: rings for processor and graphics.
-- [ ] Dictation: switch, shortcut, models to get and use, language; words when Voxtype is missing.
-- [ ] Lights: look for them, glow now, rows; words when OpenRGB is missing.
-- [ ] Phone: pair, ring, clipboard, file, forget, charge, every 6 s; words when KDE Connect is missing.
+- [x] Dictation: switch, shortcut, models to get and use, language; words when Voxtype is missing. New: how much of a model came, and Stop.
+- [x] Lights: look for them, glow now, rows; words when OpenRGB is missing.
+- [x] Phone: pair, ring, clipboard, file, forget, charge, every 6 s; words when KDE Connect is missing. New: asks before it forgets one.

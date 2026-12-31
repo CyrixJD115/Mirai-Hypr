@@ -1,9 +1,12 @@
 //! Games, dictation, lights and the phone. Each is done by a program that is
 //! good at it (voxtype, OpenRGB, KDE Connect…); this only talks to them.
 
-use crate::system::ask;
+use crate::settings::Store;
+use crate::settings::desk::{Act, Bind, normal};
+use crate::system::{ask, gone, heard, talk};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 pub fn has(program: &str) -> bool {
     std::env::var_os("PATH").is_some_and(|p| std::env::split_paths(&p).any(|d| d.join(program).is_file()))
@@ -30,6 +33,21 @@ pub fn samples(setting: &str) -> &'static [(&'static str, &'static str)] {
 pub fn audible(s: &crate::settings::Store, setting: &str) -> bool {
     let group = setting.strip_prefix("desktop:sounds").unwrap_or_default();
     s.get("desktop:sounds") == true && s.get("desktop:soundVolume") != 0.0 && s.get(&format!("desktop:soundVolume{group}")) != 0.0
+}
+
+/// The keys that run a command, if there are any.
+pub fn keys_for<'a>(s: &'a Store, command: &str) -> Option<&'a str> {
+    s.binds().iter().find(|b| matches!(&b.act, Act::Run { command: c } if c == command)).map(|b| b.keys.as_str())
+}
+
+/// Give a command keys, unless they do something else already.
+pub fn add_keys(s: &mut Store, name: &str, command: &str, keys: &str) -> Result<(), String> {
+    let mut all = s.binds().to_vec();
+    if let Some(b) = all.iter().find(|b| normal(&b.keys) == normal(keys)) {
+        return Err(format!("{keys} is taken by {}. Add it under Shortcuts with other keys.", b.name));
+    }
+    all.push(Bind { keys: keys.into(), name: name.into(), group: "Tools".into(), act: Act::Run { command: command.into() }, locked: false, repeat: false });
+    s.set_binds(&format!("Shortcut {keys}"), &all)
 }
 
 // Games ----------------------------------------------------------------------
@@ -142,11 +160,27 @@ fn voice_again() -> Result<(), String> {
     ask("systemctl", &["--user", "try-restart", "voxtype"]).map(|_| ())
 }
 
-/// Use this model, and get it first if it is not here.
-pub fn voice_model(model: &str) -> Result<(), String> {
+/// How much of a model is here, from 0 to 1, by a line of what voxtype says meanwhile.
+fn part(line: &str, size: &str) -> Option<f64> {
+    let v: Value = serde_json::from_str(line).ok()?;
+    let (n, unit) = size.split_once(' ')?;
+    // Without an answer about how much there is, about as much as it always is.
+    let about = n.parse::<f64>().ok()? * if unit == "GB" { 1e9 } else { 1e6 };
+    let all = v["total"].as_f64().filter(|t| *t > 0.0).unwrap_or(about);
+    Some((v["bytes"].as_f64()? / all).clamp(0.0, 1.0))
+}
+
+/// Use this model, and get it first if it is not here. `got` hears how much of it came.
+/// Stopped halfway it goes on from there the next time.
+pub fn voice_model(model: &str, got: &mut dyn FnMut(f64)) -> Result<(), String> {
     known(model)?;
     if !model_dir().join(format!("ggml-{model}.bin")).is_file() {
-        ask("voxtype", &["setup", "--download", "--model", model, "--quiet"])?;
+        let size = MODELS.iter().find(|m| m.0 == model).map_or("", |m| m.2);
+        let mut c = Command::new("voxtype");
+        // Older ones do not know the word for this, but none minds the variable.
+        c.args(["setup", "--download", "--model", model, "--quiet"]).env("LC_ALL", "C.UTF-8").env("VOXTYPE_PROGRESS_FORMAT", "json");
+        let out = talk(&mut c, None, &mut |l| if let Some(p) = part(l, size) { got(p) }).map_err(|e| gone("voxtype", &e))?;
+        heard("voxtype", &out).map_err(|e| format!("{model} did not come: {}", e.trim_start_matches("Error: ")))?;
     }
     ask("voxtype", &["config", "set", "engine", "whisper"])?;
     ask("voxtype", &["config", "set", "whisper.model", model])?;
@@ -268,6 +302,14 @@ mod tests {
         assert!(!p.paired && !p.near);
         assert!(phone_line("1 device found").is_none() && phone_line("- x: --pair (reachable)").is_none());
         assert_eq!(light_names("0: ASUS Aura\n  Type: Keyboard\n  Zones: 1: a\n1: G502\n"), ["ASUS Aura", "G502"]);
-        assert!(light("--gui").is_err() && voice_model("../x").is_err());
+        assert!(light("--gui").is_err() && voice_model("../x", &mut |_| {}).is_err());
+    }
+
+    #[test]
+    fn says_how_much_of_a_model_came() {
+        assert_eq!(part(r#"{"event":"progress","bytes":50,"total":200,"pct":25.0}"#, "75 MB"), Some(0.25));
+        assert_eq!(part(r#"{"event":"progress","bytes":37500000,"total":null,"pct":null}"#, "75 MB"), Some(0.5));
+        assert_eq!(part(r#"{"event":"progress","bytes":9000000000,"total":null}"#, "1.6 GB"), Some(1.0));
+        assert_eq!((part("  Downloading…", "75 MB"), part(r#"{"event":"done"}"#, "75 MB")), (None, None));
     }
 }

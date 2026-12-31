@@ -3,6 +3,7 @@
 use fur_ui::holo::Panel;
 use crate::app::{self, Den};
 use crate::rows::{heading, line, page};
+use den_core::screens;
 use den_core::settings::{Kind, Setting};
 use den_core::system::{self, Net, Plugged, Power, Screen, Sound, Thing, Update, Where, Wifi};
 use fur_ui::widgets::{El, Tone, arrive, caps, gap, icon, input_style, label, press, slide, toggle};
@@ -11,7 +12,7 @@ use iced::mouse;
 use iced::widget::canvas::{self, Action, Canvas, Frame, Path, Stroke, Text};
 use iced::widget::{Column, column, container, row, space, text, text_input};
 use iced::{Center, Fill, Point, Rectangle, Renderer, Size, Theme, Vector};
-use serde_json::{Value, json};
+use serde_json::Value;
 use std::time::Duration;
 
 type M = app::Message;
@@ -66,8 +67,8 @@ pub struct State {
     /// As they shall be.
     pub screens: Vec<Screen>,
     pub picked: usize,
-    /// What to go back to, and which try it was.
-    trial: Option<Value>,
+    /// The new ones are shown, and go back by themselves; which try it was.
+    trial: bool,
     tries: u32,
     sounds: Vec<Sound>,
     net: Option<Net>,
@@ -231,41 +232,19 @@ fn displays<'a>(den: &'a Den, mut out: Column<'a, M>) -> Column<'a, M> {
     if s.screens.is_empty() {
         return out.push(small("Looking for screens…", k));
     }
-    if s.trial.is_some() {
+    if s.trial {
         out = out.push(arrive(k, a, card(k, row![column![label("Can you see this?", 15.0, k.fg), small("If you don't answer, the screens go back to how they were.", k)].spacing(4).width(Fill), press(k, Tone::Main, icon::CHECK, "Keep it", Some(send(Message::Keep))), press(k, Tone::Quiet, icon::UNDO, "Go back", Some(send(Message::Late(s.tries))))].spacing(8).align_y(Center)))).push(gap(12));
     }
     let plan = Canvas::new(Plan { all: s.screens.clone(), picked: s.picked, skin: k }).width(Fill).height(280);
-    let changed = s.plugged.iter().map(|p| &p.now).ne(s.screens.iter()) && s.trial.is_none();
+    let changed = s.plugged.iter().map(|p| &p.now).ne(s.screens.iter()) && !s.trial;
     let foot = row![container(small("Drag them to how they stand on your desk.", k)).width(Fill), press(k, Tone::Quiet, icon::RESET, "Reset", changed.then_some(send(Message::Look))), press(k, if changed { Tone::Main } else { Tone::Quiet }, icon::CHECK, "Try it", changed.then_some(send(Message::Apply)))].spacing(6).align_y(Center);
     out = out.push(arrive(k, a, card(k, column![plan, foot]))).push(gap(18));
-    let Some((one, about)) = s.screens.get(s.picked).zip(s.plugged.get(s.picked)) else { return out };
+    let Some(about) = s.plugged.get(s.picked) else { return out };
     let mut names = row![].spacing(2);
     for (i, p) in s.plugged.iter().enumerate() {
         names = names.push(press(k, if i == s.picked { Tone::Main } else { Tone::Quiet }, "", &p.now.name, Some(send(Message::Pick(i)))));
     }
-    let choice = |of: Vec<(Value, String)>| Kind::Choice { of };
-    let mut sizes: Vec<(u32, u32)> = about.modes.iter().map(|m| (m.0, m.1)).collect();
-    sizes.dedup();
-    let mut rates: Vec<f64> = about.modes.iter().filter(|m| (m.0, m.1) == (one.width, one.height)).map(|m| m.2).collect();
-    rates.dedup_by(|a, b| (*a - *b).abs() < 0.6);
-    let others: Vec<(Value, String)> = std::iter::once((json!(""), "Itself".to_owned())).chain(s.screens.iter().filter(|o| o.name != one.name && o.on).map(|o| (json!(o.name), o.name.clone()))).collect();
-    let alone = s.screens.iter().filter(|o| o.on).count() == 1 && one.on;
-    let mut rows = vec![];
-    if !alone {
-        rows.push(("on", "Use this screen", Kind::Switch, json!(one.on)));
-    }
-    if one.on {
-        let rate = rates.iter().copied().min_by(|a, b| (a - one.rate).abs().total_cmp(&(b - one.rate).abs())).unwrap_or(one.rate);
-        rows.push(("size", "Size", choice(sizes.iter().take(8).map(|(w, h)| (json!(format!("{w}x{h}")), format!("{w} × {h}"))).collect()), json!(format!("{}x{}", one.width, one.height))));
-        rows.push(("rate", "Refreshes", choice(rates.iter().map(|r| (json!(r), format!("{r:.0} Hz"))).collect()), json!(rate)));
-        rows.push(("scale", "Everything larger", choice([1.0, 1.25, 1.5, 1.75, 2.0].iter().map(|v| (json!(v), format!("{:.0} %", v * 100.0))).collect()), json!(one.scale)));
-        rows.push(("turn", "Turned", choice(["No", "Left", "Upside down", "Right"].iter().enumerate().map(|(i, n)| (json!(i), (*n).to_owned())).collect()), json!(one.turn)));
-        rows.push(("vrr", "Follow the game's speed", Kind::Switch, json!(one.vrr)));
-        if others.len() > 1 {
-            rows.push(("mirror", "Shows", choice(others), json!(one.mirror)));
-        }
-    }
-    let rows = column(rows.into_iter().map(|(key, name, kind, v)| line(den, &Setting { id: format!("screen:{key}"), page: "", section: "", title: name.into(), help: String::new(), kind, deep: false, words: "" }, v, false, k)));
+    let rows = column(screens::choices(&s.screens, s.picked, &about.modes).into_iter().map(|(what, v)| line(den, &what, v, false, k)));
     out.push(arrive(k, a, card(k, column![row![names, space().width(Fill), small(about.title.clone(), k)].align_y(Center), gap(8), rows])))
 }
 
@@ -411,28 +390,27 @@ impl Den {
                 }
             }
             Message::Apply => {
-                let before = serde_json::to_value(self.store.screens()).unwrap_or_default();
                 let old: Vec<Screen> = s.plugged.iter().map(|p| p.now.clone()).collect();
-                s.trial = Some(if before.is_null() || before == json!([]) { serde_json::to_value(old).unwrap_or_default() } else { before });
-                s.tries += 1;
-                let (n, new) = (s.tries, s.screens.clone());
-                let result = self.store.set_screens(&new);
-                let ok = result.is_ok();
-                self.changed(result);
-                if !ok {
-                    self.system.trial = None;
+                if let Err(e) = screens::attempt(&old, &s.screens) {
+                    self.say(e, true, false);
                     return look(Part::Displays);
                 }
-                return app::beside(|| std::thread::sleep(Duration::from_secs(15)), move |()| send(Message::Late(n)));
+                s.trial = true;
+                s.tries += 1;
+                let n = s.tries;
+                // Another program puts them back; this only wants to see it.
+                return app::beside(|| std::thread::sleep(screens::TIME + Duration::from_millis(600)), move |()| send(Message::Late(n)));
             }
             Message::Keep => {
-                s.trial = None;
+                s.trial = false;
+                let result = screens::keep(&mut self.store);
+                self.changed(result);
                 return look(Part::Displays);
             }
             Message::Late(n) => {
-                if n == s.tries && let Some(old) = s.trial.take() {
-                    let result = serde_json::from_value::<Vec<Screen>>(old).map_err(|e| e.to_string()).and_then(|o| self.store.set_screens(&o));
-                    self.changed(result);
+                if n == s.tries && std::mem::take(&mut s.trial) {
+                    let result = screens::go_back().map(|_| ());
+                    self.complain(result);
                     return app::beside(|| { std::thread::sleep(Duration::from_millis(700)); system::plugged() }, |v| send(Message::Screens(v)));
                 }
             }
@@ -494,11 +472,8 @@ impl Den {
             }
             Message::Updates(all) => s.updates = Some(all),
             Message::Update => {
-                let result = system::back_up(&den_core::config_dir(), &system::backup_dir(), "before-update").and_then(|_| {
-                    let terminal = self.store.get("desktop:terminal").as_str().unwrap_or("kitty").to_owned();
-                    let work = "if command -v yay >/dev/null; then yay -Syu; else sudo pacman -Syu; fi; command -v flatpak >/dev/null && flatpak update; echo; read -rp 'Done. Press Enter to close.'";
-                    std::process::Command::new(&terminal).args(["-e", "bash", "-c", work]).spawn().map(|_| ()).map_err(|e| format!("{terminal}: {e}"))
-                });
+                let terminal = std::process::Command::new(self.store.get("desktop:terminal").as_str().unwrap_or("kitty"));
+                let result = system::update(terminal).map(|_| ());
                 self.complain(result);
             }
             Message::Backups(all) => (s.backups, s.busy) = (all, false),
@@ -550,22 +525,6 @@ impl Den {
         let s = &mut self.system;
         let i = s.picked;
         let modes = s.plugged.get(i).map(|p| p.modes.clone()).unwrap_or_default();
-        let one = s.screens.get_mut(i).ok_or("there is no such screen")?;
-        match key {
-            "on" => one.on = v == true,
-            "size" => {
-                let (w, h) = v.as_str().and_then(|t| t.split_once('x')).and_then(|(w, h)| Some((w.parse().ok()?, h.parse().ok()?))).ok_or("that is not a size")?;
-                (one.width, one.height) = (w, h);
-                one.rate = modes.iter().filter(|m| (m.0, m.1) == (w, h)).map(|m| m.2).fold(0.0, f64::max);
-            }
-            "rate" => one.rate = v.as_f64().unwrap_or(one.rate),
-            "scale" => one.scale = v.as_f64().unwrap_or(1.0),
-            "turn" => one.turn = v.as_u64().unwrap_or(0) as u8,
-            "vrr" => one.vrr = v == true,
-            "mirror" => one.mirror = v.as_str().unwrap_or_default().into(),
-            _ => return Err("there is no such option".into()),
-        }
-        system::settle(&mut s.screens, i);
-        Ok(())
+        screens::change(&mut s.screens, i, &modes, key, v)
     }
 }
