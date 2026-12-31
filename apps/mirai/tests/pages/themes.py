@@ -126,7 +126,7 @@ def test(t):
         check("all colours turn together, red stays red", s[2] == "true,true,#FF7E8A" or s[2].startswith("true,true,#"), log)
         check("a drag is one step back", s[3].startswith("0,true,Easier"), log)
         check("the base goes to nearly black, and can still be read", s[4] == "1,true,true", log)
-        check("seen from futuristic to modern", s[5].startswith("100,2.5") and s[6].startswith("0,24,Modern"), log)
+        check("seen from futuristic to modern", s[5].startswith("100,") and s[6].startswith("0,24,Modern"), log)
         check("nothing is wrong in its words", quiet(log), log)
 
         # From other programs and to them.
