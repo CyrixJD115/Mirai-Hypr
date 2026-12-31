@@ -18,7 +18,7 @@ from terminal import Terminal, MINT, CORAL
 APPS = (
     "git", "python", "rust", "gcc", "make", "pkgconf", "qt6-base>=6.8",
     "qt6-declarative>=6.8", "qt6-svg", "qt6-wayland", "qt6-multimedia", "qt6-imageformats", "qt6-shadertools",
-    "layer-shell-qt",     "libvterm>=0.3", "wayland", "libxkbcommon", "openssl", "hicolor-icon-theme",
+    "layer-shell-qt", "libvterm>=0.3", "wayland", "libxkbcommon", "openssl", "hicolor-icon-theme",
     "ttf-jetbrains-mono-nerd", "ttf-material-symbols-variable", "xdg-utils",
     "grim", "slurp", "wl-clipboard",
 )
