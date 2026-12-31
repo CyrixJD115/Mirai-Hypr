@@ -59,7 +59,7 @@ Item {
             x: 18; y: 15; width: parent.width - 36; spacing: 9
             Words { caps: true; text: "Notes"; color: Look.second }
             Words { title: true; width: parent.width; elide: Text.ElideRight; text: "First light"; size: root.narrow ? 15 : 19 }
-            Words { width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.3; maximumLineCount: root.narrow ? 2 : 4; elide: Text.ElideRight; color: Look.dim; size: 12; text: "Corners, light, letters and movement change together, and every place between the two ends is one of its own." }
+            Words { width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.3; maximumLineCount: root.narrow ? 2 : root.width < 760 ? 3 : 4; elide: Text.ElideRight; color: Look.dim; size: 12; text: "Corners, light, letters and movement change together, and every place between the two ends is one of its own." }
         }
         Row {
             anchors { left: parent.left; leftMargin: 18; bottom: parent.bottom; bottomMargin: 14 }
