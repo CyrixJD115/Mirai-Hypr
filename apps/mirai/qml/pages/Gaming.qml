@@ -44,7 +44,8 @@ Page {
                             id: ring
                             objectName: "ring " + gauge.r[0]
                             property real shown: gauge.r[1]
-                            Behavior on shown { enabled: Look.motion; NumberAnimation { duration: Look.slow * 2; easing.type: Easing.InOutSine } }
+                            Behavior on shown { enabled: Look.motion && sight.seen; NumberAnimation { duration: Look.slow; easing.type: Easing.InOutSine } }
+                            Sight { id: sight }
                             width: 92; value: shown; danger: gauge.r[3]
                             Accessible.name: gauge.r[0] + " " + Math.round(gauge.r[1] * 100) + " %, " + gauge.r[2]
                             Column {
@@ -117,8 +118,9 @@ Page {
                         width: parent.width; height: 54; past: trace.t.past; room: root.g?.room ?? 32; steps: Math.min(8, root.g?.steps ?? 1); tone: trace.tone
                         // It moves in while the reading is new, and then rests.
                         readonly property int n: root.g?.n ?? 0
-                        onNChanged: if (Look.motion && root.win.active) come.restart()
-                        NumberAnimation { id: come; target: line; property: "slide"; from: 0; to: 1; duration: Look.slow * 2; easing.type: Easing.InOutSine }
+                        onNChanged: if (Look.motion && root.win.active && there.seen) come.restart()
+                        Sight { id: there }
+                        NumberAnimation { id: come; target: line; property: "slide"; from: 0; to: 1; duration: Look.slow; easing.type: Easing.InOutSine }
                     }
                 }
             }

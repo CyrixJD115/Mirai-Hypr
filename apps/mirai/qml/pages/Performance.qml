@@ -25,7 +25,9 @@ Page {
             objectName: "load"
             readonly property var now: root.load.now
             property real shown: now ? now[0] : 0
-            Behavior on shown { enabled: Look.motion; NumberAnimation { duration: Look.slow * 1.5; easing.type: Easing.InOutSine } }
+            // Shortly: in between the page rests.
+            Behavior on shown { enabled: Look.motion && sight.seen; NumberAnimation { duration: Look.slow; easing.type: Easing.InOutSine } }
+            Sight { id: sight }
             x: 24; anchors.verticalCenter: parent.verticalCenter
             width: 104; value: shown / 100; danger: shown > 92
             Accessible.name: root.load.says[0] + (now ? " " + Math.round(now[0]) + root.load.unit : "")

@@ -12,7 +12,7 @@ Page {
     readonly property var all: Rt.state.animations
     readonly property var one: Rt.state.animation
     rows: [own, other]
-    Component.onCompleted: win.ask("animations.look")
+    Component.onCompleted: { win.ask("animations.look"); Qt.callLater(begin) }
     function edit(what) { win.ask("animations.edit", what) }
     function find(key) {
         const row = [own, other].map(s => s.find(key)).find(r => r);
@@ -26,19 +26,28 @@ Page {
     property int seen: 0
     property int still: 0           // of those, how many wait because of Pause
     function count(on, waits) { const n = on ? 1 : -1; seen += n; if (waits) still += n }
-    property real started: 0
+    property real begun: 0          // the films of all effects
+    property real started: 0        // the one that is worn
     property real pausedAt: -1
     readonly property bool paused: pausedAt >= 0
     readonly property bool playing: Look.motion && (films?.fps ?? 0) > 0
     Pulse { id: beat; wanted: root.win.active && root.seen > (root.paused ? root.still : 0) }
-    /// Seconds since the effects began, as often as windows would draw them.
-    readonly property real show: {
-        const t = Math.max(0, (paused ? pausedAt : beat.now) - started), fps = Math.max(1, films?.fps ?? 60);
+    /// Seconds since then, as often as windows would draw them.
+    function since(from) {
+        const t = Math.max(0, (paused ? pausedAt : beat.now) - from), fps = Math.max(1, films?.fps ?? 60);
         return Math.floor(t * fps) / fps;
     }
-    function replay() { started = beat.now; pausedAt = -1 }
-    function pause() { if (paused) { started += beat.now - pausedAt; pausedAt = -1 } else pausedAt = beat.now }
-    function effect(style, opens, closes) { win.ask("animations.effect", [style, opens, closes]).then(() => root.replay()) }
+    readonly property real played: since(begun)
+    readonly property real worn: since(started)
+    // They begin once the page is there, one after the other: the first picture of
+    // the plugin's shader may take the graphics driver a moment.
+    property bool here: false
+    readonly property bool arrived: win.part(14) >= 1
+    function begin() { if (here || !arrived) return; begun = started = beat.now; here = true }
+    onArrivedChanged: begin()
+    function pause() { if (paused) { const d = beat.now - pausedAt; begun += d; started += d; pausedAt = -1 } else pausedAt = beat.now }
+    function replay() { if (paused) pause(); started = beat.now }
+    function effect(style, opens, closes) { win.ask("animations.effect", [style, opens, closes]).then(good => { if (good) root.replay() }) }
 
     /// Films side by side, as many as fit.
     readonly property int across: Math.max(2, Math.min(5, Math.floor((width + 14) / 220)))
@@ -127,7 +136,7 @@ Page {
                         Item {
                             width: pair.wide ? Math.round((pair.width - 22) * 0.55) : pair.width; height: 190
                             Sight { id: large; onTurned: on => root.count(on, true) }
-                            Film { objectName: "worn film"; anchors.fill: parent; f: root.films; opens: root.films.opens; closes: root.films.closes; large: true; seen: large.seen; time: !root.playing ? f.still : seen ? root.show : 0 }
+                            Film { objectName: "worn film"; anchors.fill: parent; f: root.films; opens: root.films.opens; closes: root.films.closes; large: true; seen: large.seen; time: !root.playing ? f.still : seen && root.here ? root.worn : 0 }
                         }
                         Item {
                             width: pair.wide ? pair.width - 22 - Math.round((pair.width - 22) * 0.55) : pair.width
@@ -138,7 +147,7 @@ Page {
                                 width: parent.width; spacing: 11
                                 Words {
                                     objectName: "phase"
-                                    readonly property real t: root.show % root.films.whole
+                                    readonly property real t: root.worn % root.films.whole
                                     caps: true; color: Look.accent
                                     text: (!root.playing ? "Still" : root.paused ? "Paused" : [...root.films.phases].reverse().find(p => p[0] <= t)?.[1] ?? "") + "  \u00B7  " + Math.round(root.playing ? Math.min(root.films.fps, Look.o.fps) : 0) + " fps"
                                 }
@@ -184,7 +193,7 @@ Page {
                                     width: Math.floor((grid.width - 14 * (grid.columns - 1)) / grid.columns)
                                     name: e.name; about: e.about; on: opens || closes
                                     onChosen: root.effect(e.id, true, true)
-                                    Film { anchors.fill: parent; f: root.films; opens: film.e.id; closes: film.e.id; seen: film.seen; time: !root.playing ? f.still : seen ? root.show + film.index * 0.41 : 0 }
+                                    Film { anchors.fill: parent; f: root.films; opens: film.e.id; closes: film.e.id; seen: film.seen; time: !root.playing ? f.still : seen && root.here ? Math.max(0, root.played - film.index * 0.22) : 0 }
                                     more: [
                                         Press { objectName: "opens " + film.e.name; words: "Opens"; tone: film.opens ? "main" : "quiet"; onClicked: root.effect(film.e.id, true, false) },
                                         Press { objectName: "closes " + film.e.name; words: "Closes"; tone: film.closes ? "main" : "quiet"; onClicked: root.effect(film.e.id, false, true) }

@@ -114,6 +114,7 @@ Item {
 
     // ---- the reading itself is a thin mark, the light is what counts ----
 
+    Sight { id: sight }
     Item {
         id: reading
         property real load: 0
@@ -121,7 +122,7 @@ Item {
         property bool first: true
         readonly property var now: root.now
         onNowChanged: if (now) { load = now[0]; seen = now[1]; first = false }
-        component Glide: Behavior { enabled: Look.motion && !reading.first && reading.opacity > 0; NumberAnimation { duration: Look.slow * 1.5; easing.type: Easing.InOutSine } }
+        component Glide: Behavior { enabled: Look.motion && !reading.first && reading.opacity > 0 && sight.seen; NumberAnimation { duration: Look.slow; easing.type: Easing.InOutSine } }
         Glide on load {}
         Glide on seen {}
         anchors.fill: parent

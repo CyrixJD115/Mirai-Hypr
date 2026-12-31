@@ -204,7 +204,7 @@ pub fn add(app: App, s: &Shared, all: &mut Pages) -> App {
     };
     let app = s.on(app, "animations.effect", |den, (style, opens, closes): (i32, bool, bool)| {
         let set: Vec<_> = [("open", opens), ("close", closes)].into_iter().filter(|(_, on)| *on).map(|(d, _)| (format!("hypr:plugin:vortex:{d}_style"), json!(style))).collect();
-        den.store.set_several("Window effect", &set)
+        den.store.set_several("Window effect", &set).map(|()| true)
     });
     let app = {
         let p = p();

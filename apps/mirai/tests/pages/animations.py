@@ -8,15 +8,16 @@ ONE = at("page.contentHeight - page.height - 560")
 
 SHOTS = {
     "animations": ({}, [*OPEN, "0", "0"], 1200, 820, vortex),
-    "animations-films": ({}, [*OPEN, *at(470), "0"], 1200, 820, vortex),
+    "animations-films": ({}, [*OPEN, *at(470), "0", "0"], 1200, 820, vortex),
     "animations-one": ({}, [*OPEN, *ONE, 'hand.tap("curve Overshoot")', "0", "0"], 1200, 820, vortex),
-    "animations-off": ({}, [*OPEN, "0"], 1200, 820),
-    "animations-ember": ({"theme": "furarchy-ember"}, [*OPEN, "0", "0", "0"], 1200, 820, vortex),
-    "animations-small": ({}, [*OPEN, "0"], 760, 520, vortex),
-    "animations-small-one": ({}, [*OPEN, *at("page.contentHeight - page.height - 900"), "0"], 760, 1000, vortex),
-    "animations-soft": ({"hologram": False}, [*OPEN, "0"], 1200, 1500, vortex),
+    "animations-drag": ({"motionSpeed": 0.5}, [*OPEN, *ONE, 'hand.tap("leaf workspaces")', "0", 'hand.tap("curve Rubber")', "0"], 1200, 820, vortex),
+    "animations-off": ({}, [*OPEN, "0", "0"], 1200, 820),
+    "animations-ember": ({"theme": "furarchy-ember"}, [*OPEN, *["0"] * 5], 1200, 820, vortex),
+    "animations-small": ({}, [*OPEN, *["0"] * 5], 760, 520, vortex),
+    "animations-small-one": ({}, [*OPEN, *["0"] * 3, 'page.contentY = hand.find("leaf windowsIn").mapToItem(page.contentItem, 0, 0).y - 60', "0"], 760, 1000, vortex),
+    "animations-soft": ({"hologram": False}, [*OPEN, *["0"] * 5], 1200, 1500, vortex),
     "animations-still": ({"motion": False}, [*OPEN, "0"], 1200, 1500, vortex),
-    "animations-opening": ({"holoDuration": 1200, "motionSpeed": 0.5}, ['root.go("Animations")', "0", "0", "0", "root.arrive()", "0"], 1200, 820, vortex),
+    "animations-opening": ({"holoDuration": 1200, "motionSpeed": 0.5}, [*OPEN, *["0"] * 5, "root.arrive()", "0"], 1200, 820, vortex),
 }
 
 def said(log): return [l.split("SAID ", 1)[1] for l in log.splitlines() if "SAID " in l]
@@ -48,7 +49,7 @@ def test(t):
         t.check("nothing is wrong in its words", quiet(log), log)
 
         code, log = d.run(t.program, ["0", 'hand.tap("film Particles")', "0", say('hand.find("opens").text + " " + hand.find("closes").text'), f'page.reveal(hand.find("closes Iris"))', "0", 'hand.tap("closes Iris")', "0", say('hand.find("closes").text'), 'hand.key("Ctrl+Z")', "0", say("Rt.state.films.closes + text.text"),
-            'page.contentY = 0', "0", 'hand.tap("pause")', say(f'{P}.show + " " + hand.find("phase").text'), "0", "0", say(f'{P}.show + " " + hand.find("phase").text'), 'hand.tap("pause")', "0", say(f'{P}.show'), 'hand.tap("replay")', say(f'{P}.show')], "Animations")
+            'page.contentY = 0', "0", 'hand.tap("pause")', say(f'{P}.worn + " " + hand.find("phase").text'), "0", "0", say(f'{P}.worn + " " + hand.find("phase").text'), 'hand.tap("pause")', "0", say(f'{P}.worn'), 'hand.tap("replay")', say(f'{P}.worn')], "Animations")
         w = said(log)
         t.check("a film is taken for both, or one of them", w[:2] == ["Particles Particles", "Iris"] and option("open_style") == 8, log)
         t.check("one step to undo", w[2].startswith("8Undone: Window effect"), log)
@@ -87,6 +88,11 @@ def test(t):
         t.check("an old build is noticed and made again", said(log)[0].startswith("Build the current version") and said(log)[1] == "Vortex works with this Hyprland." and any("plugin load" in h or h == "reload" for h in d.heard), log)
         t.check("a real window to look at", "preview" in (t.out / "den.log").read_text() and quiet(log), log)
 
+        # Hyprland ended soon after it had loaded it.
+        made = d.at / "home/.local/share/furarchy/hypr-plugins"
+        (made / "vortex.trying").write_text("another")
+        code, log = d.run(t.program, ["0", says, say('!!hand.find("rebuild")')], "Animations")
+        t.check("one that Hyprland did not live with is paused", said(log)[0].startswith("Vortex was paused after Hyprland exited") and said(log)[1] == "true" and quiet(log), log)
         (d.tools / "cmake.broken").write_text("")
         (d.config / "hyprland.json").write_text(json.dumps(desk() | {"plugins": {"vortex": False}}))
         code, log = d.run(t.program, ["0", 'hand.tap("vortex")', "0", "0", "0", say("text.text"), say('hand.find("vortex").on + " " + hand.find("vortex").enabled')], "Animations")
