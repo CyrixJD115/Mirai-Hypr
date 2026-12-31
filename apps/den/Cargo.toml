@@ -12,5 +12,5 @@ iced.workspace = true
 image.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-rfd = "0.18"
+rfd.workspace = true
 tokio = { version = "1", features = ["rt"] }

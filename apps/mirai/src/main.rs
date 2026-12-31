@@ -10,8 +10,9 @@ mod panels;
 
 use den::Den;
 use rt::{App, Handle, Result, Task};
-use serde::{Serialize, de::DeserializeOwned};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
+use std::path::PathBuf;
 use std::process::{ExitCode, Stdio};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, mpsc};
 use std::thread;
@@ -72,6 +73,43 @@ impl Shared {
     pub fn slow<A: DeserializeOwned, R: Serialize>(&self, app: App, name: &str, act: impl Fn(&Shared, &Task, A) -> std::result::Result<R, String> + Send + Sync + 'static) -> App {
         let s = self.clone();
         app.background(name, move |task, args: A| Ok(act(&s, task, args)?))
+    }
+}
+
+/// What the window asks for with `win.choose`.
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct Choose {
+    title: String,
+    folder: String,
+    /// `[["Pictures", ["png", "jpg"]]]`
+    filters: Vec<(String, Vec<String>)>,
+    many: bool,
+    dir: bool,
+    save: bool,
+    /// A name to begin with, when it is to be saved.
+    name: String,
+}
+
+impl Choose {
+    /// Nothing when nothing was chosen.
+    fn ask(self) -> Vec<PathBuf> {
+        let mut d = rfd::FileDialog::new().set_title(&self.title);
+        if !self.folder.is_empty() {
+            d = d.set_directory(&self.folder);
+        }
+        if !self.name.is_empty() {
+            d = d.set_file_name(&self.name);
+        }
+        for (name, ends) in &self.filters {
+            d = d.add_filter(name, ends);
+        }
+        match (self.dir, self.save, self.many) {
+            (true, ..) => d.pick_folder().into_iter().collect(),
+            (_, true, _) => d.save_file().into_iter().collect(),
+            (_, _, true) => d.pick_files().unwrap_or_default(),
+            _ => d.pick_file().into_iter().collect(),
+        }
     }
 }
 
@@ -205,6 +243,8 @@ fn main() -> ExitCode {
             thread::spawn(move || child.wait());
             Ok(())
         })
+        // The desktop's own dialog, for a file or a folder.
+        .background("choose", |_, q: Choose| Ok(q.ask()))
         .on("kitty", |_, _: Value| {
             let mut child = light::child("kitty").stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().map_err(|e| format!("Kitty does not start: {e}"))?;
             thread::spawn(move || child.wait());

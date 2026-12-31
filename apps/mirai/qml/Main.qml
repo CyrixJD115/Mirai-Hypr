@@ -131,11 +131,7 @@ Window {
     }
     /// Files, chosen in the desktop's own dialog: { title, folder, filters, many, save, dir }.
     /// Promises their paths, none when nothing was chosen. A test puts its own answer here.
-    property var choose: q => new Promise(done => {
-        // Loaded by the first question: most windows never ask one.
-        const c = Qt.createComponent("Chooser.qml").createObject(root.contentItem, { title: q.title ?? "", folder: !!q.dir, currentFolder: q.folder ? "file://" + q.folder : "", nameFilters: q.filters ?? [], many: !!q.many, save: !!q.save });
-        c.ended.connect(paths => { c.destroy(); done(paths) });
-    })
+    property var choose: q => Rt.call("choose", q).catch(e => { say(e.message, true); return [] })
     // Tab goes round within it.
     onActiveFocusItemChanged: {
         if (!over || !activeFocusItem || !inside.item) return;
