@@ -30,6 +30,7 @@ mod walls;
 mod watch;
 
 use den_core::settings::{Kind, Setting, Store, widgets};
+use den_core::shell::{dir as shell_dir, tell as tell_shell};
 use den_core::walls::SOURCES;
 use den_core::{packs, plugins};
 use serde_json::{Value, json};
@@ -608,22 +609,6 @@ fn develop(name: &str) -> Result<(), String> {
         }
         std::thread::sleep(std::time::Duration::from_millis(500));
     }
-}
-
-fn shell_dir() -> Result<std::path::PathBuf, String> {
-    // Quickshell derives its instance ID from the path as launched.
-    // Resolving symlinks here would address a different instance.
-    let dir = std::path::absolute(den_core::shell_dir()).map_err(|e| format!("the shell is gone: {e}"))?;
-    if !dir.join("shell.qml").is_file() {
-        return Err(format!("no shell.qml in {}", dir.display()));
-    }
-    Ok(dir)
-}
-
-/// Call a function of the shell.
-fn tell_shell(call: &[&str]) -> Result<(), String> {
-    let out = std::process::Command::new("qs").arg("-p").arg(shell_dir()?).args(["ipc", "call", "--"]).args(call).output().map_err(|e| format!("qs: {e}"))?;
-    if out.status.success() { Ok(()) } else { Err("the shell does not answer".into()) }
 }
 
 /// Run a command, with a sign in the island until it is over.
