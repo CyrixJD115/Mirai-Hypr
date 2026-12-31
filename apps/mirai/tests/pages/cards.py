@@ -13,7 +13,7 @@ def test(t):
     with t.Desk(t.out / "desk") as d:
         d.tool("espeak-ng")
         asked.unlink(missing_ok=True)
-        code, log = d.run(t.program, ["root.height = 2000", "0", 'hand.tap("hear")', "0", "0", 'hand.tap("startup")', "0", "0", 'set("desktop:voice", "off")', "0", "0", "0", say('hand.find("hear").enabled')], "Hologram")
+        code, log = d.run(t.program, ["root.height = 2000", "0", 'page.reveal(hand.find("hear"))', "0", "0", 'hand.tap("hear")', "0", "0", 'hand.tap("startup")', "0", "0", 'set("desktop:voice", "off")', "0", "0", "0", say('hand.find("hear").enabled')], "Hologram")
         t.check("the voice and the startup can be heard", "voice say Good evening" in asked.read_text() and "startup" in asked.read_text().splitlines(), asked.read_text() + log)
         t.check("not when the voice is off", "SAID false" in log and log.count("\n") == 1, log)
 

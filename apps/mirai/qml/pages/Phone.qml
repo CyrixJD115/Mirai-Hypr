@@ -6,7 +6,7 @@ import ".."
 Page {
     id: root
     readonly property var o: Rt.state.phone ?? ({ here: true, known: false, problem: null, busy: false, count: 0 })
-    Loader { active: root.o.here; sourceComponent: Watch { win: root.win; name: "phone.watch" } }
+    Loader { active: root.o.here; sourceComponent: Reader { win: root.win; name: "phone.watch" } }
     function ask(id, what) { win.ask("phone.ask", [id, what]).then(words => { if (words) win.say(words) }) }
     function send(id, name) {
         win.choose({ title: "Send to " + name }).then(files => { if (files.length) win.ask("phone.file", [id, files[0]]).then(words => { if (words) win.say(words) }) });

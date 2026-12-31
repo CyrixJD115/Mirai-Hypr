@@ -20,7 +20,7 @@ Page {
         Card {
             name: "What glows"
             a: root.win.part(3)
-            Act {
+            Deed {
                 title: "Devices"
                 help: root.o.busy === "look" ? "Looking at your hardware…"
                     : !root.o.known ? "OpenRGB looks at every device in the computer, which takes some seconds"

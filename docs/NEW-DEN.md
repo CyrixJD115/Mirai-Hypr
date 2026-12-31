@@ -164,8 +164,8 @@ is what Hyprland says, `d.heard` what it was asked, `d.tool("nmcli", "echo …")
 `Computer(d)` from `tests/pages/_computer.py` is a whole computer of such: networks, sounds, phones, updates and lights that remember
 what they are told, are slow (`c.slow`), fail (`c.fail`) or are not installed (`c.without`).
 
-For readings and lists `qml/pages` has `Watch` (a command that goes on while the page is looked at), `Arriving` (the rows of an
-`rt.list`, which come and go softly), `Act` (words with buttons, below each other in a small window), `Waiting` and `Missing`.
+For readings and lists `qml/pages` has `Reader` (a command that goes on while the page is looked at), `Arriving` (the rows of an
+`rt.list`, which come and go softly), `Deed` (words with buttons, below each other in a small window), `Waiting` and `Missing`.
 What runs programs that may take long goes through `den_core::system::until`: they end when the page is left or Stop is pressed.
 
 `tests/recording.py` presses real keys in a real Hyprland, to see that recorded shortcuts work.

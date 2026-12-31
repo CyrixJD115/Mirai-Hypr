@@ -7,7 +7,7 @@ Page {
     id: root
     readonly property var o: Rt.state.power ?? ({ known: false, profile: "", profiles: [], light: null, battery: null })
     readonly property var words: ({ "power-saver": "Slow and quiet, and the battery lasts longest", balanced: "Fast when it has to be", performance: "As fast as it can, warmer and louder" })
-    Watch { win: root.win; name: "power.watch" }
+    Reader { win: root.win; name: "power.watch" }
     Card {
         a: root.win.part(1)
         gap: 18
@@ -17,7 +17,7 @@ Page {
         }
         Fold {
             shown: root.o.known && root.o.profiles.length > 0
-            Act {
+            Deed {
                 title: "How it runs"
                 help: root.words[root.o.profile] ?? ""
                 Pills { objectName: "profile"; of: root.o.profiles; value: root.o.profile; onChosen: one => root.win.ask("power.profile", one) }
@@ -29,7 +29,7 @@ Page {
         }
         Fold {
             shown: root.o.known && root.o.light !== null
-            Act {
+            Deed {
                 title: "Laptop screen brightness"
                 Slide {
                     id: bright
@@ -97,7 +97,7 @@ Page {
     }
     Card {
         a: root.win.part(5)
-        Act {
+        Deed {
             help: "When the screens turn off, lock and sleep is set under Login & lock."
             Press { objectName: "to lock"; words: "Go there"; onClicked: root.win.go("Login & lock") }
         }

@@ -10,8 +10,8 @@ Page {
     readonly property var blue: Rt.state.blue ?? none
     /// The network whose password is wanted.
     property string asked: ""
-    Watch { win: root.win; name: "network.watch" }
-    Watch { win: root.win; name: "network.watchBlue" }
+    Reader { win: root.win; name: "network.watch" }
+    Reader { win: root.win; name: "network.watchBlue" }
 
     /// The password is only in the field and on its way: nothing keeps it.
     function join(name, password) {
@@ -23,7 +23,7 @@ Page {
     }
 
     /// The name of a half, what is being done, and its switch.
-    component Head: Act {
+    component Head: Deed {
         id: head
         property var o: root.none
         property string half: ""

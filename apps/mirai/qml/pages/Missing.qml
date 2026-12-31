@@ -12,7 +12,7 @@ Column {
     property string command: ""
     width: parent?.width ?? 0
     spacing: 14
-    Act {
+    Deed {
         title: root.program + " is not installed"
         help: root.help
         Press { objectName: "again"; words: "Look again"; glyph: "\u{F0450}"; onClicked: root.win.ask("go", Rt.state.page.name) }

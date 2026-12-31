@@ -19,7 +19,7 @@ Page {
 
     Card {
         a: root.win.part(1)
-        Act {
+        Deed {
             objectName: "head"
             size: 15
             title: root.o.asking ? "Asking what is new…"

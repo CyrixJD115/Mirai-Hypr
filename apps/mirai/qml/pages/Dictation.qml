@@ -26,12 +26,12 @@ Page {
         Card {
             a: root.win.part(1)
             gap: 18
-            Act {
+            Deed {
                 title: "Listen when I ask"
                 help: root.o.ready ? "Press the shortcut, speak, press it again: the words are typed where the cursor is" : "Choose a model below first"
                 Toggle { objectName: "listen"; on: root.o.on; enabled: root.free && (root.o.ready || root.o.on); Accessible.name: "Listen when I ask"; onClicked: root.win.ask("dictation.on", !on) }
             }
-            Act {
+            Deed {
                 title: "Dictate"
                 help: root.o.keys ? "Change it under Shortcuts" : "It has no shortcut yet. " + root.o.free + " is free to use or change."
                 Press { objectName: "keys"; visible: root.o.keys !== ""; words: root.o.keys; hint: "To the shortcuts"; onClicked: root.win.go("Shortcuts") }
@@ -56,7 +56,7 @@ Page {
                     readonly property bool comes: busy && !m.here
                     objectName: "model " + m.name
                     width: parent.width
-                    Act {
+                    Deed {
                         title: model.m.name
                         tone: model.m.mine ? Look.accent : Look.fg
                         help: model.m.words
@@ -89,7 +89,7 @@ Page {
         shown: root.there && !root.o.english
         Card {
             a: root.win.part(5)
-            Act {
+            Deed {
                 title: "Language"
                 Pills { objectName: "language"; of: [["en", "English"], ["auto", "Whatever I speak"]]; value: root.o.language; enabled: root.free; onChosen: one => root.win.ask("dictation.language", one) }
             }

@@ -42,7 +42,7 @@ Page {
             Item { // what can be done, or the question whether that can be seen
                 width: parent.width; height: root.trying ? ask.height : foot.height
                 Behavior on height { NumberAnimation { duration: Look.slow; easing.type: Easing.OutCubic } }
-                Act {
+                Deed {
                     id: foot
                     opacity: root.trying ? 0 : 1; visible: opacity > 0; enabled: !root.trying
                     Behavior on opacity { NumberAnimation { duration: Look.slow } }
@@ -50,7 +50,7 @@ Page {
                     Press { objectName: "reset"; words: "Reset"; glyph: "\u{F0450}"; enabled: root.o.changed; onClicked: root.win.ask("displays.look") }
                     Press { objectName: "try"; words: "Try it"; glyph: "\u{F012C}"; tone: root.o.changed ? "main" : "quiet"; enabled: root.o.changed; onClicked: root.win.ask("displays.try") }
                 }
-                Act {
+                Deed {
                     id: ask
                     opacity: root.trying ? 1 : 0; visible: opacity > 0; enabled: root.trying
                     Behavior on opacity { NumberAnimation { duration: Look.slow } }

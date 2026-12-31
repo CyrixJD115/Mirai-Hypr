@@ -6,10 +6,10 @@ import ".."
 Page {
     id: root
     readonly property var o: Rt.state.sound ?? ({ known: false, problem: "", plays: false })
-    Watch { win: root.win; name: "sound.watch" }
+    Reader { win: root.win; name: "sound.watch" }
     /// How loud the output in use is this moment. Silence costs nothing: nobody listens to it.
     property real level: 0
-    Watch { id: ear; win: root.win; name: "sound.listen"; on: root.o.plays && Look.motion; onHeard: level => root.level = level; onUsedChanged: if (!used) root.level = 0 }
+    Reader { id: ear; win: root.win; name: "sound.listen"; on: root.o.plays && Look.motion; onHeard: level => root.level = level; onUsedChanged: if (!used) root.level = 0 }
     component Part: Card {
         id: card
         property string list: ""
