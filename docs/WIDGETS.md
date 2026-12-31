@@ -3,7 +3,11 @@
 Open **Den → Widgets** to choose Desktop or Game Bar. Search by name, instance ID,
 category or keyword. The numbers in the catalog count copies on that surface.
 Adding always creates a new instance. **Duplicate** keeps the plugin and copies
-its settings. **Fork** makes a separate plugin you can edit.
+its settings. **Make it my own** makes a separate plugin you can edit.
+
+Den shows your screens with the widgets on them. Drag one there, or go to it with
+Tab and use the arrow keys, one logical pixel at a time or ten with Shift. Return
+opens its settings. It keeps in line with the middle, the quarters and the others.
 
 - **Desktop** — Use Super+Shift+W to arrange widgets. Click a widget or press
   Tab to select one. Drag to move, scroll to resize, or use the arrow keys for
@@ -48,11 +52,11 @@ To start with the [scoreboard](../shell/widgets/score/Widget.qml), run
 `den widget fork score "Match tracker"`. This copies its files and options into
 `match-tracker`. It leaves all instances and the original source alone. Forking
 skips hidden directories and rejects symbolic links and special files.
-In Den, expand **Set up**, enter a new name under **Make your own**, then
-choose **Fork**. **Make** generates a starter with a chart and audio controls.
+In Den, open a widget, choose **Make it my own** and give it a name. **Make your
+own** at the end of the page generates a starter with a chart and audio controls.
 
 The shell watches discovered user plugins. Saving either entry file updates
-the desktop, pins and Compact panel. Use **Rescan** in Den or `den widget refresh`
+the desktop, pins and Compact panel. Use **Look again** in Den or `den widget refresh`
 to rediscover packages and reload widget entry points without restarting
 the shell. Imported helper components may still be cached. `den widget reload`
 restarts the entire shell.

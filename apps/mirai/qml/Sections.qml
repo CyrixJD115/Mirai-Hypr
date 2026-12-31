@@ -13,6 +13,8 @@ Column {
     /// Settings that the page shows in another way.
     property var without: []
     property bool small: false
+    /// Something more in each row, see `Line`.
+    property Component beside: null
     readonly property alias count: cards.count
     readonly property var page: Rt.state.page
     readonly property var shown: {
@@ -38,7 +40,7 @@ Column {
             required property int index
             win: root.win
             section: root.shown[index] ?? { name: "", rows: [] }
-            small: root.small
+            small: root.small; beside: root.beside
             a: root.win.part(root.from + index * 2)
         }
     }

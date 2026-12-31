@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use std::path::{Path, PathBuf};
 
+pub mod edit;
 mod fork;
 pub(super) mod manifest;
 pub use fork::fork;

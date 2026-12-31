@@ -97,14 +97,23 @@ impl Den {
         self.store.search(words).into_iter().filter(|s| s.id.starts_with("hypr:")).take(60).collect()
     }
 
+    /// What has to be on before a setting means something, and is there to be seen.
+    fn needs(&self, s: &Setting) -> &'static str {
+        let on = |plugin| self.store.plugins().get(plugin) == Some(&true);
+        match s.section {
+            "Vortex" if !on("vortex") => "Vortex",
+            "Key sounds" if !on("keysounds") => "the key sounds",
+            _ => "",
+        }
+    }
+
     /// Everything the window is bound to. What did not change is not sent.
     pub fn show(&self, rt: &Handle) {
         rt.set("look", look::of(&self.store));
         let rows = self.ids();
-        let on = |plugin| self.store.plugins().get(plugin) == Some(&true);
         let mut sections: Vec<(&str, Vec<Value>)> = vec![];
         for s in &rows {
-            if (s.section == "Vortex" && !on("vortex")) || (s.section == "Key sounds" && !on("keysounds")) {
+            if !self.needs(s).is_empty() {
                 continue;
             }
             let name = if self.page.how == How::Everything { "" } else { s.section };
@@ -216,15 +225,22 @@ impl Den {
         let themes = themes.map(|p| json!({ "name": format!("Wear {}", p.title), "place": "Theme", "value": "", "wear": p.name }));
         // What a panel and its parts can do is not in the settings' catalogue.
         let own = self.search_panels(&q);
+        // Neither is what the other pages have. What is called like that comes first, the rest at the end.
+        let more: Vec<Value> = self.pages.iter().flat_map(|(name, p)| p.find(self, &q).into_iter().take(2).map(|mut hit| {
+            hit["go"] = (*name).into();
+            hit
+        })).take(3).collect();
+        let (first, last): (Vec<Value>, Vec<Value>) = more.into_iter().partition(|h| h["name"].as_str().is_some_and(|n| n.to_lowercase().starts_with(&q)));
+        let room = 9 - last.len();
         let settings = self.store.search(&q).into_iter().map(|s| {
             // A plugin's options have no page here.
             let e = nav::all().find(|e| nav::shows(e.how) == Some(s.page));
             let title = PAGES.iter().find(|(p, _)| *p == s.page).map_or("Everything", |(_, n)| n);
             let place = if s.section.is_empty() { title.to_owned() } else { format!("{title} › {}", s.section) };
             let name = e.map_or("Plugins", |e| e.name);
-            json!({ "name": s.title, "place": place, "value": Some(self.store.get(&s.id)).filter(|v| !v.is_null()).map(|v| self.words(&s.id, &v)).unwrap_or_default(), "go": name, "row": s.id })
+            json!({ "name": s.title, "place": place, "value": Some(self.store.get(&s.id)).filter(|v| !v.is_null()).map(|v| self.words(&s.id, &v)).unwrap_or_default(), "go": name, "row": s.id, "needs": self.needs(s) })
         });
-        pages.into_iter().chain(themes).chain(own).chain(settings).take(9).collect()
+        pages.into_iter().chain(themes).chain(own).chain(first).chain(settings).take(room).chain(last).collect()
     }
 }
 

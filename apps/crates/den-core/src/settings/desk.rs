@@ -200,6 +200,20 @@ pub fn bind_lua(b: &Bind) -> String {
     format!("hl.bind({}, {}, {{ {} }})", quote(&b.keys), b.act.lua(), opts.join(", "))
 }
 
+/// The keys for sound and light, which also work on the lock screen.
+pub fn media() -> impl Iterator<Item = Bind> {
+    [
+        ("XF86AudioRaiseVolume", "Louder", "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"),
+        ("XF86AudioLowerVolume", "Softer", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),
+        ("XF86AudioMute", "Mute", "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),
+        ("XF86MonBrightnessUp", "Brighter", "brightnessctl set 5%+"),
+        ("XF86MonBrightnessDown", "Darker", "brightnessctl set 5%-"),
+        ("XF86AudioPlay", "Play or pause", "playerctl play-pause"),
+        ("XF86AudioNext", "Next track", "playerctl next"),
+        ("XF86AudioPrev", "Previous track", "playerctl previous"),
+    ].into_iter().map(|(keys, name, c)| Bind { keys: keys.into(), name: name.into(), group: "Media".into(), act: Act::Run { command: c.into() }, locked: true, repeat: c.contains('%') })
+}
+
 /// The shortcuts a fresh FurArchy desktop has.
 pub fn default_binds() -> Vec<Bind> {
     let b = |keys: &str, group: &str, name: &str, act: Act| Bind { keys: keys.into(), name: name.into(), group: group.into(), act, locked: false, repeat: false };
@@ -247,17 +261,7 @@ pub fn default_binds() -> Vec<Bind> {
         all.push(b(&format!("SUPER + {}", n % 10), "Workspaces", &format!("Go to {n}"), Act::Workspace { to: n.to_string() }));
         all.push(b(&format!("SUPER + SHIFT + {}", n % 10), "Workspaces", &format!("Take the window to {n}"), Act::Take { to: n.to_string() }));
     }
-    let media = [
-        ("XF86AudioRaiseVolume", "Louder", "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"),
-        ("XF86AudioLowerVolume", "Softer", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),
-        ("XF86AudioMute", "Mute", "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),
-        ("XF86MonBrightnessUp", "Brighter", "brightnessctl set 5%+"),
-        ("XF86MonBrightnessDown", "Darker", "brightnessctl set 5%-"),
-        ("XF86AudioPlay", "Play or pause", "playerctl play-pause"),
-        ("XF86AudioNext", "Next track", "playerctl next"),
-        ("XF86AudioPrev", "Previous track", "playerctl previous"),
-    ];
-    all.extend(media.map(|(k, n, c)| Bind { locked: true, repeat: c.contains('%'), ..b(k, "Media", n, run(c)) }));
+    all.extend(media());
     all
 }
 

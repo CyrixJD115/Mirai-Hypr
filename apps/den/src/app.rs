@@ -435,7 +435,7 @@ impl Den {
         let load = match page {
             Page::Settings("fyzen") => beside(fyzen::detect, Message::FyzenFound),
             Page::Performance => Task::done(Message::Perform(performance::Message::Look)),
-            Page::Rules => beside(rules::open_windows, |w| Message::Rules(rules::Message::Windows(w))),
+            Page::Rules => beside(den_core::rules::windows, |w| Message::Rules(rules::Message::Windows(w))),
             Page::Widgets => beside(things::look, |(t, s)| Message::Things(things::Message::Seen(t, s))),
             Page::Agents => beside(helpers::look, |(l, c)| Message::Helpers(helpers::Message::Seen(l, c))),
             Page::Walls => beside(walls::look, |s| Message::Walls(walls::Message::Screens(s))),
@@ -808,11 +808,11 @@ impl Den {
             Message::Rules(m) => match m {
                 rules::Message::Windows(w) => self.rules.windows = w,
                 rules::Message::Typed(t) => self.rules.typed = t,
-                m => {
-                    if matches!(m, rules::Message::Add(_)) {
+                rules::Message::Edit(m) => {
+                    if matches!(m, den_core::rules::Edit::Add { .. }) {
                         self.rules.typed.clear();
                     }
-                    if let Some((name, all)) = rules::edit(self.store.rules(), &m) {
+                    if let Some((name, all)) = den_core::rules::edit(self.store.rules(), &m) {
                         let result = self.store.set_rules(&name, &all);
                         self.changed(result);
                     }
@@ -965,7 +965,7 @@ impl Den {
 
     fn value(&self, id: &str) -> Value {
         let Some((wid, key)) = id.strip_prefix("widget:").and_then(|r| r.split_once(':')) else { return self.store.get(id) };
-        self.store.widgets().iter().find(|w| w.id == wid).map_or(Value::Null, |w| things::value(w, &self.things.types, key))
+        self.store.widgets().iter().find(|w| w.id == wid).map_or(Value::Null, |w| den_core::settings::widgets::edit::value(w, &self.things.types, key))
     }
 
     fn helper(&mut self, m: helpers::Message) -> Task<Message> {
@@ -1114,7 +1114,7 @@ impl Den {
     /// Listen to keys instead of Hyprland, or stop.
     fn hear(&mut self, on: bool) {
         if on || self.keys.listening.is_some() {
-            keys::hush(on);
+            if let Err(e) = den_core::keys::hush(on) { eprintln!("den: {e}"); }
         }
         self.keys.listening = on.then(Instant::now);
     }
@@ -1139,13 +1139,13 @@ impl Den {
                     Some((Some(i), pressed)) => {
                         let mut all = self.store.binds().to_vec();
                         let Some(name) = all.get(i).map(|b| b.name.clone()) else { return Task::none() };
-                        keys::assign(&mut all, i, &pressed);
+                        den_core::keys::assign(&mut all, i, &pressed);
                         let result = self.store.set_binds(&name, &all);
                         self.changed(result);
                     }
                     Some((None, pressed)) => {
                         if let Some(d) = &mut self.keys.new {
-                            d.record(pressed);
+                            d.keys = pressed;
                         }
                     }
                     None => {}
@@ -1162,25 +1162,21 @@ impl Den {
                     self.changed(result);
                 }
             }
-            K::New => self.keys.new = Some(keys::draft()),
+            K::New => self.keys.new = Some(den_core::keys::Draft::default()),
             K::Add => {
-                let Some(Ok(b)) = self.keys.new.as_ref().map(keys::Draft::bind) else { return Task::none() };
+                let Some(Ok(b)) = self.keys.new.as_ref().map(den_core::keys::Draft::bind) else { return Task::none() };
                 let mut all = self.store.binds().to_vec();
                 let (name, pressed) = (b.name.clone(), b.keys.clone());
                 all.push(b);
                 let last = all.len() - 1;
-                keys::assign(&mut all, last, &pressed);
+                den_core::keys::assign(&mut all, last, &pressed);
                 let result = self.store.set_binds(&name, &all);
                 if result.is_ok() {
                     self.keys.new = None;
                 }
                 self.changed(result);
             }
-            m => {
-                if let Some(d) = &mut self.keys.new {
-                    d.edit(m);
-                }
-            }
+            m => keys::edit(&mut self.keys, m),
         }
         Task::none()
     }
@@ -1358,7 +1354,7 @@ impl Den {
             return modal(k, 1.0, layers.into(), keys::recorder(self, k, *target, pressed), Message::Keys(keys::Message::Cancel));
         }
         if let Some(d) = &self.keys.new {
-            return modal(k, 1.0, layers.into(), keys::maker(d, k), Message::Keys(keys::Message::Cancel));
+            return modal(k, 1.0, layers.into(), keys::maker(d, self.keys.group, k), Message::Keys(keys::Message::Cancel));
         }
         let Some((name, since)) = &self.doomed else { return layers.into() };
         let a = if self.motion.on { ease_out(progress(*since, self.now, Duration::from_millis(320))) } else { 1.0 };

@@ -1,14 +1,12 @@
-//! Fyzen is optional. Its defaults live in Den even before it is installed.
+//! Fyzen Explorer's card above its settings.
 
 use crate::app::{Den, Message};
+use den_core::fyzen::Fyzen;
 use fur_ui::holo::Panel;
 use fur_ui::widgets::{El, Tone, arrive, label, press};
 use iced::widget::{column, container, row};
 use iced::{Center, Fill};
-use std::env;
-use std::os::unix::fs::PermissionsExt;
-use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use std::process::Command;
 
 pub const ICON: &str = "\u{F024B}";
 
@@ -17,54 +15,19 @@ pub enum Status {
     #[default]
     Checking,
     Missing,
-    Installed {
-        path: PathBuf,
-        title: String,
-    },
+    Installed(Fyzen),
 }
 
 pub fn detect() -> Status {
-    let path = env::var_os("PATH").unwrap_or_default();
-    let local = env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/bin"));
-    // Never probe a program in the current folder via a relative PATH entry.
-    let binary = env::split_paths(&path)
-        .chain(local)
-        .filter(|dir| dir.is_absolute())
-        .map(|dir| dir.join("fyzen-explorer"))
-        .find(|file| {
-            file.metadata()
-                .is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
-        });
-    let Some(path) = binary else {
-        return Status::Missing;
-    };
-    let title = Command::new(&path)
-        .arg("--version")
-        .output()
-        .ok()
-        .filter(|out| out.status.success())
-        .and_then(|out| String::from_utf8(out.stdout).ok())
-        .map(|s| s.trim().to_owned())
-        .filter(|s| s.starts_with("Fyzen Explorer ") && s.lines().count() == 1 && s.len() <= 48)
-        .unwrap_or_else(|| "Fyzen Explorer installed".to_owned());
-    Status::Installed { path, title }
+    den_core::fyzen::find().map_or(Status::Missing, Status::Installed)
 }
 
 impl Status {
     pub fn launch(&self, args: &[&str]) -> Result<(), String> {
-        let Self::Installed { path, .. } = self else {
+        let Self::Installed(f) = self else {
             return Err("Fyzen Explorer is unavailable".into());
         };
-        let mut child = Command::new(path)
-            .args(args)
-            .stdin(Stdio::null())
-            .spawn()
-            .map_err(|e| format!("Could not open Fyzen Explorer. {e}"))?;
-        // Reap the process without keeping Den's event loop alive until it closes.
-        std::thread::spawn(move || {
-            let _ = child.wait();
-        });
-        Ok(())
+        f.launch(args, |path| Command::new(path))
     }
 }
 
@@ -76,12 +39,12 @@ pub fn card(den: &Den) -> El<'_, Message> {
             "Fyzen Explorer isn't installed",
             "You can set defaults here before installing it.",
         ),
-        Status::Installed { title, .. } => (
-            title.as_str(),
+        Status::Installed(f) => (
+            f.title.as_str(),
             "Fyzen’s own settings take priority. Choose “Follow Den” in Fyzen to use these defaults.",
         ),
     };
-    let ready = matches!(den.fyzen, Status::Installed { .. });
+    let ready = matches!(den.fyzen, Status::Installed(_));
     let settings = press(
         k,
         Tone::Quiet,

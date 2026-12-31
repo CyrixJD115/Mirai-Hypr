@@ -26,14 +26,14 @@ pub enum Op {
 
 /// The screens there are, on the desktop. Without Hyprland there is one to
 /// draw on, and the page says so.
-fn screens() -> (Vec<Screen>, bool) {
+pub fn screens() -> (Vec<Screen>, bool) {
     let all: Vec<Screen> = plugged().into_iter().map(|p| p.now).filter(|s| s.on && s.mirror.is_empty()).collect();
     if all.is_empty() { (vec![Screen { name: "Screen".into(), ..Screen::default() }], false) } else { (all, true) }
 }
 
 /// As the shell chooses it: the one that is set, else the largest, and of
 /// several the one nearest to the middle of them all.
-fn main_of<'a>(set: &str, all: &'a [Screen]) -> &'a str {
+pub fn main_of<'a>(set: &str, all: &'a [Screen]) -> &'a str {
     if let Some(s) = all.iter().find(|s| s.name == set) {
         return &s.name;
     }

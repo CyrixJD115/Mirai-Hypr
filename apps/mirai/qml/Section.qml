@@ -9,6 +9,7 @@ Column {
     property var win
     property bool open: false
     property bool small: false
+    property Component beside: null
     function find(key) { for (let i = 0; i < lines.count; i++) if (lines.itemAt(i)?.key === key) return lines.itemAt(i); return null }
     width: parent?.width ?? 0
     spacing: 9
@@ -32,7 +33,7 @@ Column {
                     shown: !s.deep || root.open
                     Line {
                         id: line
-                        s: fold.s; v: fold.now?.v; changed: fold.now?.set ?? false; small: root.small
+                        s: fold.s; v: fold.now?.v; changed: fold.now?.set ?? false; small: root.small; beside: root.beside
                         onChosen: value => root.win.set(fold.key, value)
                         onReset: root.win.ask("reset", fold.key)
                         onElsewhere: root.win.show(fold.key)

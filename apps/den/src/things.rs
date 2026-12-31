@@ -3,8 +3,9 @@
 use crate::app::{self, Den};
 use crate::rows::{heading, line, page};
 use crate::{extras, plugs};
+use den_core::settings::Setting;
+use den_core::settings::widgets::edit::{another, change, fields, fits, order, reorder, value};
 use den_core::settings::widgets::{self, Type, Widget};
-use den_core::settings::{Kind, Setting};
 use fur_ui::holo::Panel;
 use fur_ui::widgets::{El, Tone, arrive, caps, gap, icon, input_style, label, press};
 use fur_ui::{FONT, Skin};
@@ -13,7 +14,6 @@ use iced::{Center, Fill, Task};
 use serde_json::{Value, json};
 
 type M = app::Message;
-const GAME: &str = "gamebar";
 
 #[derive(Clone, Debug)]
 pub enum Message {
@@ -49,94 +49,25 @@ pub fn look() -> (Vec<Type>, Vec<String>) {
     (widgets::types(), crate::hypr_screens())
 }
 
-pub fn value(w: &Widget, types: &[Type], key: &str) -> Value {
-    match key {
-        "x" => json!(w.x),
-        "y" => json!(w.y),
-        "scale" => json!(w.scale),
-        "turn" => json!(w.turn),
-        "opacity" => json!(w.opacity),
-        "tilt" => json!(w.tilt),
-        "lean" => json!(w.lean),
-        "locked" => json!(w.locked),
-        "pin" => json!(w.pin),
-        "through" => json!(w.through),
-        "away" => json!(w.away),
-        "spot" => json!(w.spot),
-        "back" => json!(w.back),
-        "tone" => json!(w.tone),
-        "screen" => json!(w.screen),
-        _ => w.set.get(key).cloned().or_else(|| types.iter().find(|t| t.name == w.kind)?.options.iter().find(|o| o.key == key).map(|o| o.default.clone())).unwrap_or_default(),
-    }
-}
-
 fn send(m: Message) -> M {
     M::Things(m)
 }
 
-fn number(min: f64, max: f64, step: f64, unit: &str) -> Kind {
-    Kind::Number { min, max, step, unit: unit.into() }
-}
-
-fn settings<'a>(den: &'a Den, w: &Widget, t: Option<&Type>, k: Skin) -> El<'a, M> {
-    let named = |of: &[(&str, &str)]| Kind::Choice { of: of.iter().map(|(v, n)| (json!(v), (*n).to_owned())).collect() };
-    let field = |key: &str, title: &str, kind: Kind, reset| {
-        let s = Setting { id: format!("widget:{}:{key}", w.id), page: "", section: "", title: title.into(), help: String::new(), kind, deep: false, words: "" };
-        line(den, &s, value(w, &den.things.types, key), reset, k)
-    };
-    let section = |title| container(caps(title, k.second)).padding([10, 18]);
-    let mut tones = vec![("accent", "Accent"), ("second", "Second"), ("text", "Text"), ("amber", "Amber"), ("red", "Red"), ("green", "Green"), ("violet", "Violet")];
-    if w.tone.starts_with('#') {
-        tones.push((&w.tone, "Your own"));
-    }
-    let mut screens = vec![("", "All desktops"), (GAME, "Game Bar")];
-    screens.extend(den.things.screens.iter().map(|s| (s.as_str(), s.as_str())));
-    let mut out = column![section("Placement"), field("screen", "Show on", named(&screens), false)];
-    if w.screen == GAME {
-        out = out.push(field("pin", "Stay over the game", Kind::Switch, false));
-        if w.pin {
-            out = out.push(field("through", "Pass clicks to the game", Kind::Switch, false));
+fn settings<'a>(den: &'a Den, w: &Widget, k: Skin) -> El<'a, M> {
+    let types = &den.things.types;
+    let mut out = column![];
+    let mut section = "";
+    for f in fields(w, types, &den.things.screens).into_iter().filter(|f| f.counts) {
+        if f.section != section {
+            section = f.section;
+            out = out.push(container(caps(section, k.second)).padding([10, 18]));
         }
-        out = out.push(field("away", "Hide in spread view and over the game", Kind::Switch, false));
-    } else {
-        out = out.push(field("spot", "New wallpaper", named(&[("free", "Stay here"), ("quiet", "Quiet area"), ("busy", "Busy area")]), false));
-    }
-    out = out.push(field("locked", "Lock position", Kind::Switch, false))
-        .push(field("x", "Across", number(0.0, 1.0, 0.005, ""), false))
-        .push(field("y", "Down", number(0.0, 1.0, 0.005, ""), false));
-
-    // Broken definitions can include invalid slider bounds. Keep placement
-    // and removal usable while the author repairs the plugin.
-    if let Some(t) = t.filter(|t| t.broken.is_none() && !t.options.is_empty()) {
-        out = out.push(section("Widget options"));
-        for o in &t.options {
-            if o.when.as_ref().is_none_or(|(key, v)| value(w, &den.things.types, key) == *v) {
-                out = out.push(field(&o.key, &o.title, o.kind.clone(), w.set.contains_key(&o.key)));
-            }
-        }
-    }
-    out = out.push(section("Appearance"));
-    for (key, title, kind) in [
-        ("tone", "Colour", named(&tones)),
-        ("back", "Background", named(&[("none", "None"), ("glass", "Glass"), ("solid", "Solid")])),
-        ("scale", "Size", number(0.3, 4.0, 0.05, "x")),
-        ("turn", "Turn", number(-180.0, 180.0, 1.0, "°")),
-        ("tilt", "Tilt sideways", number(-60.0, 60.0, 1.0, "°")),
-        ("lean", "Tilt back", number(-60.0, 60.0, 1.0, "°")),
-        ("opacity", "Opacity", number(0.1, 1.0, 0.01, "")),
-    ] {
-        out = out.push(field(key, title, kind, false));
+        let reset = f.own && w.set.contains_key(&f.key);
+        let v = value(w, types, &f.key);
+        let s = Setting { id: format!("widget:{}:{}", w.id, f.key), page: "", section: "", title: f.title, help: String::new(), kind: f.kind, deep: false, words: "" };
+        out = out.push(line(den, &s, v, reset, k));
     }
     out.into()
-}
-
-fn matches(t: Option<&Type>, id: &str, query: &str) -> bool {
-    if query.is_empty() { return true; }
-    let words = match t {
-        Some(t) => format!("{id} {} {} {} {} {}", t.name, t.title, t.help, t.category, t.keywords.join(" ")),
-        None => id.to_owned(),
-    }.to_lowercase();
-    query.split_whitespace().all(|word| words.contains(word))
 }
 
 fn folder<'a>(k: Skin, t: &Type) -> El<'a, M> {
@@ -144,7 +75,7 @@ fn folder<'a>(k: Skin, t: &Type) -> El<'a, M> {
 }
 
 fn catalog<'a>(s: &'a State, k: Skin, query: &str, here: &[&Widget]) -> El<'a, M> {
-    let types: Vec<_> = s.types.iter().filter(|t| matches(Some(t), "", query)).collect();
+    let types: Vec<_> = s.types.iter().filter(|t| fits(Some(t), "", query)).collect();
     let target = if s.gamebar { "Add to Game Bar" } else { "Add to desktop" };
     let mut out = column![caps(target, k.second), gap(8)];
     if types.is_empty() {
@@ -165,39 +96,16 @@ fn catalog<'a>(s: &'a State, k: Skin, query: &str, here: &[&Widget]) -> El<'a, M
     container(out).padding([14, 18]).width(Fill).panel(k, 20.0)
 }
 
-// Desktop is listed front to back. Game Bar follows the left-to-right strip.
-fn order(all: &[Widget], gamebar: bool) -> Vec<usize> {
-    let mut indices: Vec<_> = (0..all.len()).filter(|&i| (all[i].screen == GAME) == gamebar).collect();
-    if !gamebar { indices.reverse(); }
-    indices
-}
-
-fn reorder(all: &mut [Widget], id: &str, up: bool) -> bool {
-    let Some(w) = all.iter().find(|w| w.id == id) else { return false };
-    let indices = order(all, w.screen == GAME);
-    let Some(pair) = indices.windows(2).find(|p| all[p[usize::from(up)]].id == id) else { return false };
-    all.swap(pair[0], pair[1]);
-    true
-}
-
 fn instance<'a>(den: &'a Den, w: &'a Widget, t: Option<&'a Type>, k: Skin, index: usize, count: usize) -> El<'a, M> {
     let open = den.things.open == w.id;
     let title = t.map_or(w.kind.as_str(), |t| t.title.as_str());
-    let target = match w.screen.as_str() {
-        GAME if w.away => "Hidden in spread view",
-        GAME if w.pin && w.through => "Pinned · Click-through",
-        GAME if w.pin => "Pinned",
-        GAME => "Game Bar",
-        "" => "All desktops",
-        screen => screen,
-    };
     let info = column![
         label(title, 15.0, if open { k.accent } else { k.fg }),
-        label(format!("{} · {target}", w.id), 11.0, k.dim)
+        label(format!("{} · {}", w.id, w.whereabouts()), 11.0, k.dim)
     ].spacing(3).width(Fill);
     let head = button(row![info, label(if open { "Close" } else { "Set up" }, 11.0, k.dim)].spacing(8).align_y(Center))
         .width(Fill).padding([10, 16]).on_press(send(Message::Open(w.id.clone()))).style(|_, _| button::Style::default());
-    let quick = if w.screen == GAME {
+    let quick = if w.in_game_bar() {
         let (key, text, v) = if w.away { ("away", "Show", false) } else if w.pin { ("pin", "Unpin", false) } else { ("pin", "Pin", true) };
         Some(press(k, if w.pin || w.away { Tone::Main } else { Tone::Quiet }, "", text, Some(M::Set(format!("widget:{}:{key}", w.id), json!(v)))))
     } else { None };
@@ -206,8 +114,8 @@ fn instance<'a>(den: &'a Den, w: &'a Widget, t: Option<&'a Type>, k: Skin, index
         tooltip(press(k, Tone::Quiet, symbol, "", action), container(label(hint, 11.0, k.fg)).padding([6, 11]).panel(k, 10.0), tooltip::Position::Top)
     };
     let arrows = (count > 1 && den.things.search.trim().is_empty()).then(|| row![
-        move_button(true, icon::UP, if w.screen == GAME { "Earlier in Game Bar" } else { "Raise one layer" }, index > 0),
-        move_button(false, icon::DOWN, if w.screen == GAME { "Later in Game Bar" } else { "Lower one layer" }, index + 1 < count)
+        move_button(true, icon::UP, if w.in_game_bar() { "Earlier in Game Bar" } else { "Raise one layer" }, index > 0),
+        move_button(false, icon::DOWN, if w.in_game_bar() { "Later in Game Bar" } else { "Lower one layer" }, index + 1 < count)
     ]);
     let mut card = column![row![head, quick, arrows, press(k, Tone::Danger, icon::TRASH, "", Some(send(Message::Remove(w.id.clone()))))].align_y(Center)];
     if let Some(error) = t.and_then(|t| t.broken.as_deref()).or_else(|| (t.is_none() && den.things.loaded).then_some("Widget files missing. Restore the folder and rescan.")) {
@@ -216,10 +124,10 @@ fn instance<'a>(den: &'a Den, w: &'a Widget, t: Option<&'a Type>, k: Skin, index
     if open {
         if let Some(t) = t {
             let copy = |across| t.broken.is_none().then(|| send(Message::Copy { id: w.id.clone(), across }));
-            let other = if w.screen == GAME { "Copy to desktop" } else { "Copy to Game Bar" };
+            let other = if w.in_game_bar() { "Copy to desktop" } else { "Copy to Game Bar" };
             card = card.push(row![press(k, Tone::Quiet, icon::COPY, "Duplicate", copy(false)), press(k, Tone::Quiet, "", other, copy(true)), folder(k, t)].wrap());
         }
-        card = card.push(settings(den, w, t, k));
+        card = card.push(settings(den, w, k));
     }
     container(card).id(format!("instance-{}", w.id)).padding(7).width(Fill).panel(k, 20.0)
 }
@@ -253,7 +161,7 @@ pub fn view(den: &Den) -> El<'_, M> {
     let mut shown = 0;
     for (index, w) in here.iter().enumerate() {
         let t = s.types.iter().find(|t| t.name == w.kind);
-        if !matches(t, &w.id, &query) { continue; }
+        if !fits(t, &w.id, &query) { continue; }
         let (a, k) = den.arriving(2 + shown);
         out = out.push(arrive(k, a, instance(den, w, t, k, index, here.len()))).push(gap(10));
         shown += 1;
@@ -276,29 +184,11 @@ pub fn view(den: &Den) -> El<'_, M> {
     page(den, out)
 }
 
-fn new_widget(types: &[Type], all: &[Widget], kind: &str, gamebar: bool, copy: Option<&Widget>) -> Result<Widget, String> {
-    let t = types.iter().find(|t| t.name == kind).ok_or("This widget is missing. Rescan its folder.")?;
-    t.ensure_ready()?;
-    let target = if gamebar { GAME } else { "" };
-    if let Some(old) = copy {
-        let screen = ((old.screen == GAME) != gamebar).then_some(target);
-        return Ok(widgets::duplicate(t, all, old, screen));
-    }
-    Ok(Widget { screen: target.into(), ..widgets::fresh(t, all) })
-}
-
 impl Den {
     pub fn set_widget(&mut self, id: &str, key: &str, v: Option<Value>) -> Result<(), String> {
         let mut all = self.store.widgets().to_vec();
-        let w = all.iter_mut().find(|w| w.id == id).ok_or("This widget is gone.")?;
-        if let Some(v) = v {
-            widgets::set(w, &self.things.types, key, v)?;
-        } else {
-            // Drop the override so this instance follows future plugin defaults.
-            w.set.remove(key);
-        }
-        if key == "pin" && w.pin { w.away = false; }
-        let gamebar = w.screen == GAME;
+        change(&mut all, &self.things.types, id, key, v)?;
+        let gamebar = all.iter().any(|w| w.id == id && w.in_game_bar());
         self.store.set_widgets(&format!("Widget {id} · {key}"), &all)?;
         if key == "screen" { self.things.gamebar = gamebar; }
         Ok(())
@@ -310,7 +200,7 @@ impl Den {
             Err(e) => { self.say(e, true, false); return Task::none(); }
         };
         let mut all = self.store.widgets().to_vec();
-        let (id, gamebar) = (w.id.clone(), w.screen == GAME);
+        let (id, gamebar) = (w.id.clone(), w.in_game_bar());
         all.push(w);
         let result = self.store.set_widgets(&format!("Adding {id}"), &all);
         let saved = result.is_ok();
@@ -372,13 +262,13 @@ impl Den {
                 self.changed(result);
             }
             T::Add(kind) => {
-                let new = new_widget(&s.types, all, &kind, s.gamebar, None);
+                let new = another(&s.types, all, &kind, s.gamebar, None);
                 return self.add_widget(new);
             }
             T::Copy { id, across } => {
                 let Some(w) = all.iter().find(|w| w.id == id) else { return Task::none() };
-                let gamebar = (w.screen == GAME) != across;
-                let new = new_widget(&s.types, all, &w.kind, gamebar, Some(w));
+                let gamebar = w.in_game_bar() != across;
+                let new = another(&s.types, all, &w.kind, gamebar, Some(w));
                 return self.add_widget(new);
             }
             T::Move { id, up } => {
@@ -419,66 +309,5 @@ impl Den {
             },
         }
         Task::none()
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn example() -> Type {
-        serde_json::from_value(json!({
-            "name": "pulse", "title": "Pulse", "category": "System", "keywords": ["memory", "processor"],
-            "options": [{ "key": "graph", "kind": "switch", "title": "Graph", "default": true }]
-        })).unwrap()
-    }
-
-    #[test]
-    fn duplicate_and_cross_surface_copies_are_independent() {
-        let types = [example()];
-        let mut w = new_widget(&types, &[], "pulse", false, None).unwrap();
-        w.screen = "DP-2".into();
-        w.spot = "busy".into();
-        w.x = 0.99;
-        widgets::set(&mut w, &types, "graph", json!(false)).unwrap();
-        let mut all = vec![w.clone()];
-        let clone = new_widget(&types, &all, "pulse", false, Some(&w)).unwrap();
-        assert_eq!((&clone.screen, &clone.spot, &clone.set), (&w.screen, &w.spot, &w.set));
-        assert!(clone.x < w.x);
-        all.push(clone);
-        let mut game = new_widget(&types, &all, "pulse", true, Some(&w)).unwrap();
-        assert_eq!((game.screen.as_str(), game.id.as_str(), game.spot.as_str()), (GAME, "pulse-3", "free"));
-        assert_eq!(game.set, w.set);
-        game.set.remove("graph");
-        assert_eq!(value(&game, &types, "graph"), true);
-        assert_eq!(value(&w, &types, "graph"), false);
-        game.pin = true;
-        game.through = true;
-        game.away = true;
-        let back = new_widget(&types, &all, "pulse", false, Some(&game)).unwrap();
-        assert!(back.screen.is_empty() && !back.pin && !back.through && !back.away);
-    }
-
-    #[test]
-    fn find_by_tags_and_instance_but_skip_broken_widgets() {
-        let mut t = example();
-        assert!(matches(Some(&t), "pulse-2", "system processor pulse-2"));
-        assert!(!matches(Some(&t), "pulse-2", "memory pulse-3"));
-        t.broken = Some("bad bounds".into());
-        assert!(new_widget(&[t], &[], "pulse", true, None).is_err());
-    }
-
-    #[test]
-    fn moving_a_tab_or_layer_skips_the_other_surface() {
-        let widget = |id: &str, screen: &str| Widget { id: id.into(), screen: screen.into(), ..Widget::default() };
-        let mut all = [widget("a", ""), widget("b", GAME), widget("c", "DP-1"), widget("d", GAME)];
-        assert_eq!(order(&all, false), [2, 0]);
-        assert_eq!(order(&all, true), [1, 3]);
-        assert!(!reorder(&mut all, "b", true));
-        assert!(reorder(&mut all, "d", true));
-        assert_eq!(all.each_ref().map(|w| w.id.as_str()), ["a", "d", "c", "b"]);
-        assert!(reorder(&mut all, "c", false));
-        assert_eq!(all.each_ref().map(|w| w.id.as_str()), ["c", "d", "a", "b"]);
-        assert!(!reorder(&mut all, "c", false));
     }
 }

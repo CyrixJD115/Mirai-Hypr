@@ -217,20 +217,9 @@ fn phone<'a>(den: &'a Den, mut out: Column<'a, M>) -> Column<'a, M> {
 /// Use the same player, overrides and levels as the desktop. An explicit
 /// preview can audition a disabled group without enabling it.
 pub fn preview<'a>(den: &Den, id: &str, k: Skin) -> Option<El<'a, M>> {
-    let group = id.strip_prefix("desktop:sounds")?;
-    let events: &[(&str, &str)] = match group {
-        "Windows" => &[("Open", "open"), ("Close", "close"), ("Switch", "workspace")],
-        "Panels" => &[("Open", "panel-open"), ("Close", "panel-close")],
-        "Menus" => &[("Open", "menu-open"), ("Close", "menu-close")],
-        "Buttons" => &[("Press", "press"), ("On", "on"), ("Off", "off")],
-        "Hover" => &[("Hover", "hover")],
-        "Login" => &[("Start", "start"), ("Lock", "lock"), ("Unlock", "unlock")],
-        "Alerts" => &[("Note", "note"), ("Alarm", "alarm"), ("Plug", "plug"), ("Unplug", "unplug")],
-        _ => return None,
-    };
-    let enabled = den.store.get("desktop:sounds") == true
-        && den.store.get("desktop:soundVolume") != 0.0
-        && den.store.get(&format!("desktop:soundVolume{group}")) != 0.0;
+    let events = extras::samples(id);
+    if events.is_empty() { return None; }
+    let enabled = extras::audible(&den.store, id);
     let buttons = row(events.iter().map(|(title, event)| press(k, Tone::Quiet, "\u{F040A}", title, enabled.then_some(M::Listen(event)))));
     Some(container(buttons.wrap()).max_width(if den.size.width < 1050.0 { 245.0 } else { 440.0 }).into())
 }

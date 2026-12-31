@@ -125,6 +125,6 @@ QtObject {
     }
     function number(v, step, unit) {
         const n = Number(v).toFixed(step % 1 === 0 ? 0 : step * 10 % 1 === 0 ? 1 : 2);
-        return !unit ? n : unit === "%" || unit === "x" ? n + unit : n + " " + unit;
+        return !unit ? n : ["%", "x", "°"].includes(unit) ? n + unit : n + " " + unit;
     }
 }
