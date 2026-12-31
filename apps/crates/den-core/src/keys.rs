@@ -146,8 +146,7 @@ pub fn hush(on: bool) -> Result<(), String> {
 
 /// Keys as they stand on their caps: `SUPER + SHIFT + comma` is Super, ⇧ and a comma.
 pub fn caps(keys: &str) -> Vec<String> {
-    keys.split('+').map(str::trim).filter(|p| !p.is_empty()).map(|p| match p {
-        "SUPER" => "Super", "SHIFT" => "⇧", "CTRL" => "Ctrl", "ALT" => "Alt",
+    let sign = |p: &str| match p {
         "Return" => "⏎", "BackSpace" => "⌫", "Escape" => "Esc", "Prior" => "Page up", "Next" => "Page down",
         "left" => "←", "right" => "→", "up" => "↑", "down" => "↓",
         "comma" => ",", "period" => ".", "slash" => "/", "backslash" => "\\", "semicolon" => ";", "apostrophe" => "'", "grave" => "`",
@@ -156,8 +155,17 @@ pub fn caps(keys: &str) -> Vec<String> {
         "XF86AudioRaiseVolume" => "Volume up", "XF86AudioLowerVolume" => "Volume down", "XF86AudioMute" => "Mute", "XF86AudioMicMute" => "Microphone",
         "XF86AudioPlay" => "Play", "XF86AudioNext" => "Next track", "XF86AudioPrev" => "Previous track", "XF86AudioStop" => "Stop",
         "XF86MonBrightnessUp" => "Brighter", "XF86MonBrightnessDown" => "Darker",
+        p if p.len() == 1 => return p.to_uppercase(),
         p => return names::keypad(p).unwrap_or_else(|| p.trim_start_matches("XF86").to_owned()),
-    }.to_owned()).collect()
+    }.to_owned();
+    // Somebody may have written them in another way.
+    keys.split('+').map(str::trim).filter(|p| !p.is_empty()).map(|p| match p.to_uppercase().as_str() {
+        "SUPER" | "MOD4" | "WIN" => "Super".into(),
+        "SHIFT" => "⇧".into(),
+        "CTRL" | "CONTROL" => "Ctrl".into(),
+        "ALT" | "MOD1" => "Alt".into(),
+        _ => sign(p),
+    }).collect()
 }
 
 #[cfg(test)]
@@ -215,6 +223,7 @@ mod tests {
         assert_eq!(found("volume down"), ["Softer"]);
         assert_eq!((found("  ").len(), found("nobody has this").len()), (all.len(), 0));
         assert_eq!(caps("SUPER + SHIFT + comma"), ["Super", "⇧", ","]);
+        assert_eq!(caps("shift+Mod4 + q"), ["⇧", "Super", "Q"]);
         assert_eq!(caps("XF86Calculator"), ["Calculator"]);
         assert_eq!(caps("CTRL + KP_End"), ["Ctrl", "Num 1"]);
         assert!(caps("").is_empty());
