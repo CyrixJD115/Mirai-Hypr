@@ -59,7 +59,7 @@ Item {
             x: 18; y: 15; width: parent.width - 36; spacing: 9
             Words { caps: true; text: "Notes"; color: Look.second }
             Words { title: true; width: parent.width; elide: Text.ElideRight; text: "First light"; size: root.narrow ? 15 : 19 }
-            Words { width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.3; maximumLineCount: root.narrow ? 3 : 4; elide: Text.ElideRight; color: Look.dim; size: 12; text: "Corners, light, letters and movement change together, and every place between the two ends is one of its own." }
+            Words { width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.3; maximumLineCount: root.narrow ? 2 : 4; elide: Text.ElideRight; color: Look.dim; size: 12; text: "Corners, light, letters and movement change together, and every place between the two ends is one of its own." }
         }
         Row {
             anchors { left: parent.left; leftMargin: 18; bottom: parent.bottom; bottomMargin: 14 }
@@ -84,11 +84,12 @@ Item {
         id: menu
         small: true; solid: 0.92; a: root.part(3)
         anchors { right: parent.right; rightMargin: root.narrow ? 10 : 26; bottom: sheet.bottom }
-        width: root.narrow ? parent.width * 0.4 : Math.min(250, parent.width * 0.32); height: 4 * 25 + 14
+        width: root.narrow ? parent.width * 0.4 : Math.min(250, parent.width * 0.32); height: rows.count * 25 + 14
         Column {
             x: 7; y: 7; width: parent.width - 14
             Repeater {
-                model: [["\u{F0349}", "Search"], ["\u{F03D8}", "Themes"], ["\u{F0493}", "Settings"], ["\u{F0425}", "Power"]]
+                id: rows
+                model: [["\u{F0349}", "Search"], ["\u{F03D8}", "Themes"], ["\u{F0493}", "Settings"], ["\u{F0425}", "Power"]].slice(0, root.narrow ? 3 : 4)
                 Rectangle {
                     id: item
                     required property var modelData

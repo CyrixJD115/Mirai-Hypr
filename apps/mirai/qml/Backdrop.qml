@@ -86,7 +86,7 @@ Item {
             property color second: Look.second
             property color line: Look.line
             blending: false
-            fragmentShader: "qrc:/qml/backdrop.frag.qsb"
+            fragmentShader: "qrc:/art/backdrop.frag.qsb"
         }
     }
     Loader { // without a graphics card

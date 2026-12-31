@@ -6,8 +6,11 @@ fn main() {
     for cut in ["Light", "Regular", "Medium", "Bold"] {
         app = app.file(format!("../../shell/assets/fonts/SpaceGrotesk-{cut}.ttf"), &format!("art/SpaceGrotesk-{cut}.font"));
     }
-    app
-        .file("../../shell/shaders/holo.frag.qsb", "art/holo.frag.qsb")
+    // By a name that is the same in Pawprint, which has these pieces of `qml` too.
+    for name in ["backdrop", "picture", "ring", "wave"] {
+        app = app.file(format!("qml/{name}.frag"), &format!("art/{name}.frag"));
+    }
+    app.file("../../shell/shaders/holo.frag.qsb", "art/holo.frag.qsb")
         .file("../../shell/shaders/icon.frag.qsb", "art/icon.frag.qsb")
         .file("../../shell/assets/mirai-mark.svg", "art/mirai.svg")
         .build();

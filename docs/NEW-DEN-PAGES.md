@@ -72,7 +72,7 @@ before you build it: this list says what, not how.
 
 ## Hologram, Sounds, Fyzen Explorer
 
-- [x] Hologram: preview with Replay that turns back halfway, rows. [ ] “Hear the voice”, “Play the startup”.
+- [x] Hologram: the scale from modern to futuristic with a small desktop as its sample, each part by itself, rows. [ ] “Hear the voice”, “Play the startup”.
 - [ ] Sounds: a button to hear each group, the switch for key sounds, which builds its plugin.
 - [ ] Fyzen Explorer: missing, or its version, Fyzen's settings, open it.
 

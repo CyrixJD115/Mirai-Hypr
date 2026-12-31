@@ -138,7 +138,7 @@ fn entry<'a>(a: &'a App, i: usize, r: &'a Row, s: f32, k: Skin) -> E<'a> {
     let late = left <= 5.0;
     let copied = a.flash.filter(|(n, t)| *n == i && a.now.saturating_duration_since(*t) < Duration::from_millis(1500)).is_some();
     let ring = Ring { value: (left / r.period as f64) as f32, size: 46.0, width: 2.6, segments: 15, skin: k, danger: late };
-    let inside: E = if copied { text(icon::CHECK).size(17).font(FONT).color(k.good).into() } else { label(format!("{}", left.ceil() as u32), 11.0, if late { k.danger } else { k.dim }) };
+    let inside: E = if copied { text(icon::CHECK).size(17).font(fur_ui::MONO).color(k.good).into() } else { label(format!("{}", left.ceil() as u32), 11.0, if late { k.danger } else { k.dim }) };
     let name = if r.issuer.is_empty() || r.name.contains(&r.issuer) { r.name.clone() } else { format!("{} · {}", r.issuer, r.name) };
     let tone = if copied { k.good } else if late { k.danger } else { k.fg };
     let main = button(row![stack![ring.view(), container(inside).center(46)], column![label(name, 12.0, k.dim), thin(digits(&r.code), 27.0, tone)].spacing(1)].spacing(16).align_y(Center))
@@ -172,7 +172,7 @@ fn codes(a: &App) -> E<'_> {
     let (_, k) = a.arriving(0);
     let form = a.form;
     let search = text_input("which one…", &a.search).id(Input::Search.id()).on_input(move |t| Message::Type(form, Input::Search, t)).on_submit(Message::Submit(form)).size(15).font(FONT).padding([10, 10]).style(input_style(k));
-    let bar = row![text(SEARCH).size(17).color(k.dim).font(FONT), search, press(k, Tone::Main, icon::PLUS, "Add", Some(Message::Ask(Dialog::Add)))].spacing(8).align_y(Center);
+    let bar = row![text(SEARCH).size(17).color(k.dim).font(fur_ui::MONO), search, press(k, Tone::Main, icon::PLUS, "Add", Some(Message::Ask(Dialog::Add)))].spacing(8).align_y(Center);
     let found = a.found();
     let list: E = if a.rows.is_empty() {
         container(wrap("The den is empty. Add an account, or import in Settings.", 13.0, k.dim)).padding(40).into()

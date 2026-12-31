@@ -38,6 +38,6 @@ Item {
         property real edge: root.begun && !root.soft ? 0.75 * Math.sqrt(1 - root.t) : 0
         property real pull: root.begun && !root.soft ? 7 * (1 - root.t) * (1 - Look.soft) : 0
         property color accent: Look.accent
-        fragmentShader: "qrc:/qml/wave.frag.qsb"
+        fragmentShader: "qrc:/art/wave.frag.qsb"
     }
 }

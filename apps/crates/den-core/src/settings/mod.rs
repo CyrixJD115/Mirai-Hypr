@@ -528,6 +528,11 @@ impl Store {
         style::of(&self.desktop)
     }
 
+    /// All that is chosen in `hypr-shell.json`, as it stands there.
+    pub fn desktop_values(&self) -> &Map<String, Value> {
+        &self.desktop
+    }
+
     /// What the hologram in kitty takes of it: see [`crate::kitty::shares`].
     pub fn kitty_shares(&self) -> Map<String, Value> {
         crate::kitty::shares(&self.desktop)

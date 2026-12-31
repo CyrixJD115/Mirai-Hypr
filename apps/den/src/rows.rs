@@ -102,7 +102,7 @@ pub fn line<'a>(den: &'a Den, s: &Setting, v: Value, set: bool, k: Skin) -> El<'
     let mut name = row![label(s.title.clone(), 14.0, k.fg)].spacing(9).align_y(Center);
     if set {
         name = name.push(iced::widget::tooltip(
-            button(text(icon::RESET).size(14).font(FONT)).padding([0, 3]).on_press(Message::Reset(s.id.clone())).style(fur_ui::widgets::press_style(k, Tone::Quiet)),
+            button(text(icon::RESET).size(14).font(fur_ui::MONO)).padding([0, 3]).on_press(Message::Reset(s.id.clone())).style(fur_ui::widgets::press_style(k, Tone::Quiet)),
             container(label("Back to the default", 11.0, k.fg)).padding([6, 11]).panel(k, 10.0),
             iced::widget::tooltip::Position::Top,
         ));

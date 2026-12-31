@@ -2,6 +2,7 @@
 
 use crate::app::{Den, Message, Page};
 use den_core::settings::Store;
+use den_core::style::Style;
 use fur_ui::holo::{Panel, Reveal};
 use fur_ui::motion::progress;
 use fur_ui::widgets::{El, Tone, arrive, caps, icon, label, press};
@@ -9,11 +10,8 @@ use iced::widget::{column, container, row};
 use iced::{Center, Fill};
 use std::time::{Duration, Instant};
 
-pub fn configure(store: &Store, reveal: Reveal) {
-    let strength = |id| store.get(id).as_f64().unwrap_or(1.0) as f32;
-    fur_ui::holo::choose(store.get("desktop:hologram") == true);
-    fur_ui::holo::effects(reveal, strength("desktop:holoGlow"), store.get("desktop:holoDots") == true);
-    fur_ui::holo::frame(store.get("desktop:holoFrame") == "heavy", strength("desktop:holoLine"));
+pub fn configure(store: &Store) {
+    fur_ui::holo::wear(&Style::read(store.desktop_values()));
 }
 
 /// As fast as the screen.
@@ -34,17 +32,13 @@ impl Motion {
         let fps = den_core::tuner::app_fps(store, &live);
         let number = |name, fallback| store.get(name).as_f64().unwrap_or(fallback) as f32;
         let speed = number("desktop:motionSpeed", 1.0).clamp(0.25, 3.0);
-        let ms = number("desktop:holoDuration", 520.0).clamp(120.0, 1200.0);
+        let style = Style::read(store.desktop_values());
         Self {
             on: store.get("desktop:motion") != false && fps > 0.0,
             speed,
             fps,
-            duration: Duration::from_millis(ms.round() as u64),
-            reveal: if store.get("desktop:hologram") == true {
-                Reveal::from(store.get("desktop:holoReveal").as_str().unwrap_or_default())
-            } else {
-                Reveal::Fade
-            },
+            duration: Duration::from_millis(style.duration.round() as u64),
+            reveal: style.reveal.as_str().into(),
         }
     }
 
@@ -135,7 +129,7 @@ impl SampleWindow {
     fn new() -> Self {
         use den_core::settings::Kind;
         let store = Store::open();
-        configure(&store, Reveal::Fade);
+        configure(&store);
         let mut labels = vec![];
         if den_core::hypr::request("vortex").is_ok_and(|s| s.starts_with("vortex: on")) {
             for (title, direction) in [("Open", "open"), ("Close", "close")] {

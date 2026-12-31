@@ -15,7 +15,7 @@ if [ "${1:-}" != --inside ]; then
     echo '{"startup":"none","voice":"off","theme":"furarchy-midnight","holoDuration":840}' >"$out/settings.json"
     SHELL_DIR="$out/shell" DESKTOP_JSON="$out/settings.json" PART=run \
         RUN='ROOT="$ROOT" bash "$ROOT/apps/den/tests/appearance.sh" --inside' \
-        timeout 100 tests/shell.sh "$out"
+        timeout 130 tests/shell.sh "$out"
     grep -q 'Den checks passed' "$out/run.log"
     exit
 fi
@@ -57,6 +57,17 @@ preview=$!
 shot window 1.2
 hyprctl -j clients | jq -e 'any(.[]; .title == "Den · Window preview")'
 wait "$preview"
+# From modern to futuristic, and the row that says so.
+click 462 426
+for at in 0 12 25 38 50 75; do
+    "$den" set desktop:holoStyle "$at"
+    shot "style-$at" 1.6
+done
+"$den" set desktop:styleType modern
+"$den" set desktop:holoStyle futuristic
+"$den" get desktop:holoStyle | grep -q 100
+"$den" get desktop:hologram | grep -q true
+shot style-letters 1.6
 hyprctl dispatch 'hl.dsp.window.resize({x = 860, y = 580, relative = false})'
 shot compact
 kill -0 "$pid"

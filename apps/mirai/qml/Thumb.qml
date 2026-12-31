@@ -37,7 +37,7 @@ Item {
             property vector2d size: Qt.vector2d(width, height)
             property vector2d part: Qt.vector2d(Math.min(1, 1 / wide), Math.min(1, wide))
             property var picture: art
-            fragmentShader: "qrc:/qml/picture.frag.qsb"
+            fragmentShader: "qrc:/art/picture.frag.qsb"
         }
     }
 }

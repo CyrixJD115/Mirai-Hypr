@@ -142,7 +142,7 @@ def window():
         for how in ({"hologram": False}, {"motion": False}):
             (d.config / "hypr-shell.json").write_text(json.dumps({"theme": "mirai", "tuner": False} | how))
             code, log = d.run(program, [say("[Look.hologram, Look.motion, Look.opening]"), 'hand.tap("nav Alerts")', "0", "0", say("here.name + part(9)")])
-            check(f"with {how}", ("SAID false,true,520" if "hologram" in how else "SAID true,false,0") in log and "SAID Alerts1" in log and log.count("\n") == 2, log)
+            check(f"with {how}", ("SAID false,true,180" if "hologram" in how else "SAID true,false,0") in log and "SAID Alerts1" in log and log.count("\n") == 2, log)
 
 only = sys.argv[3:]
 if not only or "window" in only: window()

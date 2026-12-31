@@ -25,7 +25,7 @@ Item {
             property real split: Look.split
             property color tone: root.tone
             property color line: Look.fade(Look.line, 0.85)
-            fragmentShader: "qrc:/qml/ring.frag.qsb"
+            fragmentShader: "qrc:/art/ring.frag.qsb"
         }
     }
     Loader { // without a graphics card

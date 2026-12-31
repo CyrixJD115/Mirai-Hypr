@@ -76,7 +76,7 @@ Item {
         id: slide
         Row {
             spacing: 12
-            Slide { id: bar; from: root.s.min; to: root.s.max; step: root.s.step; value: Number(root.v ?? root.s.min); tone: root.tone; Accessible.name: root.s.title; onMoved: n => root.chosen(n) }
+            Slide { id: bar; width: Math.max(110, Math.min(210, root.room - 314)); from: root.s.min; to: root.s.max; step: root.s.step; value: Number(root.v ?? root.s.min); tone: root.tone; Accessible.name: root.s.title; onMoved: n => root.chosen(n) }
             Words { number: true; width: 82; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter; color: Qt.colorEqual(root.tone, Look.dim) ? Look.dim : Look.fg; text: root.says ? root.says(bar.shown, bar.held) : Look.number(bar.shown, root.s.step, root.s.unit) }
         }
     }
