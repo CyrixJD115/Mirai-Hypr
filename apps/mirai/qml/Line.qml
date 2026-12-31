@@ -17,7 +17,7 @@ Item {
     readonly property string kind: s.kind ?? ""
     readonly property real room: width - 36
     readonly property bool wide: kind === "places" || kind === "text" && ((s.hint ?? "").length > 24 || root.s.key.endsWith("Prompt"))
-    readonly property bool below: wide || kind === "choice" && (control.item?.needed ?? 0) > Math.max(215, Math.min(530, room - 190))
+    readonly property bool below: wide || (kind === "number" || kind === "text") && room < 470 || kind === "choice" && (control.item?.needed ?? 0) > Math.max(215, Math.min(530, room - 190))
     property bool open: false       // the colours
     property real pulse: 0          // found by searching: it is lit for a moment
     function light() { if (Look.motion) glow.restart(); else { pulse = 1; still.restart() } }

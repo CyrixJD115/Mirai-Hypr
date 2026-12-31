@@ -2,10 +2,15 @@
 //! belong to the system: [`apply`] runs as root, after a password, and
 //! trusts nothing it is told.
 
+use crate::job::{Ear, STOPPED};
+use crate::settings::Kind;
 use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
 use std::collections::BTreeMap;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
+use std::time::Duration;
 
 /// What the user wants to be different. What is left out stays.
 #[derive(Clone, PartialEq, Debug, Default, Serialize, Deserialize)]
@@ -40,6 +45,165 @@ const MENU_FILE: &str = "etc/default/grub";
 
 /// Colours a design may take from the desktop, and the pack's names for them.
 pub const COLORS: [(&str, &str); 8] = [("accent", "accent"), ("accent2", "blue"), ("rose", "red"), ("bg", "background"), ("ink", "darker_background"), ("fg", "foreground"), ("steel", "muted"), ("dim", "dark_foreground")];
+
+/// The options of a design that Den knows: key, title, help.
+pub const OPTIONS: [(&str, &str, &str); 6] = [
+    ("clock24", "24-hour clock", ""),
+    ("ambient", "Living backdrop", "Glow and slow movement"),
+    ("reducedMotion", "Less movement", "No start sequence"),
+    ("showBattery", "Battery", ""),
+    ("effects", "Effects", "Grid, rings and scan lines"),
+    ("preferredSession", "Session chosen first", "Empty is the one used last"),
+];
+
+pub fn kind_of(key: &str) -> Kind {
+    match key {
+        "effects" => Kind::Choice { of: [("high", "All"), ("low", "Few"), ("off", "None")].map(|(v, n)| (json!(v), n.into())).into() },
+        "preferredSession" => Kind::Text { hint: "hyprland".into() },
+        _ => Kind::Switch,
+    }
+}
+
+impl Login {
+    /// Whether Den knows the options of this design.
+    pub fn is_known(&self) -> bool {
+        self.options.contains_key("effects")
+    }
+
+    pub fn value(&self, key: &str) -> Value {
+        let v = self.options.get(key).map_or("", String::as_str);
+        if kind_of(key) == Kind::Switch { json!(v == "true") } else { json!(v) }
+    }
+
+    pub fn set(&mut self, key: &str, v: &Value) -> Result<(), String> {
+        if !OPTIONS.iter().any(|o| o.0 == key) {
+            return Err(format!("a login screen has no '{key}' here"));
+        }
+        let v = kind_of(key).check(v)?;
+        self.options.insert(key.into(), v.as_str().map_or_else(|| v.to_string(), |s| s.trim().to_owned()));
+        Ok(())
+    }
+
+    /// Another design, with what was chosen for it before.
+    pub fn of(root: &Path, theme: &str) -> Self {
+        Self { theme: theme.into(), options: options(&login_dir(root, theme)) }
+    }
+
+    /// Take the colours of a pack or, without one, the design's own.
+    pub fn dress(&mut self, root: &Path, pack: Option<&BTreeMap<String, String>>) {
+        let dir = login_dir(root, &self.theme);
+        let own = ini(&std::fs::read_to_string(dir.join("theme.conf")).unwrap_or_default());
+        for (theirs, ours) in COLORS {
+            if let Some(v) = pack.map_or_else(|| own.get(theirs), |p| p.get(ours)) {
+                self.options.insert(theirs.into(), v.clone());
+            }
+        }
+    }
+
+    /// Only what Den knows is worth writing.
+    pub fn known(&self) -> BTreeMap<String, String> {
+        self.options.iter().filter(|(k, _)| COLORS.iter().any(|c| c.0 == *k) || OPTIONS.iter().any(|o| o.0 == *k)).map(|(k, v)| (k.clone(), v.clone())).collect()
+    }
+}
+
+/// `furarchy-v4-vortex-greeter` for people.
+pub fn nice(name: &str) -> String {
+    name.trim_end_matches("-greeter").replace('-', " ")
+}
+
+/// Where the system's files are looked for. Only [`apply_as_root`] writes any, and always the real ones.
+pub fn root() -> PathBuf {
+    std::env::var_os("DEN_ROOT").filter(|r| !r.is_empty()).map_or_else(|| "/".into(), PathBuf::from)
+}
+
+/// A picture that a design brings of itself.
+pub fn picture(dir: &Path) -> Option<PathBuf> {
+    let about = ini(&std::fs::read_to_string(dir.join("metadata.desktop")).unwrap_or_default());
+    let named = about.get("Screenshot").filter(|s| !s.is_empty() && !s.split('/').any(|p| p == "..")).map(|s| dir.join(s.trim_start_matches('/')));
+    named.into_iter().chain(["preview.png", "preview-unlock.png", "background.png", "bg.png"].map(|f| dir.join(f))).find(|p| p.is_file())
+}
+
+pub fn splash_dir(root: &Path, name: &str) -> PathBuf {
+    root.join(SPLASHES).join(name)
+}
+
+pub fn menu_dir(root: &Path, name: &str) -> PathBuf {
+    root.join(MENUS).join(name)
+}
+
+/// What is in force, and what there is to choose from.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Seen {
+    pub login: Login,
+    pub splash: String,
+    pub menu: Menu,
+    pub logins: Vec<String>,
+    pub splashes: Vec<String>,
+    pub menus: Vec<String>,
+}
+
+pub fn look(root: &Path) -> Seen {
+    let (login, splash, menu) = now(root);
+    Seen { login, splash, menu, logins: logins(root), splashes: splashes(root), menus: menus(root) }
+}
+
+/// Ask for the password, then let `den` do it as root.
+pub fn ask_root(den: &Path, w: &Wish) -> Result<(), String> {
+    let mut child = Command::new("pkexec").arg(den).arg("apply-as-root").stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::piped()).spawn().map_err(|e| format!("pkexec: {e}"))?;
+    let text = serde_json::to_vec(w).map_err(|e| e.to_string())?;
+    // It may be gone before it has read all of it; how it ended says more.
+    let _ = child.stdin.take().ok_or("no way in")?.write_all(&text);
+    let out = child.wait_with_output().map_err(|e| e.to_string())?;
+    match out.status.code() {
+        Some(0) => Ok(()),
+        Some(126 | 127) => Err("Nothing was changed: no password was given.".into()),
+        _ => Err(String::from_utf8_lossy(&out.stderr).trim().trim_start_matches("den: ").to_owned()),
+    }
+}
+
+/// The other end of [`ask_root`].
+pub fn apply_as_root() -> Result<(), String> {
+    use std::os::unix::fs::MetadataExt;
+    if std::fs::metadata("/proc/self").map_err(|e| e.to_string())?.uid() != 0 {
+        return Err("this part is for root; use the window".into());
+    }
+    let mut text = String::new();
+    std::io::stdin().take(65536).read_to_string(&mut text).map_err(|e| e.to_string())?;
+    apply(Path::new("/"), &serde_json::from_str(&text).map_err(|e| e.to_string())?)
+}
+
+fn copy(from: &Path, to: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(to)?;
+    for e in std::fs::read_dir(from)?.flatten() {
+        let (a, b) = (e.path(), to.join(e.file_name()));
+        if a.is_dir() { copy(&a, &b)? } else { std::fs::copy(&a, &b).map(|_| ())? }
+    }
+    Ok(())
+}
+
+/// The login screen in a window, from a copy with the new options.
+pub fn preview(root: &Path, l: &Login, ear: &dyn Ear) -> Result<(), String> {
+    if !plain(&l.theme) {
+        return Err("choose a design first".into());
+    }
+    let cache = std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".cache/den/login")).ok_or("there is no home")?;
+    let to = cache.join(&l.theme);
+    copy(&login_dir(root, &l.theme), &to).map_err(|e| format!("{}: {e}", l.theme))?;
+    std::fs::write(to.join("theme.conf.user"), user_conf(&l.known())?).map_err(|e| e.to_string())?;
+    let mut child = Command::new("sddm-greeter-qt6").args(["--test-mode", "--theme"]).arg(&to).env("QML_XHR_ALLOW_FILE_READ", "1").stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().map_err(|e| format!("sddm-greeter-qt6: {e}"))?;
+    let end = loop {
+        if let Some(end) = child.try_wait().map_err(|e| e.to_string())? {
+            break end;
+        }
+        if ear.off() {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(STOPPED.into());
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    };
+    if end.success() || end.code().is_none() { Ok(()) } else { Err("the preview ended with an error".into()) }
+}
 
 fn plain(name: &str) -> bool {
     !name.is_empty() && name.len() <= 80 && !name.starts_with(['.', '-']) && name.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
@@ -216,6 +380,29 @@ pub fn apply(root: &Path, w: &Wish) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_design_and_its_colours() {
+        let root = std::env::temp_dir().join(format!("den-dress-{}", std::process::id()));
+        let dir = login_dir(&root, "one");
+        std::fs::create_dir_all(dir.join("preview")).unwrap();
+        for (f, t) in [("Main.qml", ""), ("metadata.desktop", "[SddmGreeterTheme]\nName=One\nScreenshot=preview/one.png\n"), ("preview/one.png", "x"), ("theme.conf", "[General]\naccent=#112233\neffects=high\nfont=X\n"), ("theme.conf.user", "[General]\naccent=#445566\n")] {
+            std::fs::write(dir.join(f), t).unwrap();
+        }
+        let mut l = Login::of(&root, "one");
+        assert_eq!((l.is_known(), l.options["accent"].as_str(), picture(&dir)), (true, "#445566", Some(dir.join("preview/one.png"))));
+        l.dress(&root, Some(&[("accent".to_owned(), "#ffffff".to_owned())].into()));
+        assert_eq!(l.options["accent"], "#ffffff");
+        l.dress(&root, None);
+        assert_eq!(l.options["accent"], "#112233", "the design's own, not what was chosen before");
+        l.set("clock24", &json!(true)).unwrap();
+        assert!(l.set("effects", &json!("much")).is_err() && l.set("font", &json!("x")).is_err());
+        assert_eq!((l.value("clock24"), l.value("effects")), (json!(true), json!("high")));
+        assert_eq!(l.known().keys().collect::<Vec<_>>(), ["accent", "clock24", "effects"], "nothing that Den does not know");
+        std::fs::write(dir.join("metadata.desktop"), "Screenshot=../../../secret\n").unwrap();
+        assert_eq!(picture(&dir), None);
+        std::fs::remove_dir_all(&root).unwrap();
+    }
 
     #[test]
     fn changes_only_what_was_asked() {

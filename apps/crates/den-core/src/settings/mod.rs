@@ -162,6 +162,7 @@ fn shell_default(id: &str) -> Value {
         "desktop:gameThermal" => json!(false),
         "desktop:gameCurve" => crate::tuner::to_json(crate::gaming::thermal::DEFAULT),
         "desktop:wallpaperFolder" => json!("~/Pictures/Wallpapers"),
+        "desktop:addons" => json!({}),
         "desktop:ambientFps" => json!(24),
         "desktop:hologram" | "desktop:holoDots" | "desktop:motionGames" | "desktop:startupParts" => json!(true),
         "desktop:holoGlow" | "desktop:holoLine" | "desktop:motionSpeed" | "desktop:readingsEvery" | "desktop:voiceSpeed" => json!(1.0),
@@ -1144,6 +1145,18 @@ mod tests {
         let d = std::env::temp_dir().join(format!("den-settings-{}-{test}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         (Store::at(d.join("config"), d.join("state"), false), d)
+    }
+
+    #[test]
+    fn the_first_add_on_can_be_undone_for_good() {
+        let (mut s, d) = store("addons");
+        s.change("desktop:addons", "Snow on", json!({ "snow": { "on": true, "set": {} } })).unwrap();
+        s.flush();
+        s.undo().unwrap();
+        s.read_again();
+        assert_eq!(s.desktop_value("addons"), json!({}), "the file keeps what it is not told about");
+        drop(s);
+        std::fs::remove_dir_all(d).unwrap();
     }
 
     #[test]

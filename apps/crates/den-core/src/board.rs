@@ -2,7 +2,7 @@
 //! `den`, the watcher and the shell all read. Small files, one for each thing;
 //! those of a program that is gone do not count.
 
-use crate::agents::{ACTS, Act, Entry};
+use crate::agents::{Act, Entry};
 use crate::events::{Reaction, Step};
 use crate::runner::{ENGINES, How, Run};
 use crate::settings::Store;
@@ -330,15 +330,22 @@ pub struct Board {
     agents: Vec<Who>,
 }
 
+/// What it is made from.
+pub fn files() -> [PathBuf; 6] {
+    let state = crate::state_dir();
+    [dir(), state.join("plans.json"), state.join("agent-runs.jsonl"), state.join("den-history.json"), crate::agents::log_file(), crate::config_dir().join("furarchy/reactions.json")]
+}
+
 /// Changes when something on the board may have; cheap enough to ask often.
 pub fn stamp() -> Vec<Option<SystemTime>> {
-    let state = crate::state_dir();
-    let files = [dir(), state.join("plans.json"), state.join("agent-runs.jsonl"), state.join("den-history.json"), crate::agents::log_file(), crate::config_dir().join("furarchy/reactions.json")];
-    files.iter().map(|f| f.metadata().and_then(|m| m.modified()).ok()).collect()
+    files().iter().map(|f| f.metadata().and_then(|m| m.modified()).ok()).collect()
 }
 
 pub fn look() -> Board {
-    let store = Store::open();
+    look_in(&Store::open())
+}
+
+pub fn look_in(store: &Store) -> Board {
     let did: Vec<Entry> = crate::agents::seen(60).into_iter().rev().collect();
     let runs: Vec<Run> = crate::runner::runs(20).into_iter().rev().collect();
     let who: std::collections::BTreeSet<&str> = did.iter().map(|e| e.agent.as_str()).chain(runs.iter().map(|r| r.by.as_str())).collect();
@@ -348,7 +355,7 @@ pub fn look() -> Board {
         c.name.split_once(": ").is_some_and(|(w, _)| who.contains(w)) && !past[i + 1..].iter().any(|l| l.touches(c))
     }).take(12).map(|(_, c)| Undoable { id: c.id.clone(), name: c.name.clone(), at: c.at }).collect();
     Board {
-        asks: all::<Asked>("ask").into_iter().map(|(id, it)| Question { id, wants: ACTS.iter().find(|a| a.0 == it.act).map_or("", |a| a.1), it }).collect(),
+        asks: all::<Asked>("ask").into_iter().map(|(id, it)| Question { id, wants: it.act.title(), it }).collect(),
         working: working().into_iter().map(|(id, it)| With { id, it }).collect(),
         plans: plans(store.reactions(), &Diary::open(), when::now()),
         agents: ENGINES.iter().filter(|e| crate::runner::installed(e.0)).map(|e| Who { id: e.1, title: e.2 }).collect(),

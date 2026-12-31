@@ -15,6 +15,7 @@ pub mod film;
 pub mod gaming;
 pub mod greet;
 pub mod hypr;
+pub mod job;
 pub mod kitty;
 pub mod ambience;
 pub mod lch;

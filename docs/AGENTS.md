@@ -88,6 +88,9 @@ No more than two such tasks run at once. A planned one waits for a free place.
 - what agents changed, each with **Undo**, also when it was not the latest change
 - the tasks that are done, and each step that agents took
 
+**Den → Agents** has the same beside the rules, connects agents and takes them away again. Whatever
+would become free there without a press on **Allow**, such as more trust as a whole, asks first.
+
 `den agent board` prints the same as JSON, and `board follow` a line for each change.
 `den agent stop ID` and `den agent answer ID yes|always|no` act on it.
 

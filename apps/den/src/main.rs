@@ -92,7 +92,7 @@ den: control the Mirai desktop
   den agent board | stop ID    what agents do right now, and an end to it
   den agents              what agents did on the desktop
   den about               what Mirai is, where it comes from and who makes it
-  den lock                lock the screen
+  den lock                lock the screen | den lock preview    see it in a window
   den startup             play the power-up again
   den preview             open and close a sample window
   den game [doctor]       display, cooling, profiles and launch checks (doctor adds local package updates)
@@ -287,7 +287,8 @@ fn act(words: &[&str], json: bool) -> Result<(), String> {
         }),
         ["look", "save", name] => looks::save(&Store::open(), name),
         ["look", name] => looks::wear(&mut Store::open(), name),
-        ["apply-as-root"] => login::as_root(),
+        ["apply-as-root"] => den_core::greet::apply_as_root(),
+        ["lock", "preview"] => tell_shell(&["lock", "preview"]),
         ["mcp"] => mcp::serve(),
         ["watch"] => watch::run(),
         ["game"] | ["game", "doctor"] => game::report(words.len() == 2, json),
@@ -585,7 +586,7 @@ fn widget(args: &[&str], json: bool) -> Result<(), String> {
 fn plugin(name: &str, on: bool, by: &str) -> Result<(), String> {
     let mut s = Store::open();
     s.by = by.into();
-    plugs::switch(&mut s, name, on)
+    plugins::switch(&mut s, name, on)
 }
 
 /// Build and try a plugin each time its source changes.
