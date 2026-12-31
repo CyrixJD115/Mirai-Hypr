@@ -28,6 +28,12 @@ them from your next start. Until then, or without them, in a terminal:
     den about               # what Mirai is, where it comes from and who makes it
     den help                # everything else
 
+Pictures, films and the words on the screen, without opening a window. Ask the user first:
+
+    pawprint window --no-window             # also: screen, all, panel Dock, area "X,Y WxH"; prints the file
+    pawprint words screen --no-window       # the words; codes reads QR codes
+    pawprint record screen --no-window      # then: record stop --no-window, record state
+
 Do not edit these files by hand while the desktop runs, Den writes them too:
 `~/.config/furarchy/hypr-shell.json`, `~/.config/furarchy/shell/config.json`,
 `~/.config/hypr/den.lua`. The user's own Hyprland settings are in

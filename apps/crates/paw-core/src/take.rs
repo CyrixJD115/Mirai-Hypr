@@ -279,6 +279,30 @@ pub fn find(what: &What, desk: &Desk) -> Result<Found, String> {
     })
 }
 
+/// Hyprland leaves the pointer out of a window's picture. It is what differs between two
+/// pictures of the screen around it, one with it and one without.
+fn point(im: &mut RgbaImage, window: &Thing, whole: Place, desk: &Desk) {
+    let Ok(at) = den_core::hypr::json("cursorpos") else { return };
+    let (x, y) = (at["x"].as_f64().unwrap_or(f64::MIN), at["y"].as_f64().unwrap_or(f64::MIN));
+    // It may be over another window that lies above this one.
+    if desk.at(x, y).is_none_or(|t| t.id != window.id) {
+        return;
+    }
+    let Some(around) = (Place { x: x - 48.0, y: y - 48.0, w: 96.0, h: 96.0 }).within(&window.place) else { return };
+    let look = |pointer| cut(&screens(desk.screens.iter().filter(|s| s.place.has(x, y)), pointer)?, around);
+    let (Ok((with, scale)), Ok((without, _))) = (look(true), look(false)) else { return };
+    let own = f64::from(im.width()) / whole.w.max(1.0);
+    if with.dimensions() != without.dimensions() || (own - scale).abs() > 0.01 {
+        return;
+    }
+    let from = [(around.x - whole.x) * scale, (around.y - whole.y) * scale].map(|v| v.round().max(0.0) as u32);
+    for (px, py, p) in with.enumerate_pixels().filter(|(x, y, p)| without.get_pixel(*x, *y) != *p) {
+        if let Some(to) = im.get_pixel_mut_checked(px + from[0], py + from[1]) {
+            *to = *p;
+        }
+    }
+}
+
 pub fn take(what: &What, how: &How) -> Result<Shot, String> {
     if !wait(how.delay, &AtomicBool::new(false)) {
         return Err("called off".into());
@@ -295,9 +319,12 @@ pub fn take(what: &What, how: &How) -> Result<Shot, String> {
         Found::Window(t) => {
             let about = dress::Window::ask(&t.id)?;
             let alone = || -> Result<RgbaImage, String> {
-                let pointer: &[&str] = if how.pointer { &["-c"] } else { &[] };
-                let png = answer(grim(&[pointer, &["-T", &about.stable, "-t", "png", "-l", "1", "-"]].concat())?)?;
-                image::load_from_memory(&png).map(|i| i.to_rgba8()).map_err(|e| e.to_string())
+                let png = answer(grim(&["-T", &about.stable, "-t", "png", "-l", "1", "-"])?)?;
+                let mut image = image::load_from_memory(&png).map(|i| i.to_rgba8()).map_err(|e| e.to_string())?;
+                if how.pointer {
+                    point(&mut image, &t, about.place, &desk);
+                }
+                Ok(image)
             };
             let (image, place) = match alone() {
                 Ok(image) => (image, about.place),

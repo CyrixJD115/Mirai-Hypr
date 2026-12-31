@@ -81,7 +81,7 @@ to a separate shortcut for direct access to the picker.
   or SauceNAO through the browser. Only the chosen image or crop is submitted.
   The helper strips metadata and skips public image hosts. It uses ImageMagick,
   `grim`, `wl-clipboard`, and Zenity or KDialog for file selection.
-  **Copy text locally** uses Tesseract and installed language packs.
+  **Copy text locally** uses Tesseract and installed language packs, through [Pawprint](PAWPRINT.md) when it is installed.
 * **Music ID** listens to system audio or the microphone on request. SongRec
   sends a fingerprint to Shazam. Optional AudD sends up to ten seconds of audio
   and needs FFmpeg and `AUDD_API_TOKEN` in the shell environment. Both

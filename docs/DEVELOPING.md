@@ -18,7 +18,7 @@ Read [AGENTS.md](../AGENTS.md) first: it has the rules for everyone who changes 
 ## Apps
 
 `apps/` holds the desktop's Rust programs. Fyzen Explorer and Skulk use Qt 6
-and QML. Den, Lupus Guard and Pawprint use Iced. Run `./install.sh --apps-only`
+and QML, Mirai Den and Pawprint use Rt. Den's old window and Lupus Guard use Iced. Run `./install.sh --apps-only`
 for the suite. The older `apps/install.sh` command remains available for
 scripts. See the [app plan](APP-PLAN.md) and [what is planned](ROADMAP.md).
 
@@ -26,7 +26,8 @@ scripts. See the [app plan](APP-PLAN.md) and [what is planned](ROADMAP.md).
 - `crates/fur-ui`: the shared look: colours, motion, widgets, and the backdrop (`scene.wgsl`,
   one shader pass). It follows the desktop's theme and stands still when the window is not in use.
 - `den/`: the control app (Super+,) and the `den` command. The shell needs it: it lists and applies themes.
-- `pawprint/`: takes a picture of the screen, marks it up and frames it. `paint.rs` has all drawing.
+- `crates/paw-core`: takes pictures and films of the screen and reads words, without a window. `paint.rs` has all drawing.
+- `pawprint/`: its windows. See [the guide](PAWPRINT.md).
 - [Fyzen Explorer](https://github.com/CyrixJD115/Fyzen-Explorer) browses files in stacks, lists, grids or server racks. It has
   a repository of its own and is a submodule in `apps/fyzen-explorer`: change it there, then
   see [below](#take-a-newer-fyzen-explorer).

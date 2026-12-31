@@ -15,3 +15,8 @@ libc = "0.2"
 rqrr = { version = "0.12", default-features = false }
 serde.workspace = true
 serde_json.workspace = true
+
+# It has to start itself, which the usual way of tests does not allow.
+[[test]]
+name = "film"
+harness = false

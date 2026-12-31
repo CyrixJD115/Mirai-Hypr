@@ -84,6 +84,11 @@ f=$(paw window "$Y" --no-window); cp "$f" border.png
 check "with its border" '[ "$(size "$f")" = 304x204 ] && [ "$(pixel "$f" 0,0)" = 0,0,0,0 ] && [ "$(pixel "$f" 152,102)" = 192,192,0,255 ]'
 f=$(paw window "$Y" --no-window --shadow); cp "$f" shadow.png
 check "and a shadow" '[ "$(size "$f")" = 376x276 ] && [ "$(pixel "$f" 188,138)" = 192,192,0,255 ]'
+# Where the pointer is a picture of its own, which it is on the first screen.
+eval "$(hyprctl -j clients | jq -r '.[] | select(.title == "Green") | "X=\(.at[0] + 200) Z=\(.at[1] + 150)"')"
+dsp "hl.dsp.cursor.move({ x = $X, y = $Z })"; sleep .3
+colours() { magick "$1" -crop 30x30+198+148 +repage -unique-colors -format %w info:; }
+check "with the pointer, or without" '[ "$(colours "$(paw window "$G" --no-window --no-border --pointer)")" -gt 3 ] && [ "$(colours "$(paw window "$G" --no-window --no-border)")" = 1 ]'
 move "$Y" -200 950
 check "a window half off the screen is whole" '[ "$(size "$(paw window "$Y" --no-window --no-border)")" = 300x200 ]'
 dsp "hl.dsp.window.move({ window = 'address:$Y', workspace = 5, follow = false })"; sleep .4

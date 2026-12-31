@@ -117,7 +117,8 @@ New with this Den; the old one has its rows.
 
 ## Screenshots, Gaming, Dictation, Lights, Phone
 
-- [ ] Screenshots: 4 shortcuts for Pawprint, to add or show. Rows. Help.
+- [x] Screenshots: 4 shortcuts for Pawprint, to add or show. Rows. Help. New: 10 shortcuts that say what they replace, the film
+  that runs with Hold and End, the last pictures and films (open, copy, folder, trash), languages for reading.
 - [ ] Gaming: readings, which screen, warnings, heat of the last minute, fans, CoolerControl, thermal curve, line for Steam with a check, Game Bar. Rows.
 - [ ] Dictation: switch, shortcut, models to get and use, language; words when Voxtype is missing.
 - [ ] Lights: look for them, glow now, rows; words when OpenRGB is missing.
