@@ -348,12 +348,12 @@ impl<M> Widget<M, iced::Theme, iced::Renderer> for Frame<'_, M> {
         let Some(seen) = b.intersection(viewport) else { return };
         match self.dress {
             Dress::Panel(k, radius) => {
+                let (n, mut over) = (now(), false);
                 if b.width > 2.0 && b.height > 2.0 {
-                    let n = now();
                     let c = Corners::of(&n, radius, b.size());
-                    let sharp = c.sharp() || n.ticks;
-                    if !sharp || n.shadow > 0.02 {
-                        let s = soft(k, &n, c.round, sharp);
+                    over = c.sharp() || n.ticks;
+                    if !over || n.shadow > 0.02 {
+                        let s = soft(k, &n, c.round, over);
                         renderer.fill_quad(renderer::Quad { bounds: b, border: s.border, shadow: s.shadow, snap: false }, s.background.unwrap_or(Color::TRANSPARENT.into()));
                     }
                     renderer.with_translation(Vector::new(b.x, b.y), |r| {
@@ -362,7 +362,12 @@ impl<M> Widget<M, iced::Theme, iced::Renderer> for Frame<'_, M> {
                         r.draw_geometry(f.into_geometry());
                     });
                 }
-                self.inside.as_widget().draw(tree, renderer, theme, style, layout, cursor, viewport);
+                // Iced draws shapes above everything that is plain in the same layer: controls would lie under the panel.
+                if over {
+                    renderer.with_layer(seen, |r| self.inside.as_widget().draw(tree, r, theme, style, layout, cursor, &seen));
+                } else {
+                    self.inside.as_widget().draw(tree, renderer, theme, style, layout, cursor, viewport);
+                }
             }
             Dress::Unfold(_, a, _) if a <= 0.0 => {}
             Dress::Unfold(_, a, reveal) if a >= 1.0 || reveal == Reveal::Fade => self.inside.as_widget().draw(tree, renderer, theme, style, layout, cursor, viewport),
