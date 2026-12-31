@@ -1,13 +1,15 @@
 //! The window: what it knows, what can happen, and how it moves.
 
 use fur_ui::holo::Panel;
-use crate::{performance, animations, extras, fyzen, helpers, home, keys, rows, rules, studio, themes, things, thumbs, login, looks, plugs, system, walls};
+use crate::{performance, animations, extras, fyzen, helpers, home, keys, rows, rules, studio, themes, things, login, looks, plugs, system, walls};
 use den_core::desktop::Look;
 use den_core::machine::{self, Facts, Live, Watcher};
 use den_core::packs::{self, Pack};
 use crate::appearance::{EVERY_FRAME, Motion, Preview};
 use den_core::settings::Store;
+use den_core::studio::Studio as Core;
 use den_core::theme::{self, Palette, folders};
+use den_core::thumbs;
 use fur_ui::motion::{Spring, ease_in_out, ease_out, progress};
 use fur_ui::picker::Hsv;
 use fur_ui::scene::Scene;
@@ -438,7 +440,7 @@ impl Den {
             Page::Rules => beside(rules::open_windows, |w| Message::Rules(rules::Message::Windows(w))),
             Page::Widgets => beside(things::look, |(t, s)| Message::Things(things::Message::Seen(t, s))),
             Page::Agents => beside(helpers::look, |(l, c)| Message::Helpers(helpers::Message::Seen(l, c))),
-            Page::Walls => beside(walls::look, |s| Message::Walls(walls::Message::Screens(s))),
+            Page::Walls => beside(den_core::walls::screens, |s| Message::Walls(walls::Message::Screens(s))),
             Page::Login => beside(login::look, |l| Message::Login(login::Message::Seen(l))),
             Page::System(p) => system::look(p),
             Page::Extras(p) => extras::look(p),
@@ -496,11 +498,11 @@ impl Den {
         wanted.extend(self.worn().into_iter().flat_map(|p| p.wallpapers.clone()));
         wanted.push(self.look.wallpaper.clone());
         wanted.extend(self.walls.found.iter().map(|f| f.small.clone()));
-        wanted.extend(self.draft.iter().flat_map(|d| d.draft.wallpapers.iter().cloned()));
+        wanted.extend(self.draft.iter().flat_map(|d| d.draft().wallpapers.iter().cloned()));
         let new: Vec<_> = wanted.into_iter().filter(|w| !w.is_empty() && self.asked.insert(w.clone())).collect();
         Task::batch(new.into_iter().map(|w| {
             let path = w.clone();
-            beside(move || thumbs::load(path.as_ref()), move |r| Message::Thumb(w.clone(), r))
+            beside(move || thumbs::load(&path), move |r| Message::Thumb(w.clone(), r))
         }))
     }
 
@@ -840,22 +842,16 @@ impl Den {
         match message {
             S::Open(name, copy) => {
                 let base = packs::find(&self.packs, &name).or(self.packs.first());
-                self.draft = base.map(|p| studio::Studio::new(p, copy));
+                self.draft = base.map(|p| studio::Studio::new(Core::new(p, copy)));
                 let go = self.go(Page::Studio);
                 self.paint();
                 return Task::batch([go, self.fetch(), operation::focus("title")]);
             }
             S::Fresh => {
-                let base = self.look.theme.clone();
-                let task = self.studio(S::Open(base, true));
-                if let Some(d) = &mut self.draft {
-                    d.draft.title.clear();
-                    d.draft.logo.clear();
-                    d.draft.wallpaper.clear();
-                    d.draft.wallpapers.clear();
-                    d.draft.mark.clear();
-                }
-                return task;
+                self.draft = self.worn().or(self.packs.first()).map(|p| studio::Studio::new(Core::fresh(p)));
+                let go = self.go(Page::Studio);
+                self.paint();
+                return Task::batch([go, self.fetch(), operation::focus("title")]);
             }
             S::Prompt => {
                 self.say("Prompt copied. Add your idea in your AI tool, then paste the JSON here.", false, false);
@@ -897,38 +893,25 @@ impl Den {
             }
             S::Extract => {
                 if let Some(d) = &self.draft {
-                    let file = d.draft.wallpaper.clone();
-                    return beside(move || crate::extract::from_file(file.as_ref()), |r| Message::Studio(S::Extracted(r)));
+                    let file = d.draft().wallpaper.clone();
+                    return beside(move || den_core::extract::from_file(file.as_ref()), |r| Message::Studio(S::Extracted(r)));
                 }
             }
             S::Save => {
                 let Some(d) = self.draft.as_ref().filter(|d| d.ready()) else { return Task::none() };
-                let draft = d.to_save();
-                match packs::save(&folders(), &draft) {
-                    Err(e) => self.say(e, true, false),
-                    Ok(name) => {
-                        // A changed cover replaces a previous gallery selection.
-                        // Keep personal files and independent monitor choices.
-                        let reset = self.worn().is_some_and(|p| {
-                            p.name == name && p.wallpapers.contains(&self.look.wallpaper)
-                                && (p.wallpaper != draft.wallpaper || !draft.wallpapers.contains(&self.look.wallpaper))
-                        });
-                        self.draft = None;
-                        self.packs = packs::list();
-                        if reset {
-                            let look = Look { wallpaper: String::new(), ..self.look.clone() };
-                            let result = self.store.set_look(&draft.title, &look);
-                            if result.is_err() {
-                                self.changed(result);
-                                return self.go(Page::Themes);
-                            }
-                        }
-                        let go = self.go(Page::Themes);
-                        // A changed picture may have kept its name.
-                        self.asked.retain(|p| !p.contains(&format!("/{name}/")));
-                        return Task::batch([go, self.update(Message::Wear(name))]);
-                    }
+                let result = d.core.save(&mut self.store);
+                if let Ok(title) = &result {
+                    let title = title.clone();
+                    self.draft = None;
+                    self.packs = packs::list();
+                    // A changed picture may have kept its name.
+                    let name = format!("/{}/", self.store.look().theme);
+                    self.asked.retain(|p| !p.contains(&name));
+                    self.say(format!("Wearing {title}."), false, true);
+                    self.changed(result.map(drop));
+                    return Task::batch([self.go(Page::Themes), self.follow()]);
                 }
+                self.changed(result.map(drop));
             }
             S::Cancel => return self.update(Message::Go(Page::Themes)),
             edit => {
@@ -1183,7 +1166,7 @@ impl Den {
     /// While a theme is being made, the window wears it.
     fn paint(&mut self) {
         if let Some(d) = &self.draft {
-            let skin = Skin::from(&Palette::from_colors(&d.draft.colors));
+            let skin = Skin::from(&Palette::from_colors(&d.draft().colors));
             (self.from, self.to) = (skin, skin);
         }
     }
@@ -1233,7 +1216,7 @@ impl Den {
         let t = if self.motion.on { progress(self.wipe.1, self.now, WIPE) } else { 1.0 };
         let far = self.size.width.hypot(self.size.height) + 80.0;
         Scene {
-            logo: self.draft.as_ref().map(|s| s.draft.logo.clone()).or_else(|| self.worn().map(|p| p.logo.clone())).unwrap_or_default(),
+            logo: self.draft.as_ref().map(|s| s.draft().logo.clone()).or_else(|| self.worn().map(|p| p.logo.clone())).unwrap_or_default(),
             time: self.seconds(),
             old: self.from,
             new: self.to,

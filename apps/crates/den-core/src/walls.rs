@@ -1,9 +1,15 @@
-//! Wallpapers: the user's folder, and places to find more.
+//! Wallpapers: the user's folder, places to find more, and putting one on.
 
+use crate::packs::{self, Colors, Draft};
+use crate::settings::Store;
+use crate::{extract, theme};
 use serde::Serialize;
 use serde_json::Value;
+use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Duration;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -89,8 +95,8 @@ fn host(url: &str) -> Option<&str> {
     url.strip_prefix("https://")?.split(['/', '?', '#']).next()
 }
 
-/// Something from one of the places above, never from anywhere else.
-fn curl(url: &str, data: &[(&str, &str)], more: &[&str]) -> Result<Vec<u8>, String> {
+/// Asks one of the places above, never any other.
+fn ask(url: &str, data: &[(&str, &str)], more: &[&str]) -> Result<Command, String> {
     if !host(url).is_some_and(|h| HOSTS.contains(&h) || h == "e926.net") {
         return Err(format!("{url} is not a place for wallpapers"));
     }
@@ -100,8 +106,27 @@ fn curl(url: &str, data: &[(&str, &str)], more: &[&str]) -> Result<Vec<u8>, Stri
         c.arg("-G");
         c.args(data.iter().flat_map(|(k, v)| ["--data-urlencode".to_owned(), format!("{k}={v}")]));
     }
-    let out = c.args(["--", url]).output().map_err(|e| format!("curl: {e}"))?;
-    if out.status.success() { Ok(out.stdout) } else { Err(String::from_utf8_lossy(&out.stderr).trim().trim_start_matches("curl: ").to_owned()) }
+    c.args(["--", url]);
+    Ok(c)
+}
+
+/// What curl complains about, as people say it.
+fn wrong(said: &[u8]) -> String {
+    let said = String::from_utf8_lossy(said);
+    let said = said.trim().trim_start_matches("curl: ");
+    let code = said.strip_prefix('(').and_then(|s| s.split(')').next());
+    match code {
+        Some("6" | "7") => "no connection to it: is there a network?".into(),
+        Some("28") => "it took too long to answer".into(),
+        Some("63") => "it is too large".into(),
+        _ if said.is_empty() => "nothing came".into(),
+        _ => said.to_owned(),
+    }
+}
+
+fn curl(url: &str, data: &[(&str, &str)], more: &[&str]) -> Result<Vec<u8>, String> {
+    let out = ask(url, data, more)?.output().map_err(|e| format!("curl: {e}"))?;
+    if out.status.success() { Ok(out.stdout) } else { Err(wrong(&out.stderr)) }
 }
 
 fn quick(url: &str, data: &[(&str, &str)]) -> Result<Vec<u8>, String> {
@@ -172,8 +197,20 @@ pub fn search(source: Source, words: &str, page: u32, folder: &Path) -> Result<V
     })
 }
 
+/// How long the file is, by the last of the answers: the ones before it only said where to look.
+fn length(headers: &str) -> Option<u64> {
+    let last = headers.rfind("HTTP/").map_or(headers, |i| &headers[i..]);
+    last.lines().filter_map(|l| l.split_once(':')).find(|(k, _)| k.trim().eq_ignore_ascii_case("content-length"))?.1.trim().parse().ok().filter(|n| *n > 0)
+}
+
 /// Bring it into the folder and answer the file.
 pub fn get(at: &str, folder: &Path) -> Result<PathBuf, String> {
+    fetch(at, folder, &mut |_, _| true)
+}
+
+/// The same, telling how many bytes are here and how many there will be, if the
+/// other side says. It goes on for as long as the answer is yes.
+pub fn fetch(at: &str, folder: &Path, go_on: &mut dyn FnMut(u64, Option<u64>) -> bool) -> Result<PathBuf, String> {
     if !at.starts_with("https://") {
         return Ok(at.into());
     }
@@ -185,15 +222,116 @@ pub fn get(at: &str, folder: &Path) -> Result<PathBuf, String> {
     }
     std::fs::create_dir_all(folder).map_err(|e| format!("{}: {e}", folder.display()))?;
     let part = to.with_file_name(format!(".{name}.part"));
-    let result = curl(url, &[], &["--max-time", "600", "--max-filesize", "600000000", "-o", &part.to_string_lossy()]);
-    let kind = std::fs::File::open(&part).ok().and_then(|mut f| { let mut b = [0; 12]; std::io::Read::read_exact(&mut f, &mut b).ok().map(|()| b) });
+    let result = bring(url, &part, go_on);
+    let kind = std::fs::File::open(&part).ok().and_then(|mut f| { let mut b = [0; 12]; f.read_exact(&mut b).ok().map(|()| b) });
     // An error page is no wallpaper, whatever it is called.
     let fine = kind.is_some_and(|b| b.starts_with(b"\x89PNG") || b.starts_with(b"\xFF\xD8\xFF") || b.starts_with(b"RIFF") || b.starts_with(b"GIF8") || &b[4..8] == b"ftyp" || b.starts_with(b"\x1A\x45\xDF\xA3"));
-    if let Err(e) = result.and_then(|_| if fine { Ok(()) } else { Err("what came is no picture or video".into()) }).and_then(|()| std::fs::rename(&part, &to).map_err(|e| e.to_string())) {
+    if let Err(e) = result.and_then(|()| if fine { Ok(()) } else { Err("what came is no picture or video".into()) }).and_then(|()| std::fs::rename(&part, &to).map_err(|e| e.to_string())) {
         let _ = std::fs::remove_file(&part);
         return Err(e);
     }
     Ok(to)
+}
+
+fn bring(url: &str, part: &Path, go_on: &mut dyn FnMut(u64, Option<u64>) -> bool) -> Result<(), String> {
+    let _ = std::fs::remove_file(part);
+    let mut c = ask(url, &[], &["--max-time", "600", "--max-filesize", "600000000", "-D", "-", "-o", &part.to_string_lossy()])?;
+    let mut curl = c.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().map_err(|e| format!("curl: {e}"))?;
+    let headers = Arc::new(Mutex::new(String::new()));
+    let (mut said, heard) = (curl.stdout.take().expect("it is piped"), headers.clone());
+    std::thread::spawn(move || {
+        let mut b = [0; 4096];
+        while let Ok(n @ 1..) = said.read(&mut b) {
+            heard.lock().unwrap_or_else(PoisonError::into_inner).push_str(&String::from_utf8_lossy(&b[..n]));
+        }
+    });
+    let done = loop {
+        if let Some(s) = curl.try_wait().map_err(|e| format!("curl: {e}"))? {
+            break s;
+        }
+        let here = part.metadata().map_or(0, |m| m.len());
+        if !go_on(here, length(&headers.lock().unwrap_or_else(PoisonError::into_inner))) {
+            let _ = curl.kill();
+            let _ = curl.wait();
+            return Err("cancelled".into());
+        }
+        std::thread::sleep(Duration::from_millis(80));
+    };
+    let mut words = vec![];
+    let _ = curl.stderr.take().map(|mut e| e.read_to_end(&mut words));
+    if done.success() { Ok(()) } else { Err(wrong(&words)) }
+}
+
+/// The screens that can be dressed.
+pub fn screens() -> Vec<String> {
+    let all = crate::hypr::json("monitors").ok().and_then(|v| Some(v.as_array()?.iter().filter_map(|m| m["name"].as_str().map(str::to_owned)).collect()));
+    all.unwrap_or_default()
+}
+
+/// Looks whether a file can be worn, and makes what has to be there for that: the
+/// still of a video and, if they are wanted, its colours. Takes a moment.
+pub fn ready(path: &str, colors: bool) -> Result<Option<Colors>, String> {
+    if path.is_empty() {
+        return Ok(None);
+    }
+    if !Path::new(path).is_file() {
+        return Err(format!("{path} is not there"));
+    }
+    // The lock screen and lists show this instead of the video.
+    let still = make_still(path)?;
+    if ends(path, &["png", "jpg", "jpeg", "webp"]) {
+        let size = image::ImageReader::open(&still).and_then(|r| r.with_guessed_format()).ok().and_then(|r| r.into_dimensions().ok());
+        let name = still.file_name().unwrap_or_default().to_string_lossy();
+        size.ok_or_else(|| format!("{name} is broken, or no picture"))?;
+    }
+    if colors { extract::from_file(Path::new(path)).map(Some) } else { Ok(None) }
+}
+
+/// Should a wallpaper for this screen (all, if empty) bring its colours along?
+pub fn brings_colors(s: &Store, path: &str, screen: &str) -> bool {
+    screen.is_empty() && !path.is_empty() && s.get("desktop:colorsFromWallpaper") == true
+}
+
+/// Dress the desktop, or one screen, in a file. An empty path is the theme's own wallpaper.
+pub fn wear(s: &mut Store, path: &str, screen: &str, quiet: bool) -> Result<(), String> {
+    let colors = ready(path, brings_colors(s, path, screen))?;
+    put(s, path, screen, colors.as_ref(), quiet)
+}
+
+/// The quick half of it, for a file that is [`ready`].
+pub fn put(s: &mut Store, path: &str, screen: &str, colors: Option<&Colors>, quiet: bool) -> Result<(), String> {
+    let mut look = s.look();
+    if !screen.is_empty() {
+        if path.is_empty() { look.screens.remove(screen); } else { look.screens.insert(screen.into(), path.into()); }
+    } else {
+        look.screens.clear();
+        look.wallpaper = path.into();
+        // Colours that came from a wallpaper have none of their own.
+        if path.is_empty() && look.theme.starts_with("wall-") {
+            look.theme = theme::DEFAULT.into();
+        }
+        if let Some(colors) = colors {
+            look.theme = packs::save_auto(&theme::folders(), "From the wallpaper", colors)?;
+        }
+    }
+    if quiet { s.wear_quietly(&look) } else { s.set_look("Wallpaper", &look) }
+}
+
+/// Another one from the folder, by chance.
+pub fn next(s: &mut Store, quiet: bool) -> Result<String, String> {
+    let now = s.look().wallpaper;
+    let all: Vec<String> = mine(&s.wallpaper_folder()).into_iter().map(|f| f.at).filter(|p| *p != now).collect();
+    let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.subsec_nanos() as usize);
+    let pick = all.get(nanos / 1000 % all.len().max(1)).ok_or_else(|| format!("there is nothing else in {}", s.wallpaper_folder().display()))?.clone();
+    wear(s, &pick, "", quiet).map(|()| pick)
+}
+
+/// A theme that looks like this file.
+pub fn draft(path: &str) -> Result<Draft, String> {
+    let title: String = Path::new(path).file_stem().map(|s| s.to_string_lossy().replace(['-', '_'], " ")).unwrap_or_default().chars().take(30).collect();
+    // A theme holds pictures; a moving one is there as its still.
+    let still = make_still(path)?;
+    Ok(Draft { name: String::new(), title, colors: packs::complete(&extract::from_file(Path::new(path))?), effect: "none".into(), logo: String::new(), wallpapers: vec![], wallpaper: still.display().to_string(), mark: vec![] })
 }
 
 #[cfg(test)]
@@ -209,6 +347,32 @@ mod tests {
         let post = |r: &str, u: &str| json!({ "rating": r, "files": { "original": { "url": u, "width": 3840, "height": 2160 }, "sample": { "jpg": "https://static1.e926.net/s.jpg" } } });
         let f = furry(&json!([post("s", "https://static1.e926.net/a.png"), post("e", "https://static1.e926.net/b.png"), post("s", "https://static1.e926.net/c.webm")]));
         assert_eq!((f.len(), f[0].words.as_str()), (1, "3840x2160"));
+    }
+
+    #[test]
+    fn says_how_far_and_what_went_wrong() {
+        let two = "HTTP/2 302 \r\ncontent-length: 12\r\nlocation: x\r\n\r\nHTTP/2 200 \r\nContent-Length: 5000\r\n\r\n";
+        assert_eq!((length(two), length("HTTP/2 302\r\ncontent-length: 12\r\n\r\nHTTP/2 200\r\n"), length("")), (Some(5000), None, None));
+        assert!(wrong(b"curl: (6) Could not resolve host: wallhaven.cc\n").contains("network"));
+        assert_eq!(wrong(b"curl: (22) The requested URL returned error: 404"), "(22) The requested URL returned error: 404");
+    }
+
+    #[test]
+    fn only_what_can_be_shown_is_worn() {
+        let dir = std::env::temp_dir().join(format!("den-walls-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (good, bad) = (dir.join("good.png"), dir.join("bad.jpg"));
+        image::RgbImage::from_pixel(64, 36, image::Rgb([240, 130, 30])).save(&good).unwrap();
+        std::fs::write(&bad, "<html>").unwrap();
+        let [good, bad] = [good, bad].map(|p| p.display().to_string());
+        assert_eq!(ready(&good, false), Ok(None));
+        assert!(ready(&good, true).is_ok_and(|c| c.is_some_and(|c| c.len() > 10)));
+        assert_eq!(ready(&bad, false), Err("bad.jpg is broken, or no picture".into()));
+        assert!(ready("/nowhere.png", false).unwrap_err().contains("not there"));
+        assert_eq!(ready("", true), Ok(None));
+        let d = draft(&good).unwrap();
+        assert_eq!((d.title.as_str(), d.wallpaper.as_str()), ("good", good.as_str()));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

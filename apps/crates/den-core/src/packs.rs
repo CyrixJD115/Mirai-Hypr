@@ -366,7 +366,7 @@ pub fn complete(given: &Colors) -> Colors {
 }
 
 /// What the studio sends to save.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, PartialEq, Debug, Deserialize)]
 pub struct Draft {
     /// Empty for a new pack.
     pub name: String,

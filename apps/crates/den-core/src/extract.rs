@@ -1,7 +1,7 @@
 //! Colours from a picture: a theme that looks like it, and can be read.
 
-use den_core::lch::{apart, code, to_lch};
-use den_core::packs::Colors;
+use crate::lch::{apart, code, to_lch};
+use crate::packs::Colors;
 use std::path::Path;
 
 /// Turn a hue a little towards another.
@@ -55,7 +55,7 @@ pub fn colors(pixels: impl Iterator<Item = [u8; 3]>) -> Colors {
 }
 
 pub fn from_file(path: &Path) -> Result<Colors, String> {
-    let still = den_core::walls::make_still(&path.to_string_lossy())?;
+    let still = crate::walls::make_still(&path.to_string_lossy())?;
     let fail = |e: &dyn std::fmt::Display| format!("{}: {e}", path.display());
     let reader = image::ImageReader::open(&still).and_then(|r| r.with_guessed_format()).map_err(|e| fail(&e))?;
     let small = reader.decode().map_err(|e| fail(&e))?.thumbnail(128, 128).into_rgba8();
