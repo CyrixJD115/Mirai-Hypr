@@ -418,6 +418,17 @@ pub fn backups(dir: &Path) -> Vec<(String, u64)> {
     all
 }
 
+/// What a backup's name says: when it was made, in minutes on the wall, and why.
+pub fn read_backup(name: &str) -> (Option<i64>, &'static str) {
+    let why = [("-daily", "Every day"), ("-mine", "By you"), ("-before-update", "Before an update"), ("-before-restore", "Before another was put back")];
+    let why = why.into_iter().find(|(end, _)| name.ends_with(end)).map_or("", |w| w.1);
+    let at = name.get(..15).filter(|_| name.is_ascii()).and_then(|t| {
+        let when = crate::when::When::read(&format!("{} {}:{}", &t[..10], &t[11..13], &t[13..15])).ok()?;
+        if let crate::when::When::Once(at) = when { Some(at) } else { None }
+    });
+    (at, why)
+}
+
 fn is_backup(name: &str) -> bool {
     name.len() < 80 && !name.starts_with(['.', '-']) && name.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_".contains(&b))
 }
@@ -522,6 +533,15 @@ mod tests {
         assert!(s.iter().any(|s| s.kind == Where::Out && s.main), "{s:?}");
         println!("{} sounds, {} screens, {} things, {} updates", s.len(), plugged().len(), net(false).things.len(), updates().iter().filter(|u| u.source == "Arch").count());
         assert!(plugged().iter().all(|p| !p.modes.is_empty() && p.modes.iter().any(|m| (m.0, m.1) == (p.now.width, p.now.height))));
+    }
+
+    #[test]
+    fn names_of_backups() {
+        let now = 20_815 * 24 * 60; // 2026-12-28 00:00
+        let said = |n: &str| { let (at, why) = read_backup(n); (at.map(|t| crate::when::said(t, now)), why) };
+        assert_eq!(said("2026-12-28-153012-daily"), (Some("today 15:30".into()), "Every day"));
+        assert_eq!(said("2026-12-27-0901-2-before-restore"), (Some("yesterday 09:01".into()), "Before another was put back"));
+        assert_eq!((said("mine"), said("not a date at all"), said("2026-99-28-153012-mine")), ((None, ""), (None, ""), (None, "By you")));
     }
 
     #[test]

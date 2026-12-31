@@ -24,6 +24,21 @@ pub const KINDS: [(&str, &str, &str); 10] = [
     ("time", "It is this time", "14:30, mon-fri 9:00, every 2h or 2026-12-30 9:00"),
 ];
 
+/// How each reads after "When": what happens, what leads to its word, what is
+/// said for any, and the words there are where they are only a few.
+pub const SAID: [(&str, &str, &str, &str, &[(&str, &str)]); 10] = [
+    ("window-open", "a window opens", "of", "any app", &[]),
+    ("window-close", "a window closes", "of", "any app", &[]),
+    ("window-focus", "a window gets the focus", "of", "any app", &[]),
+    ("fullscreen", "fullscreen", "", "starts or ends", &[("", "starts or ends"), ("on", "starts"), ("off", "ends")]),
+    ("workspace", "you go to", "workspace", "any", &[]),
+    ("monitor-add", "a screen is connected", "called", "anything", &[]),
+    ("monitor-remove", "a screen goes away", "called", "anything", &[]),
+    ("power", "the charger goes", "", "in or out", &[("", "in or out"), ("in", "in"), ("out", "out")]),
+    ("battery", "the battery falls to", "", "20 %", &[]),
+    ("time", "it is", "", "mon-fri 9:00", &[]),
+];
+
 #[derive(Clone, PartialEq, Debug, Serialize)]
 pub struct Event {
     pub kind: &'static str,
@@ -41,7 +56,7 @@ impl Event {
         match self.kind {
             _ if w.is_empty() => true,
             "window-open" | "window-close" | "window-focus" => has(&self.what) || has(&self.title),
-            "battery" => w.trim_end_matches('%') == self.what,
+            "battery" => w.trim_end_matches('%').trim_end() == self.what,
             "time" => format!("{w:0>5}") == self.what,
             _ => self.what.to_lowercase() == w,
         }
@@ -195,6 +210,25 @@ pub enum Step {
     },
 }
 
+impl Step {
+    /// What it does, for people.
+    pub fn words(&self) -> String {
+        match self {
+            Self::Set { id, value } => format!("set {id} to {value}"),
+            Self::Theme { name } => format!("put on {name}"),
+            Self::Run { command } => format!("run {command}"),
+            Self::Notify { words } => format!("say \u{201C}{words}\u{201D}"),
+            Self::Agent { task, how } => format!("ask {}: {task}", how.engine.title()),
+        }
+    }
+
+    fn is_blank(&self) -> bool {
+        match self {
+            Self::Set { id: w, .. } | Self::Theme { name: w } | Self::Run { command: w } | Self::Notify { words: w } | Self::Agent { task: w, .. } => w.trim().is_empty(),
+        }
+    }
+}
+
 #[derive(Clone, PartialEq, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Reaction {
@@ -210,6 +244,19 @@ pub struct Reaction {
 impl Reaction {
     pub fn fresh_id(all: &[Self]) -> String {
         (1..).map(|n| format!("r{n}")).find(|id| !all.iter().any(|r| r.id == *id)).expect("endless")
+    }
+
+    /// One with a single step, named after what sets it off.
+    pub fn new(id: String, on: &str, about: &str, step: Step) -> Result<Self, String> {
+        if step.is_blank() {
+            return Err("say what it shall do".into());
+        }
+        let event = KINDS.iter().find(|k| k.0 == on).ok_or("choose when")?;
+        let about = about.trim();
+        let r = Self { id, name: format!("{} {about}", event.1).trim().to_owned(), on: on.into(), about: about.into(), steps: vec![step], off: false };
+        r.check()?;
+        r.still_to_come()?;
+        Ok(r)
     }
 
     /// For a new one: a day that is over will not come again.
@@ -273,6 +320,19 @@ mod tests {
         assert!(e("window-open", "org.kde.dolphin").is("Dolphin") && e("window-open", "x").is(""));
         assert!(e("workspace", "1").is("1") && !e("workspace", "10").is("1"));
         assert!(e("time", "07:30").is("7:30") && e("battery", "20").is("20%"));
+    }
+
+    #[test]
+    fn a_sentence_becomes_one() {
+        let run = |c: &str| Step::Run { command: c.into() };
+        assert!(Reaction::new("r1".into(), "time", "", run("say hi")).is_err(), "no time");
+        assert!(Reaction::new("r1".into(), "time", "2020-01-01 9:00", run("say hi")).is_err(), "over");
+        assert!(Reaction::new("r1".into(), "time", "7:30", run(" ")).is_err(), "nothing to do");
+        assert!(Reaction::new("r1".into(), "", "", run("x")).is_err());
+        let r = Reaction::new("r1".into(), "time", " 7:30 ", run("say hi")).unwrap();
+        assert_eq!((r.name.as_str(), r.about.as_str(), r.steps[0].words().as_str()), ("It is this time 7:30", "7:30", "run say hi"));
+        assert!(Event { kind: "battery", what: "20".into(), title: String::new() }.is("20 %"));
+        assert!(KINDS.iter().zip(&SAID).all(|(k, s)| k.0 == s.0));
     }
 
     #[test]

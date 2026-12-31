@@ -43,6 +43,12 @@ pub enum Mode {
     Ask,
 }
 
+impl Act {
+    pub fn title(self) -> &'static str {
+        ACTS.iter().find(|a| a.0 == self).map_or("", |a| a.1)
+    }
+}
+
 pub const MODES: [(Mode, &str, &str); 3] = [
     (Mode::Trust, "Full trust", "Agents just do it"),
     (Mode::Safe, "Safe things freely", "Looking, settings and windows; it asks for the rest"),
@@ -102,6 +108,58 @@ impl Policy {
             return Say::Deny;
         }
         run.or(one.and_then(|o| o.mode)).map(|m| m.say(act)).or(all).unwrap_or_else(|| self.mode.say(act))
+    }
+
+    /// How far to trust all, or one, who without a mode is as all. A name for undoing.
+    pub fn set_mode(&mut self, who: Option<&str>, mode: Option<Mode>) -> String {
+        let name = match who {
+            Some(w) => {
+                self.each.entry(w.into()).or_default().mode = mode;
+                format!("How far to trust {w}")
+            }
+            None => {
+                self.mode = mode.unwrap_or_default();
+                "How far to trust agents".into()
+            }
+        };
+        self.tidy();
+        name
+    }
+
+    /// An answer for one act; without one it goes by the trust again.
+    pub fn set_act(&mut self, who: Option<&str>, act: Act, say: Option<Say>) -> String {
+        let acts = match who {
+            Some(w) => &mut self.each.entry(w.into()).or_default().acts,
+            None => &mut self.acts,
+        };
+        match say {
+            Some(s) => acts.insert(act, s),
+            None => acts.remove(&act),
+        };
+        self.tidy();
+        format!("Agents: {}", act.title().to_lowercase())
+    }
+
+    fn tidy(&mut self) {
+        self.each.retain(|_, o| *o != One::default());
+    }
+
+    /// What was chosen for an act, and what would hold without it.
+    pub fn chosen(&self, who: Option<&str>, act: Act) -> (Option<Say>, Say) {
+        let given = who.map_or(Some(&self.acts), |w| self.each.get(w).map(|o| &o.acts)).and_then(|a| a.get(&act)).copied();
+        let mut bare = self.clone();
+        bare.set_act(who, act, None);
+        (given, bare.say(who.unwrap_or_default(), act))
+    }
+
+    /// What nobody would be asked about any more: for all, named by nothing,
+    /// and for those with rules of their own.
+    pub fn freed(&self, next: &Self) -> Vec<(String, Vec<Act>)> {
+        let new = |who: &str| ACTS.iter().map(|a| a.0).filter(|a| next.say(who, *a) == Say::Allow && self.say(who, *a) != Say::Allow).collect::<Vec<_>>();
+        let all = new("");
+        let each: std::collections::BTreeSet<&String> = self.each.keys().chain(next.each.keys()).collect();
+        let own: Vec<_> = each.into_iter().map(|w| (w.clone(), new(w).into_iter().filter(|a| !all.contains(a)).collect())).collect();
+        std::iter::once((String::new(), all)).chain(own).filter(|(_, a)| !a.is_empty()).collect()
     }
 }
 
@@ -169,8 +227,7 @@ fn notify_or(title: &str, words: &str, buttons: &[(&str, &str)], urgent: bool, w
 }
 
 pub fn ask(agent: &str, act: Act, what: &str) -> Answer {
-    let name = ACTS.iter().find(|a| a.0 == act).map_or("", |a| a.1);
-    let title = format!("{agent} asks: {}", name.to_lowercase());
+    let title = format!("{agent} asks: {}", act.title().to_lowercase());
     let card = crate::board::question(agent, act, what);
     match notify_or(&title, what, &[("yes", "Allow"), ("always", "Always"), ("no", "No")], true, Duration::from_secs(90), &mut || card.word()) {
         Ok(Some(a)) if a == "yes" => Answer::Yes,
@@ -247,6 +304,38 @@ mod tests {
         assert_eq!(p.say_in("t", Act::Run, Some(Mode::Safe)), Say::Ask);
         p.acts.insert(Act::Delete, Say::Deny);
         assert_eq!(p.say_in("t", Act::Delete, Some(Mode::Trust)), Say::Deny);
+    }
+
+    #[test]
+    fn wishes() {
+        let mut p = Policy::default();
+        p.set_act(Some("a"), Act::Delete, Some(Say::Deny));
+        assert_eq!((p.say("a", Act::Delete), p.chosen(Some("a"), Act::Delete)), (Say::Deny, (Some(Say::Deny), Say::Ask)));
+        assert_eq!(p.set_act(Some("a"), Act::Delete, None), "Agents: delete");
+        assert!(p.each.is_empty(), "nothing special is left out");
+        p.set_mode(Some("a"), Some(Mode::Ask));
+        assert_eq!(p.chosen(Some("a"), Act::Change), (None, Say::Ask));
+        p.set_mode(Some("a"), None);
+        assert_eq!(p, Policy::default());
+    }
+
+    #[test]
+    fn says_what_becomes_free() {
+        let p = Policy { mode: Mode::Ask, ..Default::default() };
+        let mut next = p.clone();
+        next.set_mode(None, Some(Mode::Safe));
+        assert_eq!((p.freed(&next), next.freed(&p)), (vec![(String::new(), vec![Act::Change, Act::Windows])], vec![]));
+        // "Never" for all held back one that is trusted.
+        let mut p = Policy::default();
+        p.set_mode(Some("a"), Some(Mode::Trust));
+        p.set_act(None, Act::Delete, Some(Say::Deny));
+        let mut next = p.clone();
+        next.set_act(None, Act::Delete, None);
+        assert_eq!(p.freed(&next), vec![("a".to_owned(), vec![Act::Delete])]);
+        // One that has a say of its own already is not named again.
+        let mut next = p.clone();
+        next.set_mode(None, Some(Mode::Trust));
+        assert_eq!(p.freed(&next).len(), 1);
     }
 
     #[test]

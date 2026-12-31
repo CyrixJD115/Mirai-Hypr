@@ -4,7 +4,7 @@
 use fur_ui::holo::Panel;
 use crate::app::{self, Den};
 use crate::rows::{heading, page};
-use den_core::agents::{ACTS, Act, Entry, MODES, Mode, One, Policy, Say, seen};
+use den_core::agents::{ACTS, Act, Entry, MODES, Mode, Policy, Say, seen};
 use den_core::events::{KINDS, Reaction, Step};
 use fur_ui::widgets::{El, Tone, arrive, caps, gap, icon, input_style, label, press, rule, toggle};
 use fur_ui::{FONT, Skin};
@@ -59,28 +59,10 @@ pub fn connect(on: bool) -> Result<(), String> {
 pub fn edit(p: &Policy, m: &Message) -> Option<(String, Policy)> {
     let mut p = p.clone();
     let name = match m {
-        Message::Mode(None, mode) => {
-            p.mode = (*mode)?;
-            "How far to trust agents".to_owned()
-        }
-        Message::Mode(Some(who), mode) => {
-            p.each.entry(who.clone()).or_default().mode = *mode;
-            format!("How far to trust {who}")
-        }
-        Message::Act(who, act, say) => {
-            let acts = match who {
-                Some(w) => &mut p.each.entry(w.clone()).or_default().acts,
-                None => &mut p.acts,
-            };
-            match say {
-                Some(s) => acts.insert(*act, *s),
-                None => acts.remove(act),
-            };
-            format!("Agents: {}", ACTS.iter().find(|a| a.0 == *act)?.1.to_lowercase())
-        }
+        Message::Mode(who, mode) => p.set_mode(who.as_deref(), *mode),
+        Message::Act(who, act, say) => p.set_act(who.as_deref(), *act, *say),
         _ => return None,
     };
-    p.each.retain(|_, o| *o != One::default());
     Some((name, p))
 }
 
@@ -89,16 +71,9 @@ fn send(m: Message) -> M {
 }
 
 fn acts<'a>(who: Option<&str>, p: &Policy, k: Skin) -> El<'a, M> {
-    let given = who.map_or(Some(&p.acts), |w| p.each.get(w).map(|o| &o.acts));
     column(ACTS.iter().map(|(act, name, help)| {
-        let chosen = given.and_then(|g| g.get(act)).copied();
-        // What would hold without a wish of its own.
-        let mut bare = p.clone();
-        match who {
-            Some(w) => { bare.each.entry(w.into()).or_default().acts.remove(act); }
-            None => { bare.acts.remove(act); }
-        }
-        let auto = match bare.say(who.unwrap_or_default(), *act) { Say::Allow => "Auto: allow", Say::Ask => "Auto: ask", Say::Deny => "Auto: never" };
+        let (chosen, bare) = p.chosen(who, *act);
+        let auto = match bare { Say::Allow => "Auto: allow", Say::Ask => "Auto: ask", Say::Deny => "Auto: never" };
         let pills = row([(None, auto), (Some(Say::Allow), "Allow"), (Some(Say::Ask), "Ask"), (Some(Say::Deny), "Never")].map(|(s, n)| {
             let tone = if s != chosen { Tone::Quiet } else if s == Some(Say::Deny) { Tone::Danger } else { Tone::Main };
             press(k, tone, "", n, Some(send(Message::Act(who.map(str::to_owned), *act, s))))
@@ -161,28 +136,13 @@ pub const DOES: [(&str, &str); 4] = [("Run a command", "notify-send hello"), ("P
 /// What the form says, as a reaction.
 pub fn build(s: &State, id: String) -> Result<Reaction, String> {
     let w = s.words.trim().to_owned();
-    if w.is_empty() {
-        return Err("say what it shall do".into());
-    }
     let step = match s.kind {
         0 => Step::Run { command: w },
         1 => Step::Theme { name: w },
         2 => Step::Notify { words: w },
         _ => Step::Agent { task: w, how: Default::default() },
     };
-    let event = KINDS.iter().find(|k| k.0 == s.on).ok_or("choose when")?;
-    let r = Reaction { id, name: format!("{} {}", event.1, s.about.trim()).trim().to_owned(), on: s.on.into(), about: s.about.trim().into(), steps: vec![step], off: false };
-    r.check().map(|()| r)
-}
-
-fn words(s: &Step) -> String {
-    match s {
-        Step::Set { id, value } => format!("set {id} to {value}"),
-        Step::Theme { name } => format!("put on {name}"),
-        Step::Run { command } => format!("run {command}"),
-        Step::Notify { words } => format!("say “{words}”"),
-        Step::Agent { task, how } => format!("ask {}: {task}", how.engine.title()),
-    }
+    Reaction::new(id, s.on, &s.about, step)
 }
 
 pub fn reactions(den: &Den) -> El<'_, M> {
@@ -203,7 +163,7 @@ pub fn reactions(den: &Den) -> El<'_, M> {
     let all = den.store.reactions();
     for (i, r) in all.iter().enumerate().rev() {
         let (a, k) = den.arriving(2 + all.len() - i);
-        let does: Vec<String> = r.steps.iter().map(words).collect();
+        let does: Vec<String> = r.steps.iter().map(Step::words).collect();
         let line = row![column![label(r.name.as_str(), 14.0, if r.off { k.dim } else { k.fg }), text(does.join(", then ")).size(11).font(FONT).color(k.dim)].spacing(4).width(Fill), toggle(k, !r.off, Some(send(Message::Switch(i)))), press(k, Tone::Danger, icon::TRASH, "", Some(send(Message::Remove(i))))].spacing(12).align_y(Center);
         out = out.push(arrive(k, a, card(k, line))).push(gap(10));
     }
@@ -213,15 +173,6 @@ pub fn reactions(den: &Den) -> El<'_, M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn wishes() {
-        let p = Policy::default();
-        let (_, p) = edit(&p, &Message::Act(Some("claude-code".into()), Act::Delete, Some(Say::Deny))).unwrap();
-        assert_eq!(p.say("claude-code", Act::Delete), Say::Deny);
-        let (_, p) = edit(&p, &Message::Act(Some("claude-code".into()), Act::Delete, None)).unwrap();
-        assert!(p.each.is_empty(), "nothing special is left out");
-    }
 
     #[test]
     fn forms() {

@@ -6,6 +6,8 @@
 use crate::settings::desk::plugin_dir;
 use crate::settings::widgets::Opt;
 use crate::settings::Kind;
+use crate::job::{self, Ear, Nobody};
+use crate::settings::Store;
 use crate::{desktop, hypr};
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -193,22 +195,45 @@ pub fn find(name: &str) -> Result<Plugin, String> {
 }
 
 /// The line of a compiler's output that says most.
-fn trouble(out: &std::process::Output) -> String {
-    let text = String::from_utf8_lossy(&out.stderr).into_owned() + &String::from_utf8_lossy(&out.stdout);
+fn trouble(text: &str) -> String {
     let line = text.lines().find(|l| l.contains("error")).or(text.lines().rfind(|l| !l.trim().is_empty())).unwrap_or("no reason given");
     line.trim().chars().take(300).collect()
 }
 
 /// Build it for the Hyprland that runs now. Takes a while.
 pub fn build(name: &str) -> Result<(), String> {
-    make(&find(name)?)
+    build_heard(name, &Nobody)
 }
 
-fn make(p: &Plugin) -> Result<(), String> {
+pub fn build_heard(name: &str, ear: &dyn Ear) -> Result<(), String> {
+    make(&find(name)?, ear)
+}
+
+/// The slow half of [`switch`]: build it if it must be, and let it prove itself
+/// if it is not ours.
+pub fn ready(name: &str, on: bool, ear: &dyn Ear) -> Result<(), String> {
+    let p = find(name)?;
+    if on && (!p.fits || p.held || p.stale) {
+        make(&p, ear)?;
+        if p.from != From::FurArchy {
+            attempt_heard(name, ear)?;
+        }
+    }
+    Ok(())
+}
+
+pub fn switch(s: &mut Store, name: &str, on: bool) -> Result<(), String> {
+    ready(name, on, &Nobody)?;
+    s.learn_plugins();
+    s.set_plugin(name, on)
+}
+
+fn make(p: &Plugin, ear: &dyn Ear) -> Result<(), String> {
+    ear.now("Building it for your Hyprland");
     let name = &p.name;
     let (version, _) = running()?;
     let hyprland = hyprland_built();
-    let fail = |out: std::process::Output| if out.status.success() { Ok(()) } else { Err(format!("{name} does not build with this Hyprland: {}", trouble(&out))) };
+    let go = |c: &mut Command| job::run(c, ear).and_then(|(good, said)| if good { Ok(()) } else { Err(format!("{name} does not build with this Hyprland: {}", trouble(&said))) });
     if let Some((steps, _)) = &p.make {
         // Their make rarely looks at the headers, so after an upgrade it would keep every object made for the Hyprland before.
         if let Some(h) = hyprland {
@@ -220,13 +245,13 @@ fn make(p: &Plugin) -> Result<(), String> {
             let home = std::env::var("HOME").unwrap_or_else(|_| "/root".into());
             let mut c = Command::new("bwrap");
             c.args(["--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp", "--tmpfs", &home, "--tmpfs", "/run", "--bind", &at, &at, "--unshare-net", "--unshare-pid", "--die-with-parent", "--chdir", &at, "bash", "-c", step]);
-            fail(c.output().map_err(|e| format!("bwrap: {e}"))?)?;
+            go(&mut c)?;
         }
     } else {
         let work = p.source.join("build");
         let (from, to) = (p.source.to_string_lossy().into_owned(), work.to_string_lossy().into_owned());
         for args in [&["-S", &from, "-B", &to, "-DCMAKE_BUILD_TYPE=Release"][..], &["--build", &to, "-j", "4"][..]] {
-            fail(Command::new("cmake").args(args).output().map_err(|e| format!("cannot run cmake: {e}"))?)?;
+            go(Command::new("cmake").args(args))?;
         }
     }
     let library = library_in(p).ok_or("the build made no library")?;
@@ -280,11 +305,11 @@ pub fn renew(name: &str) {
     builds(name).into_iter().filter(|p| *p != now && *p != plain).for_each(|p| { let _ = std::fs::remove_file(p); });
 }
 
-fn git(at: &Path, args: &[&str]) -> Result<(), String> {
-    let out = Command::new("git")
-        .args(["-c", "core.hooksPath=/dev/null", "-c", "protocol.allow=never", "-c", "protocol.https.allow=always"])
-        .arg("-C").arg(at).args(args).env("GIT_TERMINAL_PROMPT", "0").output().map_err(|e| format!("git: {e}"))?;
-    if out.status.success() { Ok(()) } else { Err(format!("git: {}", trouble(&out))) }
+fn git(at: &Path, args: &[&str], ear: &dyn Ear) -> Result<(), String> {
+    let mut c = Command::new("git");
+    c.args(["-c", "core.hooksPath=/dev/null", "-c", "protocol.allow=never", "-c", "protocol.https.allow=always"]);
+    let (good, said) = job::run(c.arg("-C").arg(at).args(args).env("GIT_TERMINAL_PROMPT", "0"), ear)?;
+    if good { Ok(()) } else { Err(format!("git: {}", trouble(&said))) }
 }
 
 /// `https://host/who/what`, and `who-what` for a folder.
@@ -300,14 +325,15 @@ pub fn address(url: &str) -> Result<(String, String), String> {
 }
 
 /// Download a project into a folder of its own.
-pub fn fetch(url: &str, to: &Path) -> Result<(), String> {
+pub fn fetch(url: &str, to: &Path, ear: &dyn Ear) -> Result<(), String> {
+    ear.now("Downloading it");
     std::fs::create_dir_all(to).map_err(|e| format!("{}: {e}", to.display()))?;
     if !to.join(".git").exists() {
-        git(to, &["init", "-q"])?;
-        git(to, &["remote", "add", "origin", url])?;
+        git(to, &["init", "-q"], ear)?;
+        git(to, &["remote", "add", "origin", url], ear)?;
     }
-    git(to, &["fetch", "-q", "--tags", "origin", "HEAD"])?;
-    git(to, &["checkout", "-q", "--force", "FETCH_HEAD"])
+    git(to, &["fetch", "--progress", "--tags", "origin", "HEAD"], ear)?;
+    git(to, &["checkout", "-q", "--force", "FETCH_HEAD"], ear)
 }
 
 /// What the project says fits this Hyprland.
@@ -319,14 +345,18 @@ fn pinned(repo: &Path, commit: &str) -> Option<String> {
 
 /// Download, build and try out a plugin. Does not switch it on.
 pub fn install(url: &str, name: &str) -> Result<String, String> {
+    install_heard(url, name, &Nobody)
+}
+
+pub fn install_heard(url: &str, name: &str, ear: &dyn Ear) -> Result<String, String> {
     let (url, folder) = address(url)?;
     let repo = net_dir().join(folder);
-    fetch(&url, &repo)?;
+    fetch(&url, &repo, ear)?;
     let (_, commit) = running()?;
     if let Some(fits) = pinned(&repo, &commit) {
-        git(&repo, &["checkout", "-q", "--force", &fits])?;
+        git(&repo, &["checkout", "-q", "--force", &fits], ear)?;
     }
-    git(&repo, &["submodule", "update", "-q", "--init", "--recursive"])?;
+    git(&repo, &["submodule", "update", "--progress", "--init", "--recursive"], ear)?;
     let all = offered(&repo);
     let names: Vec<&str> = all.iter().map(|p| p.name.as_str()).collect();
     let p = match (name, &all[..]) {
@@ -338,8 +368,8 @@ pub fn install(url: &str, name: &str) -> Result<String, String> {
     if list().iter().any(|o| o.name == p.name && o.source != p.source) {
         return Err(format!("there is already another plugin called {}", p.name));
     }
-    make(p)?;
-    if let Err(e) = attempt(&p.name) {
+    make(p, ear)?;
+    if let Err(e) = attempt_heard(&p.name, ear) {
         forget(&p.name);
         return Err(e);
     }
@@ -369,6 +399,11 @@ pub fn remove(name: &str) -> Result<(), String> {
 
 /// Load it into a second Hyprland, in a window, and see whether that lives.
 pub fn attempt(name: &str) -> Result<(), String> {
+    attempt_heard(name, &Nobody)
+}
+
+pub fn attempt_heard(name: &str, ear: &dyn Ear) -> Result<(), String> {
+    ear.now("Trying it in a second Hyprland, in a window");
     let so = library(name);
     let lua = format!("hl.monitor({{ output = \"\", mode = \"1000x620@60\", position = \"0x0\", scale = 1 }})\nhl.config({{ misc = {{ disable_hyprland_logo = true }} }})\nhl.plugin.load({})\n", hypr::quote(&so.to_string_lossy()));
     let config = std::env::temp_dir().join(format!("den-try-{}.lua", std::process::id()));
@@ -376,7 +411,7 @@ pub fn attempt(name: &str) -> Result<(), String> {
     let quiet = std::process::Stdio::null;
     let child = Command::new("Hyprland").arg("--config").arg(&config).env_remove("HYPRLAND_INSTANCE_SIGNATURE").env_remove("DISPLAY").stdin(quiet()).stdout(quiet()).stderr(quiet()).spawn();
     let result = child.map_err(|e| format!("Hyprland: {e}")).and_then(|mut child| {
-        let answer = watch(&mut child, name);
+        let answer = watch(&mut child, name, ear);
         let _ = child.kill();
         let _ = child.wait();
         answer
@@ -385,13 +420,16 @@ pub fn attempt(name: &str) -> Result<(), String> {
     result
 }
 
-fn watch(child: &mut std::process::Child, name: &str) -> Result<(), String> {
+fn watch(child: &mut std::process::Child, name: &str, ear: &dyn Ear) -> Result<(), String> {
     let since = Instant::now();
     let base = PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR").ok_or("there is no XDG_RUNTIME_DIR")?).join("hypr");
     let mut there: Option<String> = None;
     let (mut opened, mut closed) = (false, false);
     while since.elapsed() < Duration::from_secs(12) {
         std::thread::sleep(Duration::from_millis(100));
+        if ear.off() {
+            return Err(job::STOPPED.into());
+        }
         if child.try_wait().map_err(|e| e.to_string())?.is_some() {
             return Err(format!("{name} makes Hyprland crash, so it stays off"));
         }
@@ -530,6 +568,11 @@ fn scan(text: &str) -> Vec<Opt> {
         }
     }
     all
+}
+
+/// The ids of one plugin's settings, also when it calls them by another name.
+pub fn setting_ids(name: &str) -> Vec<String> {
+    all_options().into_iter().find(|(n, _)| n == name).map(|(_, all)| all.into_iter().map(|o| format!("hypr:{}", o.key)).collect()).unwrap_or_default()
 }
 
 // Your own ---------------------------------------------------------------------

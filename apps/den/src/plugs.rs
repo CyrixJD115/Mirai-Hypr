@@ -5,8 +5,8 @@ use crate::app::{self, Den};
 use crate::rows::{heading, line, page, setting};
 use den_core::plugins::{self, From, OFFERS, Plugin};
 use den_core::settings::widgets::Type;
-use den_core::settings::{Setting, Store};
-use den_core::addons;
+use den_core::settings::Setting;
+use den_core::{addons, job::Nobody};
 use fur_ui::widgets::{El, Tone, arrive, caps, gap, icon, input_style, label, press, toggle};
 use fur_ui::{FONT, Skin};
 use iced::widget::{button, column, container, row, text, text_input};
@@ -56,26 +56,6 @@ fn send(m: Message) -> M {
     M::Plugs(m)
 }
 
-/// Build one if it must be, let it prove itself if it is not ours, and
-/// switch it on.
-pub fn switch(s: &mut Store, name: &str, on: bool) -> Result<(), String> {
-    ready(name, on)?;
-    s.learn_plugins();
-    s.set_plugin(name, on)
-}
-
-/// The slow half of [`switch`].
-pub fn ready(name: &str, on: bool) -> Result<(), String> {
-    let p = plugins::find(name)?;
-    if on && (!p.fits || p.held || p.stale) {
-        plugins::build(name)?;
-        if p.from != From::FurArchy {
-            plugins::attempt(name)?;
-        }
-    }
-    Ok(())
-}
-
 pub fn addon_value(den: &Den, name: &str, key: &str) -> Value {
     let kept = addons::chosen(&den.store).remove(name).and_then(|mut c| c.set.remove(key));
     kept.or_else(|| den.plugs.addons.iter().find(|t| t.name == name)?.options.iter().find(|o| o.key == key).map(|o| o.default.clone())).unwrap_or_default()
@@ -107,7 +87,7 @@ pub fn view(den: &Den) -> El<'_, M> {
         let mut inside = column![row![head(k, p.name.clone(), &p.title, tag, help, open, true), toggle(k, on && !p.held, idle.then_some(send(Message::Plugin(p.name.clone(), !on || p.held))))].spacing(18).align_y(Center)];
         if open {
             let begin = format!("hypr:plugin:{}:", p.name);
-            let own: Vec<String> = plugin_ids(&p.name);
+            let own: Vec<String> = plugins::setting_ids(&p.name);
             let options: Vec<&Setting> = den.store.all.iter().filter(|x| x.id.starts_with(&begin) || own.contains(&x.id)).collect();
             inside = inside.push(gap(8));
             if on {
@@ -168,11 +148,6 @@ pub fn view(den: &Den) -> El<'_, M> {
     page(den, out)
 }
 
-/// Settings of one plugin, also when it calls them by another name.
-fn plugin_ids(name: &str) -> Vec<String> {
-    plugins::all_options().into_iter().find(|(n, _)| n == name).map(|(_, all)| all.into_iter().map(|o| format!("hypr:{}", o.key)).collect()).unwrap_or_default()
-}
-
 impl Den {
     pub fn plugs(&mut self, m: Message) -> iced::Task<M> {
         let again = || app::beside(look, |(p, a)| send(Message::Seen(p, a)));
@@ -182,7 +157,7 @@ impl Den {
             Message::Open(id) => self.plugs.open = if self.plugs.open == id { String::new() } else { id },
             Message::Plugin(name, on) => {
                 self.plugs.busy.clone_from(&name);
-                return app::beside(move || { let r = ready(&name, on); (name, on, r) }, |(n, on, r)| send(if on { Message::Built(n, r) } else { Message::Built(format!("-{n}"), r) }));
+                return app::beside(move || { let r = plugins::ready(&name, on, &Nobody); (name, on, r) }, |(n, on, r)| send(if on { Message::Built(n, r) } else { Message::Built(format!("-{n}"), r) }));
             }
             Message::Built(name, r) => {
                 self.plugs.busy.clear();

@@ -3,6 +3,7 @@
 //! built-in ones are in the shell, the user's own in
 //! `~/.config/furarchy/addons`.
 
+use crate::job::{Ear, Nobody};
 use crate::settings::panels::made;
 use crate::settings::Store;
 use crate::settings::widgets::{Type, read_kind};
@@ -82,12 +83,16 @@ pub fn create(name: &str) -> Result<PathBuf, String> {
 /// Something from the net: a plugin, an add-on, a widget, a panel part or a theme. Says
 /// what it was and its name.
 pub fn get(url: &str, name: &str) -> Result<(&'static str, String), String> {
+    get_heard(url, name, &Nobody)
+}
+
+pub fn get_heard(url: &str, name: &str, ear: &dyn Ear) -> Result<(&'static str, String), String> {
     let (url, folder) = crate::plugins::address(url)?;
     let work = std::env::temp_dir().join(format!("den-get-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&work);
-    let result = crate::plugins::fetch(&url, &work).and_then(|()| {
+    let result = crate::plugins::fetch(&url, &work, ear).and_then(|()| {
         if work.join("hyprpm.toml").is_file() {
-            return crate::plugins::install(&url, name).map(|n| ("plugin", n));
+            return crate::plugins::install_heard(&url, name, ear).map(|n| ("plugin", n));
         }
         let id = crate::plain_name(folder.rsplit_once('-').map_or(folder.as_str(), |_| url.rsplit('/').next().unwrap_or(&folder))).ok_or("it has no name")?;
         let (what, to) = [("add-on", "addon.json", own_dir()), ("widget", "widget.json", crate::settings::widgets::own_dir()), ("part", "part.json", made::own_dir()), ("theme", "colors.toml", crate::theme::folders()[0].clone())]
