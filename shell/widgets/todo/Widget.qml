@@ -22,7 +22,7 @@ Base {
                 required property var modelData
                 width: col.width; height: words.height
                 Rectangle { width: 15; height: 15; radius: 8; y: 2; color: Qt.alpha(root.tone, over.hovered ? 0.5 : 0); border { width: 1.5; color: root.tone } }
-                Label { id: words; x: 26; width: parent.width - 26; text: task.modelData.text; wrapMode: Text.Wrap; track: 0; font.pixelSize: 14; color: Theme.fg }
+                Label { id: words; x: 26; width: parent.width - 26; text: task.modelData.text; wrapMode: Text.Wrap; track: 0; px: 14; color: Theme.fg }
                 HoverHandler { id: over; cursorShape: Qt.PointingHandCursor }
                 TapHandler { onTapped: II.Todo.markDone(task.modelData.i) }
             }

@@ -111,7 +111,7 @@ Holo {
     Item {
         id: name
         y: head.height + 4; x: 22; width: parent.width - 44; height: 34
-        Label { anchors.verticalCenter: parent.verticalCenter; width: parent.width - widgetTools.width - 6; sign: true; text: root.about(root.page)[1]; font.pixelSize: 11; track: 2.5; color: Theme.neon }
+        Label { anchors.verticalCenter: parent.verticalCenter; width: parent.width - widgetTools.width - 6; sign: true; text: root.about(root.page)[1]; px: 11; track: 2.5; color: Theme.neon }
         Row {
             id: widgetTools
             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
@@ -132,7 +132,7 @@ Holo {
                     ])
                 }
             }
-            Label { height: 27; leftPadding: 10; text: Clock.hour + ":" + Clock.minute + (Sys.hasBattery ? "   " + Math.round(Sys.charge * 100) + "%" : ""); track: 0; font.pixelSize: 12; color: Theme.fg }
+            Label { height: 27; leftPadding: 10; text: Clock.hour + ":" + Clock.minute + (Sys.hasBattery ? "   " + Math.round(Sys.charge * 100) + "%" : ""); track: 0; px: 12; color: Theme.fg }
         }
     }
     Flickable {
@@ -211,8 +211,8 @@ Holo {
             }
             Item {
                 visible: !!Live.player; width: scroll.width; height: 32
-                Label { width: parent.width - 110; y: 0; text: Live.player?.trackTitle || "Unknown"; font.pixelSize: 13; track: 0; color: Theme.fg }
-                Label { width: parent.width - 110; y: 17; text: Live.player?.trackArtist || ""; font.pixelSize: 11; track: 0 }
+                Label { width: parent.width - 110; y: 0; text: Live.player?.trackTitle || "Unknown"; px: 13; track: 0; color: Theme.fg }
+                Label { width: parent.width - 110; y: 17; text: Live.player?.trackArtist || ""; px: 11; track: 0 }
                 Row {
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                     Glyph { symbol: "skip_previous"; onClicked: II.MprisController.previous() }

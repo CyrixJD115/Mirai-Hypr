@@ -26,7 +26,7 @@ Singleton {
     // They glide to a new place, once. The first one is where it begins.
     property bool settled: false
     function settle() { if (Settings.loaded) Qt.callLater(() => root.settled = true) }
-    Component.onCompleted: settle()
+    Component.onCompleted: { settle(); if (sans) needed = true }
     Connections { target: Settings; function onLoadedChanged() { root.settle() } }
     component Glide: Behavior { enabled: root.settled && Settings.o.motion; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
     property real shape: place(o.styleShape); Glide on shape {}
@@ -82,6 +82,8 @@ Singleton {
     }
     // The sans has plain capitals, and digits of one width each for numbers that change.
     function letters(family, numbers) { return family !== table.fonts.sans ? ({}) : numbers ? ({ ss04: 1, tnum: 1 }) : ({ ss04: 1 }) }
+    // Its small letters are lower than those of the mono: a pixel more, and they read the same.
+    function fit(family, px) { return family === table.fonts.sans && px < 20 ? px + 1 : px }
     // It comes with the shell. Only once it is needed: with a font of our own Qt draws all
     // letters without colours at their edges, and a desktop with one font is to stay as it was.
     readonly property bool sans: ["main", "title", "reading", "numbers", "label"].some(use => word(use, type) === "sans")
@@ -98,7 +100,7 @@ Singleton {
         const r = ticks ? 0 : radius
         return Math.max(hard, Math.min(soft * Math.sqrt(r / 24), r * Math.max(1, soft / 24)))
     }
-    // What is quite round, as switches and chips are. By 12 they are no longer half circles.
+    // What is quite round, as switches and chips are: from 12 on less and less.
     readonly property int pill: ticks ? 5 : radius >= 18 ? 9999 : Math.round(5 + 35 * Math.pow(radius / 18, 2))
     function round(px) { return between(Math.min(px, 2.5), px) }
     // From one value to another with the surfaces: 0 at the futuristic end.

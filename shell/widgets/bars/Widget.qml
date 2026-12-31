@@ -28,8 +28,8 @@ Base {
                     Behavior on opacity { NumberAnimation { duration: 300 } }
                 }
             }
-            Label { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: one.d.words; font.pixelSize: one.width < 34 ? 9 : 11; track: 0; color: Theme.fg }
-            Label { anchors.bottom: parent.bottom; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: one.d.name; font.pixelSize: 9; track: 1; color: root.tone }
+            Label { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: one.d.words; px: one.width < 34 ? 9 : 11; track: 0; color: Theme.fg }
+            Label { anchors.bottom: parent.bottom; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: one.d.name; px: 9; track: 1; color: root.tone }
         }
     }
 }

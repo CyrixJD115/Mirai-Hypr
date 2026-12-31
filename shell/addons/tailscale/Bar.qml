@@ -49,7 +49,7 @@ BarAddon {
                 }
             }
         }
-        Label { visible: root.up && root.opt("count"); text: root.online; color: Theme.fg; font.pixelSize: 11 }
+        Label { visible: root.up && root.opt("count"); text: root.online; color: Theme.fg; px: 11 }
     }
     MouseArea {
         anchors.fill: parent; anchors.margins: -4

@@ -59,7 +59,7 @@ BitPart {
         anchors.centerIn: parent
         spacing: Math.round(5 * root.unit)
         BitSign { visible: root.opt("symbol") !== ""; anchors.verticalCenter: parent.verticalCenter; symbol: root.opt("symbol"); size: Math.round(Math.min(root.host.thick * 0.6, 20 * root.unit)); color: root.ink; fill: root.out ? 1 : 0 }
-        Mirai.Label { visible: text !== ""; anchors.verticalCenter: parent.verticalCenter; text: root.words; font.pixelSize: root.mid; track: 0.3; color: root.ink }
+        Mirai.Label { visible: text !== ""; anchors.verticalCenter: parent.verticalCenter; text: root.words; px: root.mid; track: 0.3; color: root.ink }
         Way { anchors.verticalCenter: parent.verticalCenter }
     }
     Column {
@@ -68,7 +68,7 @@ BitPart {
         anchors.centerIn: parent
         spacing: 2
         BitSign { visible: root.opt("symbol") !== ""; anchors.horizontalCenter: parent.horizontalCenter; symbol: root.opt("symbol"); size: Math.round(Math.min(root.host.thick - 8, 20 * root.unit)); color: root.ink; fill: root.out ? 1 : 0 }
-        Mirai.Label { visible: text !== ""; anchors.horizontalCenter: parent.horizontalCenter; width: root.host.thick - 6; horizontalAlignment: Text.AlignHCenter; text: root.words; font.pixelSize: root.small; track: 0; color: root.ink }
+        Mirai.Label { visible: text !== ""; anchors.horizontalCenter: parent.horizontalCenter; width: root.host.thick - 6; horizontalAlignment: Text.AlignHCenter; text: root.words; px: root.small; track: 0; color: root.ink }
         Way { anchors.horizontalCenter: parent.horizontalCenter }
     }
     BitTip { target: root; host: root.host; text: root.words || root.inside?.parts.map(q => Panels.kind(q.kind)?.title ?? q.kind).join(", ") || "Empty"; wanted: root.pointed && !root.open }

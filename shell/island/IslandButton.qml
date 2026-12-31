@@ -44,7 +44,7 @@ Controls.AbstractButton {
                 visible: !!root.text
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.text
-                font.pixelSize: 12
+                px: 12
                 track: 0
                 color: root.ink
             }

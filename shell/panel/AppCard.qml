@@ -101,7 +101,7 @@ PopupWindow {
             spacing: 10
             Item {
                 width: Math.max(title.implicitWidth, root.menu ? 228 : 0); height: 18
-                Label { id: title; anchors.verticalCenter: parent.verticalCenter; text: root.name; color: Theme.fg; font.pixelSize: 12; width: Math.min(implicitWidth, 300) }
+                Label { id: title; anchors.verticalCenter: parent.verticalCenter; text: root.name; color: Theme.fg; px: 12; width: Math.min(implicitWidth, 300) }
                 Label { anchors { right: parent.right; verticalCenter: parent.verticalCenter } visible: root.menu && root.windows.length > 1; text: root.windows.length; color: Theme.neon }
             }
             Grid {
@@ -137,7 +137,7 @@ PopupWindow {
                                 TapHandler { gesturePolicy: TapHandler.WithinBounds; onTapped: one.modelData.close() }
                             }
                         }
-                        Label { width: parent.width; text: one.modelData.title; font.pixelSize: 10; track: 0 }
+                        Label { width: parent.width; text: one.modelData.title; px: 10; track: 0 }
                     }
                 }
             }

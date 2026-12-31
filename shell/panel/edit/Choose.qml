@@ -26,7 +26,7 @@ Rectangle {
     Keys.onReturnPressed: open()
     Keys.onSpacePressed: open()
     MaterialSymbol { id: sign; x: 8; anchors.verticalCenter: parent.verticalCenter; width: root.symbol ? 22 : 2; text: root.symbol; iconSize: 16; color: Theme.neon }
-    Label { id: words; anchors { left: sign.right; right: parent.right; rightMargin: 22; verticalCenter: parent.verticalCenter } text: root.text; color: root.faint ? Theme.dim : Theme.fg; font.pixelSize: 12; track: 0.2 }
+    Label { id: words; anchors { left: sign.right; right: parent.right; rightMargin: 22; verticalCenter: parent.verticalCenter } text: root.text; color: root.faint ? Theme.dim : Theme.fg; px: 12; track: 0.2 }
     MaterialSymbol { anchors { right: parent.right; rightMargin: 5; verticalCenter: parent.verticalCenter } text: "expand_more"; iconSize: 16; color: Theme.dim }
     MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onEntered: Sounds.play("hover"); onClicked: root.open() }
 }

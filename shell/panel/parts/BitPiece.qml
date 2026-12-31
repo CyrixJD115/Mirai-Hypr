@@ -71,7 +71,7 @@ Item {
             implicitHeight: words === "" ? 0 : root.vertical ? stack.implicitHeight : line.implicitHeight
             // It is about the same thing as long as nobody writes another one.
             BitSwap { id: line; visible: !root.vertical; width: parent.width; text: parent.words; about: root.get("words"); size: parent.letters; weight: parent.weight; color: parent.ink; moving: root.src.awake }
-            Mirai.Label { id: stack; visible: root.vertical; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; maximumLineCount: 4; text: parent.words; track: 0; color: parent.ink; font { pixelSize: parent.letters; weight: parent.weight } }
+            Mirai.Label { id: stack; visible: root.vertical; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; maximumLineCount: 4; text: parent.words; track: 0; color: parent.ink; px: parent.letters; font.weight: parent.weight }
         }
     }
     Component {
@@ -156,7 +156,7 @@ Item {
                 anchors.centerIn: parent
                 spacing: 4 * root.unit
                 BitSign { shown: press.symbol !== ""; anchors.verticalCenter: parent.verticalCenter; symbol: press.symbol; size: root.side; fill: area.containsMouse ? 1 : 0; color: area.containsMouse || !root.plain ? root.tone : Theme.fg }
-                Mirai.Label { visible: press.words !== "" && !root.vertical; anchors.verticalCenter: parent.verticalCenter; text: press.words; track: 0.2; font.pixelSize: root.root_.mid; color: area.containsMouse || !root.plain ? root.tone : Theme.fg }
+                Mirai.Label { visible: press.words !== "" && !root.vertical; anchors.verticalCenter: parent.verticalCenter; text: press.words; track: 0.2; px: root.root_.mid; color: area.containsMouse || !root.plain ? root.tone : Theme.fg }
             }
             Accessible.role: Accessible.Button
             Accessible.name: words || symbol

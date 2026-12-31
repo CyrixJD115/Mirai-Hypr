@@ -67,8 +67,8 @@ Item {
             Rectangle { antialiasing: true; width: 34; height: 1; color: Qt.alpha(root.tone, 0.7); transformOrigin: Item.Left; rotation: one.modelData[0] === "light" ? (one.east ? -30 : 210) : (one.east ? 30 : 150) }
             Column {
                 x: one.east ? 34 : -34 - width; y: one.modelData[0] === "light" ? -32 : 6
-                Label { anchors.right: one.east ? undefined : parent.right; text: Readings.short_[one.modelData[0]] ?? ""; font.pixelSize: 9; track: 1.4; color: root.tone }
-                Label { anchors.right: one.east ? undefined : parent.right; text: Readings.show(one.modelData[0]); font.pixelSize: 11; track: 0; color: Theme.fg }
+                Label { anchors.right: one.east ? undefined : parent.right; text: Readings.short_[one.modelData[0]] ?? ""; px: 9; track: 1.4; color: root.tone }
+                Label { anchors.right: one.east ? undefined : parent.right; text: Readings.show(one.modelData[0]); px: 11; track: 0; color: Theme.fg }
             }
         }
     }

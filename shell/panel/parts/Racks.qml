@@ -139,7 +139,7 @@ BitPart {
                 y: root.tower ? parent.height - height - 3 : (parent.height - height) / 2
                 width: root.tower ? parent.width - 6 : parent.width - x - 5 - (root.opt("disk") ? 9 : 0)
                 spacing: root.tower ? 2 : Math.max(2, Math.round(root.high * 0.12))
-                Mirai.Label { visible: root.words > 0 && root.high >= 22; width: parent.width; text: unit_.name; track: 0; font.pixelSize: Math.max(8, Math.min(root.small, root.high * 0.36)); color: unit_.lit ? Theme.fg : Theme.dim }
+                Mirai.Label { visible: root.words > 0 && root.high >= 22; width: parent.width; text: unit_.name; track: 0; px: Math.max(8, Math.min(root.small, root.high * 0.36)); color: unit_.lit ? Theme.fg : Theme.dim }
                 Lights { visible: root.opt("cpu"); lit: unit_.cpu }
                 Lights { visible: root.opt("memory"); lit: unit_.memory; tone: Theme.peri }
                 Row {
@@ -175,7 +175,7 @@ BitPart {
                     id: more
                     readonly property var l: unit_.load
                     spacing: 6
-                    Mirai.Label { text: unit_.name; color: Theme.fg; font.pixelSize: 13; width: Math.min(implicitWidth, 250) }
+                    Mirai.Label { text: unit_.name; color: Theme.fg; px: 13; width: Math.min(implicitWidth, 250) }
                     Canvas { // its processor time at the last looks
                         id: past
                         width: 250; height: 34
@@ -208,6 +208,6 @@ BitPart {
         readonly property point spot: root.cell(root.shown)
         x: spot.x; y: spot.y; width: root.wide; height: root.high
         horizontalAlignment: Text.AlignHCenter
-        text: "+" + (root.apps.length - root.shown); track: 0; font.pixelSize: root.mid
+        text: "+" + (root.apps.length - root.shown); track: 0; px: root.mid
     }
 }

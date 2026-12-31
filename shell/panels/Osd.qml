@@ -38,8 +38,8 @@ Scope {
                 Ring { anchors.fill: parent; anchors.margins: 12; segments: 24; thickness: 4; value: root.value }
                 Column {
                     anchors.centerIn: parent
-                    Label { anchors.horizontalCenter: parent.horizontalCenter; text: Math.round(root.value * 100); font.pixelSize: 32; font.weight: Font.Light; track: 0; color: Theme.fg }
-                    Label { anchors.horizontalCenter: parent.horizontalCenter; text: root.kind === "light" ? "LIGHT" : Audio.muted ? "MUTED" : "VOLUME"; font.pixelSize: 9; track: 2 }
+                    Label { anchors.horizontalCenter: parent.horizontalCenter; text: Math.round(root.value * 100); px: 32; font.weight: Font.Light; track: 0; color: Theme.fg }
+                    Label { anchors.horizontalCenter: parent.horizontalCenter; text: root.kind === "light" ? "LIGHT" : Audio.muted ? "MUTED" : "VOLUME"; px: 9; track: 2 }
                 }
             }
         }

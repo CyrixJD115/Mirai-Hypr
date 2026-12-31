@@ -154,7 +154,7 @@ BitPart {
                     width: root.vertical ? parent.width : root.label; height: root.vertical ? root.label : parent.height
                     horizontalAlignment: Text.AlignHCenter
                     text: group.modelData.key === "+" ? "+" : group.modelData.place || (group.modelData.away ? "–" : "∗")
-                    track: 0; font.pixelSize: root.small; color: group.aimed ? Theme.amber : group.here ? root.tone : Theme.dim
+                    track: 0; px: root.small; color: group.aimed ? Theme.amber : group.here ? root.tone : Theme.dim
                 }
                 MouseArea {
                     id: pick
@@ -266,7 +266,7 @@ BitPart {
                             constraintSize: Qt.size(320, 200)
                             layer { enabled: hasContent; mipmap: true; smooth: true; textureSize: Qt.size(Math.ceil(width * 3), Math.ceil(height * 3)) }
                         }
-                        Mirai.Label { width: Math.min(implicitWidth, 320); text: one.w?.window?.title ?? ""; color: Theme.fg; track: 0.2; font.pixelSize: 12 }
+                        Mirai.Label { width: Math.min(implicitWidth, 320); text: one.w?.window?.title ?? ""; color: Theme.fg; track: 0.2; px: 12 }
                     }
                 }
                 BitTip { target: one; host: root.host; text: one.w?.window?.title ?? ""; wanted: !root.opt("peek") && area.containsMouse && !area.pressed && !root.dragging && !one.leaving }

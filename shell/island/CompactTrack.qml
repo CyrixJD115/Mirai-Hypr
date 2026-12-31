@@ -47,7 +47,7 @@ RowLayout {
                 width: parent.width
                 text: Live.player?.trackTitle || Live.player?.identity || "Now playing"
                 color: title.containsMouse ? Theme.neon : Theme.fg
-                font.pixelSize: 14
+                px: 14
                 track: 0
             }
             Label {

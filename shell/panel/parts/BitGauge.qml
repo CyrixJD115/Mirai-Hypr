@@ -30,7 +30,7 @@ Grid {
     Item {
         visible: root.number
         implicitWidth: Math.max(digits.width, wide.height > 0 ? wide.advanceWidth("00") : 0); implicitHeight: digits.height
-        FontMetrics { id: wide; font { family: Appearance.font.family.numbers; pixelSize: Math.max(1, root.letters); features: Style.letters(Appearance.font.family.numbers, true) } }
+        FontMetrics { id: wide; font { family: Appearance.font.family.numbers; pixelSize: Style.fit(Appearance.font.family.numbers, Math.max(1, root.letters)); features: Style.letters(Appearance.font.family.numbers, true) } }
         BitRoll { id: digits; quick: true; x: root.vertical ? (parent.width - width) / 2 : 0; text: root.text; size: root.letters; moving: root.moving; color: root.alarm ? Theme.rose : Theme.fg }
     }
 }

@@ -113,7 +113,7 @@ Item {
         Label {
             id: caption
             anchors { left: glyph.right; leftMargin: 8; verticalCenter: parent.verticalCenter }
-            visible: !action.iconOnly; text: action.title; font.pixelSize: 12; track: 0
+            visible: !action.iconOnly; text: action.title; px: 12; track: 0
             color: hit.containsMouse ? action.tone : Theme.fg
         }
         MouseArea {
@@ -199,13 +199,13 @@ Item {
                 x: root.list ? 56 : 6; y: root.list ? parent.height / 2 - 18 : parent.height - 27
                 width: parent.width - x - (root.list ? pinButton.width + 12 : 6)
                 horizontalAlignment: root.list ? Text.AlignLeft : Text.AlignHCenter
-                text: cell.modelData.name; track: 0; font.pixelSize: root.list ? 13 : 11
+                text: cell.modelData.name; track: 0; px: root.list ? 13 : 11
                 color: cell.chosen ? Theme.neon : Theme.fg
             }
             Label {
                 visible: root.list; x: 56; y: parent.height / 2 + 1; width: Math.max(0, parent.width - x - pinButton.width - 12)
                 text: cell.modelData.genericName || cell.modelData.comment || cell.modelData.id
-                track: 0; font.pixelSize: 10
+                track: 0; px: 10
             }
             MouseArea {
                 anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -285,7 +285,7 @@ Item {
         }
         Label {
             anchors { left: mark.right; leftMargin: 10; right: actions.left; rightMargin: 6; verticalCenter: parent.verticalCenter }
-            text: Quickshell.env("USER") || "Mirai"; color: Theme.fg; font.pixelSize: 12; track: 0
+            text: Quickshell.env("USER") || "Mirai"; color: Theme.fg; px: 12; track: 0
         }
         Row {
             id: actions

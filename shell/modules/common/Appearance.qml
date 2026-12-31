@@ -236,13 +236,13 @@ Singleton {
             })
         }
         property QtObject pixelSize: QtObject {
-            property int smallest: 10
-            property int smaller: 12
-            property int smallie: 13
-            property int small: 15
-            property int normal: 16
-            property int large: 17
-            property int larger: 19
+            property int smallest: Style.fit(root.font.family.main, 10)
+            property int smaller: Style.fit(root.font.family.main, 12)
+            property int smallie: Style.fit(root.font.family.main, 13)
+            property int small: Style.fit(root.font.family.main, 15)
+            property int normal: Style.fit(root.font.family.main, 16)
+            property int large: Style.fit(root.font.family.main, 17)
+            property int larger: Style.fit(root.font.family.main, 19)
             property int huge: 22
             property int hugeass: 23
             property int title: huge

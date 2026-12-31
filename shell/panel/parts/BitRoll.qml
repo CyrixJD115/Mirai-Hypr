@@ -17,7 +17,7 @@ Row {
     Component.onCompleted: Qt.callLater(() => root.ready = true)
     Accessible.role: Accessible.StaticText
     Accessible.name: text
-    FontMetrics { id: metrics; font { family: Appearance.font.family.numbers; pixelSize: Math.max(1, root.size); weight: root.weight; features: Style.letters(Appearance.font.family.numbers, true) } }
+    FontMetrics { id: metrics; font { family: Appearance.font.family.numbers; pixelSize: Style.fit(Appearance.font.family.numbers, Math.max(1, root.size)); weight: root.weight; features: Style.letters(Appearance.font.family.numbers, true) } }
     Repeater {
         model: root.text.length
         Item {

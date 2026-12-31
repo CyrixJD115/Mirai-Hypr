@@ -16,6 +16,6 @@ Item {
     Rectangle { visible: root.on && Style.cut > 0; width: 12; height: 1; color: Theme.amber }
     Rectangle { visible: root.on && Style.cut > 0; width: 1; height: 12; color: Theme.amber }
     MaterialSymbol { id: sign; anchors.horizontalCenter: parent.horizontalCenter; y: 9; iconSize: 22; fill: root.on ? 1 : 0; color: root.on ? root.tone : Theme.fg }
-    Label { id: word; anchors { bottom: parent.bottom; bottomMargin: 7 } x: 4; width: parent.width - 8; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 9; track: 0.3; color: root.on ? Theme.fg : Theme.dim }
+    Label { id: word; anchors { bottom: parent.bottom; bottomMargin: 7 } x: 4; width: parent.width - 8; horizontalAlignment: Text.AlignHCenter; px: 9; track: 0.3; color: root.on ? Theme.fg : Theme.dim }
     MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onEntered: Sounds.play("hover"); onClicked: { Sounds.play(root.on ? "off" : "on"); root.clicked() } }
 }

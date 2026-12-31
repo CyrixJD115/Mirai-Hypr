@@ -15,6 +15,6 @@ Base {
         id: col
         spacing: 8
         Label { visible: text; text: root.opt("title"); track: 3; color: root.tone }
-        Label { text: root.said; track: 0; elide: Text.ElideNone; font.pixelSize: root.opt("size"); color: Theme.fg }
+        Label { text: root.said; track: 0; elide: Text.ElideNone; px: root.opt("size"); color: Theme.fg }
     }
 }

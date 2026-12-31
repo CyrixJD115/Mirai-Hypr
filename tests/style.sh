@@ -70,13 +70,27 @@ if [[ -n $PROBE ]]; then
 fi
 file=$HOME/.config/furarchy/hypr-shell.json
 put() { jq "$1" "$file" > "$file.new" && mv "$file.new" "$file"; sleep .7; }
+# A busy computer needs a while to draw a sidebar for the first time: wait until the
+# shell has nothing more to do, and not for a time.
+calm() {
+    local was now quiet=0
+    sleep "${1:-1}"
+    was=$(awk '{print $14+$15}' "/proc/$Q/stat")
+    for _ in {1..40}; do
+        sleep .25
+        now=$(awk '{print $14+$15}' "/proc/$Q/stat")
+        if (( now - was <= 3 )); then quiet=$((quiet + 1)); else quiet=0; fi
+        if (( quiet >= 3 )); then return; fi
+        was=$now
+    done
+}
 photograph() {
     notify-send -a Discord -t 60000 "Someone pounced" "Are you coming to the den tonight?"
     sleep .3; notify-send -a Battery -u critical -t 60000 "Low battery" "14% left. Find a charger."
-    shot "desk-$1" 1.2
-    press furarchy:control; shot "side-$1" 1.3; ui ui close; sleep .5
-    press furarchy:launcher; shot "launcher-$1" 1.1; ui ui close; sleep .4
-    press furarchy:themes; shot "themes-$1" 1.1; ui ui close; sleep .4
+    calm; shot "desk-$1" 0
+    press furarchy:control; calm; shot "side-$1" 0; ui ui close; sleep .5
+    press furarchy:launcher; calm; shot "launcher-$1" 0; ui ui close; sleep .4
+    press furarchy:themes; calm; shot "themes-$1" 0; ui ui close; sleep .4
     hyprctl dispatch 'hl.dsp.focus({ workspace = 1 })' >/dev/null
 }
 # The brackets and the like are choices on top, kept apart from the places.

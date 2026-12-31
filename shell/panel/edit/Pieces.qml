@@ -200,8 +200,8 @@ Column {
                 }
                 MaterialSymbol { x: 6; y: 12; text: "drag_indicator"; iconSize: 16; color: head.containsMouse ? Theme.neon : Theme.dim }
                 MaterialSymbol { x: 26; y: 10; text: ["icon", "button"].includes(one.it.kind) && one.value("symbol") ? one.value("symbol") : one.about?.symbol ?? "help"; iconSize: 20; color: one.trouble ? Theme.rose : Theme.neon }
-                Label { x: 54; y: 4; width: parent.width - x - tools.width - 8; height: 17; text: one.about?.title ?? String(one.it.kind); color: Theme.fg; font.pixelSize: 12; track: 0.2 }
-                Label { x: 54; y: 21; width: parent.width - x - tools.width - 8; height: 14; font.pixelSize: 10; track: 0.1; color: one.trouble ? Theme.rose : Theme.dim
+                Label { x: 54; y: 4; width: parent.width - x - tools.width - 8; height: 17; text: one.about?.title ?? String(one.it.kind); color: Theme.fg; px: 12; track: 0.2 }
+                Label { x: 54; y: 21; width: parent.width - x - tools.width - 8; height: 14; px: 10; track: 0.1; color: one.trouble ? Theme.rose : Theme.dim
                     text: one.trouble || [one.value("words") ?? one.value("value") ?? one.value("file") ?? one.value("symbol") ?? "", one.value("run") ?? "", one.value("if") ? "only while " + one.value("if") : ""].filter(Boolean).join(" · ") }
                 Row {
                     id: tools
@@ -230,7 +230,7 @@ Column {
                                 Item {
                                     visible: field.names
                                     width: parent.width; height: visible ? 24 : 0
-                                    Label { x: 12; height: parent.height; width: parent.width - 100; text: field.trouble; color: Theme.rose; track: 0.1; font.pixelSize: 10 }
+                                    Label { x: 12; height: parent.height; width: parent.width - 100; text: field.trouble; color: Theme.rose; track: 0.1; px: 10 }
                                     TextButton { anchors.right: parent.right; height: 24; pad: 4; size: 9; text: field.asked ? "Less" : "Values"; onClicked: field.asked = !field.asked }
                                 }
                                 Item {
@@ -249,7 +249,7 @@ Column {
                                                 width: Math.min(chips.width, word.implicitWidth + 14); height: 24
                                                 color: Qt.alpha(Theme.neon, chip.containsMouse ? 0.14 : 0.03)
                                                 border { width: 1; color: Qt.alpha(Theme.neon, 0.25) }
-                                                Label { id: word; anchors.centerIn: parent; width: Math.min(implicitWidth, chips.width - 12); text: parent.modelData[1]; track: 0.1; font.pixelSize: 10; color: Theme.fg }
+                                                Label { id: word; anchors.centerIn: parent; width: Math.min(implicitWidth, chips.width - 12); text: parent.modelData[1]; track: 0.1; px: 10; color: Theme.fg }
                                                 MouseArea { id: chip; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                                     onClicked: {
                                                         const n = parent.modelData[0], now = String(one.value(field.key))

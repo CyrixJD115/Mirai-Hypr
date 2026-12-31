@@ -64,7 +64,7 @@ BitPart {
         readonly property real room: root.host.thick - 8
         spacing: -Math.round(digits * 0.18)
         readonly property real digits: Math.round(Math.min(room / 1.3, 22 * root.unit))
-        Mirai.Label { visible: root.label !== ""; anchors.horizontalCenter: parent.horizontalCenter; width: stack.room; horizontalAlignment: Text.AlignHCenter; text: root.label; font.pixelSize: root.small; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 9; track: 0.4; color: root.tone; bottomPadding: 4 }
+        Mirai.Label { visible: root.label !== ""; anchors.horizontalCenter: parent.horizontalCenter; width: stack.room; horizontalAlignment: Text.AlignHCenter; text: root.label; px: root.small; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 9; track: 0.4; color: root.tone; bottomPadding: 4 }
         Repeater {
             model: stack.lines.length
             BitRoll {
@@ -84,7 +84,7 @@ BitPart {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: Math.min(implicitWidth, stack.room)
                 text: stack.words[index] ?? ""
-                font.pixelSize: root.small; track: 0.4
+                px: root.small; track: 0.4
                 bottomPadding: Math.round(stack.digits * 0.12)
             }
         }
@@ -102,8 +102,8 @@ BitPart {
             readonly property date first: new Date(now.y, now.o + root.month, 1, 12)
             Item {
                 width: 7 * 34; height: 40
-                Mirai.Label { text: BitZones.say(more.now, "dddd"); font.pixelSize: 11; track: 2; color: root.tone }
-                Mirai.Label { y: 16; text: BitZones.say(more.now, "d MMMM yyyy"); font.pixelSize: 17; track: 0; color: Theme.fg }
+                Mirai.Label { text: BitZones.say(more.now, "dddd"); px: 11; track: 2; color: root.tone }
+                Mirai.Label { y: 16; text: BitZones.say(more.now, "d MMMM yyyy"); px: 17; track: 0; color: Theme.fg }
                 Mirai.Label { anchors.right: parent.right; y: 2; text: root.zone ? BitZones.apart(root.zone, clock.date) : "Up " + DateTime.uptime; track: 0 }
             }
             Mirai.Trace { width: parent.width; tone: root.tone }
@@ -120,7 +120,7 @@ BitPart {
                 readonly property int lead: (more.first.getDay() - firstDay + 7) % 7
                 Repeater {
                     model: 7
-                    Mirai.Label { required property int index; width: 34; height: 20; horizontalAlignment: Text.AlignHCenter; track: 0; font.pixelSize: 10; text: Qt.locale().standaloneDayName((days.firstDay + index) % 7, Locale.ShortFormat) }
+                    Mirai.Label { required property int index; width: 34; height: 20; horizontalAlignment: Text.AlignHCenter; track: 0; px: 10; text: Qt.locale().standaloneDayName((days.firstDay + index) % 7, Locale.ShortFormat) }
                 }
                 Repeater {
                     model: 42
@@ -131,7 +131,7 @@ BitPart {
                         readonly property bool today: day.getDate() === more.now.d && day.getMonth() === more.now.o && day.getFullYear() === more.now.y
                         width: 34; height: 25
                         Rectangle { radius: Style.between(0, 9); visible: parent.today; anchors.fill: parent; anchors.margins: 1; color: Qt.alpha(root.tone, 0.2); border { width: 1; color: root.tone } }
-                        Mirai.Label { anchors.centerIn: parent; text: parent.day.getDate(); track: 0; font.pixelSize: 12; color: parent.today ? root.tone : Theme.fg; opacity: parent.mine ? 1 : 0.28 }
+                        Mirai.Label { anchors.centerIn: parent; text: parent.day.getDate(); track: 0; px: 12; color: parent.today ? root.tone : Theme.fg; opacity: parent.mine ? 1 : 0.28 }
                     }
                 }
             }

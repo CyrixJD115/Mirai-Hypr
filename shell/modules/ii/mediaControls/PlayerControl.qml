@@ -104,7 +104,7 @@ Item { // Player instance
             id: background
             anchors.fill: parent
             color: ColorUtils.applyAlpha(blendedColors.colLayer0, 1)
-            radius: root.radius
+            radius: back.corner
 
             layer.enabled: true
             layer.effect: OpacityMask {

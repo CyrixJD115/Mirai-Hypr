@@ -53,13 +53,13 @@ LazyLoader {
                     id: title
                     anchors { left: badge.right; leftMargin: 14; verticalCenter: parent.verticalCenter }
                     text: root.width < 540 ? "THEMES" : "GLOBAL THEMES"
-                    font.pixelSize: root.compact ? 14 : 17; font.weight: Font.DemiBold; track: 2.3; color: Theme.fg
+                    px: root.compact ? 14 : 17; font.weight: Font.DemiBold; track: 2.3; color: Theme.fg
                 }
                 Label {
                     visible: root.width > 600
                     anchors { left: title.right; right: studio.left; margins: 16; verticalCenter: parent.verticalCenter }
                     text: root.offered.length + " available"
-                    font.pixelSize: 11; track: 0.4; color: Theme.dim
+                    px: 11; track: 0.4; color: Theme.dim
                 }
                 ThemeLink {
                     height: root.compact ? 28 : 34
@@ -127,7 +127,7 @@ LazyLoader {
                             visible: card.active
                             x: 13; y: 13; width: 22; height: 22; radius: 11
                             color: card.modelData.colors.accent
-                            Label { anchors.centerIn: parent; text: "✓"; font.pixelSize: 14; font.bold: true; color: card.modelData.colors.darker_background }
+                            Label { anchors.centerIn: parent; text: "✓"; px: 14; font.bold: true; color: card.modelData.colors.darker_background }
                         }
                         HoloIcon {
                             id: crest
@@ -141,13 +141,13 @@ LazyLoader {
                         Label {
                             anchors { left: crest.right; right: dots.left; bottom: parent.bottom; leftMargin: 10; rightMargin: 6; bottomMargin: root.compact ? 22 : 31 }
                             sign: true; text: card.modelData.title; track: 1.1; color: card.modelData.colors.foreground
-                            font.pixelSize: root.compact ? 11 : 13; font.weight: Font.DemiBold
+                            px: root.compact ? 11 : 13; font.weight: Font.DemiBold
                         }
                         Label {
                             anchors { left: crest.right; right: parent.right; bottom: parent.bottom; leftMargin: 10; rightMargin: 8; bottomMargin: root.compact ? 7 : 12 }
                             readonly property int count: card.modelData.wallpapers.length
                             text: count ? count + (count === 1 ? " wallpaper" : " wallpapers") + "  ·  " + (card.modelData.effect === "none" ? "still" : card.modelData.effect) : "Palette only"
-                            font.pixelSize: 10; track: 0; color: card.modelData.colors.dark_foreground
+                            px: 10; track: 0; color: card.modelData.colors.dark_foreground
                         }
                         Row {
                             id: dots
@@ -169,13 +169,13 @@ LazyLoader {
                 Label {
                     anchors { left: parent.left; right: hint.left; verticalCenter: parent.verticalCenter }
                     sign: true; text: (Theme.pack?.title ?? "") + "   /   Wallpapers"
-                    track: 1.4; font.pixelSize: root.compact ? 11 : 12; color: Theme.neon
+                    track: 1.4; px: root.compact ? 11 : 12; color: Theme.neon
                 }
                 Label {
                     id: hint
                     anchors { right: browse.left; rightMargin: 18; verticalCenter: parent.verticalCenter }
                     text: root.width > 800 ? "Tab  switch section    Enter  apply    Esc  close" : ""
-                    track: 0; font.pixelSize: 10
+                    track: 0; px: 10
                 }
                 ThemeLink {
                     height: root.compact ? 28 : 34
@@ -220,7 +220,7 @@ LazyLoader {
                             anchors { left: parent.left; right: parent.right; margins: 8; verticalCenter: parent.verticalCenter }
                             text: (shot.active ? "✓  " : "") + root.pictureName(shot.modelData)
                             color: shot.active ? Theme.neon : Theme.fg
-                            font.pixelSize: root.compact ? 10 : 11; track: 0
+                            px: root.compact ? 10 : 11; track: 0
                         }
                     }
                     HoverHandler { id: over; cursorShape: Qt.PointingHandCursor }

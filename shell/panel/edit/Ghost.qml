@@ -28,6 +28,6 @@ Holo {
         anchors.centerIn: parent
         spacing: 9
         MaterialSymbol { anchors.verticalCenter: parent.verticalCenter; text: root.about?.symbol ?? "extension"; iconSize: 18; color: root.tone }
-        Label { height: 20; text: root.about?.title ?? ""; font.pixelSize: 12; color: Theme.fg }
+        Label { height: 20; text: root.about?.title ?? ""; px: 12; color: Theme.fg }
     }
 }

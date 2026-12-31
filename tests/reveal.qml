@@ -32,7 +32,9 @@ ShellRoot {
     }
     IpcHandler {
         target: "test"
-        function show(style: string, at: real): void {
+        // The same edge at every place from modern to futuristic.
+        function show(place: real, style: string, at: real): void {
+            Settings.o.holoStyle = place
             Settings.o.holoReveal = style
             back.open = at
             compact.open = at

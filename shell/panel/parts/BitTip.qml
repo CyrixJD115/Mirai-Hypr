@@ -10,5 +10,5 @@ BitPopup {
     wait: 450
     reachable: false
     readonly property string words: text
-    Mirai.Label { width: Math.min(implicitWidth, 420); text: root.words; wrapMode: Text.Wrap; maximumLineCount: 12; track: 0.2; color: Theme.fg; font.pixelSize: 12 }
+    Mirai.Label { width: Math.min(implicitWidth, 420); text: root.words; wrapMode: Text.Wrap; maximumLineCount: 12; track: 0.2; color: Theme.fg; px: 12 }
 }

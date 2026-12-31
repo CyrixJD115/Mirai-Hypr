@@ -72,7 +72,7 @@ Holo {
             verticalAlignment: TextInput.AlignVCenter; selectByMouse: true; clip: true
             color: Theme.fg; font { family: Appearance.font.family.main; pixelSize: 13 }
             onTextChanged: root.choice = 0
-            Label { anchors.fill: parent; visible: !field.text; text: "Find a part or a setting"; track: 0.2; font.pixelSize: 12 }
+            Label { anchors.fill: parent; visible: !field.text; text: "Find a part or a setting"; track: 0.2; px: 12 }
             Keys.onPressed: e => {
                 const ctrl = e.modifiers & Qt.ControlModifier
                 e.accepted = true
@@ -97,7 +97,7 @@ Holo {
         Connections { target: Panels; function onProblemChanged() { if (Panels.problem) said.text = Panels.problem } }
         Component.onCompleted: text = Panels.problem
         Rectangle { x: 0; y: 10; width: 2; height: parent.height - 12; color: Theme.rose }
-        Label { id: why; x: 10; y: 10; width: parent.width - 10; wrapMode: Text.Wrap; text: said.text; track: 0.2; color: Theme.rose; font.pixelSize: 12 }
+        Label { id: why; x: 10; y: 10; width: parent.width - 10; wrapMode: Text.Wrap; text: said.text; track: 0.2; color: Theme.rose; px: 12 }
     }
 
     Item {
@@ -132,8 +132,8 @@ Holo {
                     Behavior on width { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
                 }
                 MaterialSymbol { x: 12; anchors.verticalCenter: parent.verticalCenter; text: hit.modelData.symbol; iconSize: 19; color: hit.chosen ? Theme.neon : Theme.dim }
-                Label { x: 42; y: 7; width: parent.width - 50; height: 17; text: hit.modelData.label; color: Theme.fg; font.pixelSize: 12; track: 0.2 }
-                Label { x: 42; y: 24; width: parent.width - 50; height: 15; text: hit.modelData.about; font.pixelSize: 10; track: 0.2 }
+                Label { x: 42; y: 7; width: parent.width - 50; height: 17; text: hit.modelData.label; color: Theme.fg; px: 12; track: 0.2 }
+                Label { x: 42; y: 24; width: parent.width - 50; height: 15; text: hit.modelData.about; px: 10; track: 0.2 }
                 MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor;
                     // The list may come to a pointer that rests: that points at nothing.
                     onPositionChanged: e => {
@@ -185,8 +185,8 @@ Holo {
                                 Rectangle { radius: Style.between(0, 4); anchors.fill: parent; color: "transparent"; border { width: 1; color: Qt.alpha(Theme.fg, 0.4) } }
                                 Rectangle { width: parent.tall ? 4 : parent.width; height: parent.tall ? parent.height : 4; x: parent.edge === "right" ? parent.width - width : 0; y: parent.edge === "bottom" ? parent.height - height : 0; color: one.on ? Theme.amber : Theme.neon; Behavior on x { NumberAnimation { duration: Theme.fast } } Behavior on y { NumberAnimation { duration: Theme.fast } } }
                             }
-                            Label { x: 44 + one.deep * 12; y: 4; width: parent.width - 116 - one.deep * 12; height: 16; text: one.it?.name ?? ""; color: Theme.fg; font.pixelSize: 12; track: 0.2 }
-                            Label { x: 44 + one.deep * 12; y: 20; width: parent.width - 116 - one.deep * 12; height: 13; font.pixelSize: 9; track: 0.2; text: { Panels.views; const s = Edit.screensOf(one.modelData); if (one.it?.within) return "In " + (Panels.panel(Panels.home(one.it.within))?.name ?? ""); return s.length ? s.join(", ") : "On no screen now" } }
+                            Label { x: 44 + one.deep * 12; y: 4; width: parent.width - 116 - one.deep * 12; height: 16; text: one.it?.name ?? ""; color: Theme.fg; px: 12; track: 0.2 }
+                            Label { x: 44 + one.deep * 12; y: 20; width: parent.width - 116 - one.deep * 12; height: 13; px: 9; track: 0.2; text: { Panels.views; const s = Edit.screensOf(one.modelData); if (one.it?.within) return "In " + (Panels.panel(Panels.home(one.it.within))?.name ?? ""); return s.length ? s.join(", ") : "On no screen now" } }
                             Row {
                                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                                 Glyph { implicitWidth: 34; implicitHeight: 34; symbol: "content_copy"; size: 15; onClicked: Edit.copy(one.modelData) }

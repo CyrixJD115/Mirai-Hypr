@@ -127,7 +127,7 @@ BitPart {
                 Mirai.Label {
                     anchors.centerIn: parent
                     visible: root.opt("numbers") && (tile.windows.length === 0 || tile.aimed)
-                    text: tile.place; track: 0; font.pixelSize: Math.min(root.mid, tile.height * 0.6); color: tile.aimed ? Theme.amber : tile.here ? root.tone : Theme.dim
+                    text: tile.place; track: 0; px: Math.min(root.mid, tile.height * 0.6); color: tile.aimed ? Theme.amber : tile.here ? root.tone : Theme.dim
                 }
                 MouseArea {
                     id: ground

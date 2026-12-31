@@ -30,9 +30,9 @@ Item {
     }
     ProviderLogo { visible: root.branded; x: 9; y: 8; brand: root.branded ? root.about.name : "codex"; size: 17 }
     MaterialSymbol { visible: !root.branded; x: 8; y: 7; text: root.about.symbol; iconSize: 19; color: Theme.neon }
-    Label { x: 34; y: 7; width: parent.width - 36 - (count.visible ? parent.width - count.x : root.mine ? 26 : 4); height: 19; text: root.about.title; color: Theme.fg; font.pixelSize: 12; track: 0.2 }
+    Label { x: 34; y: 7; width: parent.width - 36 - (count.visible ? parent.width - count.x : root.mine ? 26 : 4); height: 19; text: root.about.title; color: Theme.fg; px: 12; track: 0.2 }
     Label { id: count; visible: root.used > 0; anchors { right: parent.right; rightMargin: root.mine ? 30 : 8 } y: 7; height: 19; text: root.used; color: Theme.amber; track: 0 }
-    Label { x: 9; y: 28; width: parent.width - 16; height: 30; wrapMode: Text.Wrap; maximumLineCount: 2; verticalAlignment: Text.AlignTop; text: root.broken || (root.about.help ?? ""); color: root.broken ? Theme.rose : Theme.dim; font.pixelSize: 10; track: 0.1 }
+    Label { x: 9; y: 28; width: parent.width - 16; height: 30; wrapMode: Text.Wrap; maximumLineCount: 2; verticalAlignment: Text.AlignTop; text: root.broken || (root.about.help ?? ""); color: root.broken ? Theme.rose : Theme.dim; px: 10; track: 0.1 }
     MouseArea {
         id: area
         enabled: !root.broken

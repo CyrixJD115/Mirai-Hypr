@@ -49,7 +49,7 @@ Base {
         id: globe
         anchors.fill: parent; clip: true
         store: store; small: true; moving: Motion.allowed; font: Appearance.font.family.main; show: root.layers
-        acc: root.tone; sec: Theme.peri; warm: Theme.amber; bad: Theme.rose; good: Theme.mint; ink: Theme.ink; fg: Theme.fg; glow: Settings.o.holoGlow
+        acc: root.tone; sec: Theme.peri; warm: Theme.amber; bad: Theme.rose; good: Theme.mint; ink: Theme.ink; fg: Theme.fg; glow: Style.glow
         labels: root.opt("labels"); map: root.opt("map") === "none" ? "" : root.opt("map"); spin: root.opt("spin") * 0.08
         // While the desktop is arranged, the wheel resizes and the pointer moves the widget.
         wheels: root.opt("zoom") && !(root.host?.arranging ?? false)
@@ -74,7 +74,7 @@ Base {
     Column {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: globe.zoom > 1.12 ? 34 : 14 }
         spacing: 2
-        Label { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, parent.width - 20); elide: Text.ElideRight; visible: text !== ""; textFormat: Text.PlainText; text: root.missing ? "Skulk is not installed: run apps/install.sh" : root.told; color: Theme.fg; font.pixelSize: 12 }
-        Label { anchors.horizontalCenter: parent.horizontalCenter; visible: root.opt("words") && store.alive; text: "↓ " + store.rate(store.net.down) + "   ↑ " + store.rate(store.net.up) + "   " + store.hosts.filter(h => h.live).length + " links"; color: root.tone; font.pixelSize: 12 }
+        Label { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, parent.width - 20); elide: Text.ElideRight; visible: text !== ""; textFormat: Text.PlainText; text: root.missing ? "Skulk is not installed: run apps/install.sh" : root.told; color: Theme.fg; px: 12 }
+        Label { anchors.horizontalCenter: parent.horizontalCenter; visible: root.opt("words") && store.alive; text: "↓ " + store.rate(store.net.down) + "   ↑ " + store.rate(store.net.up) + "   " + store.hosts.filter(h => h.live).length + " links"; color: root.tone; px: 12 }
     }
 }

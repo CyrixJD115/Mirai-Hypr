@@ -70,7 +70,7 @@ BitPart {
         anchors.centerIn: parent
         spacing: Math.round(5 * root.unit)
         BitSign { anchors.verticalCenter: parent.verticalCenter; symbol: root.symbol; size: root.sign; fill: popup.open ? 1 : 0; color: root.trouble ? Theme.amber : root.pointed || popup.open ? root.tone : Theme.fg }
-        Mirai.Label { visible: root.labelled; anchors.verticalCenter: parent.verticalCenter; text: root.type?.title ?? ""; font.pixelSize: root.mid; track: 0.3; color: root.pointed || popup.open ? root.tone : Theme.fg }
+        Mirai.Label { visible: root.labelled; anchors.verticalCenter: parent.verticalCenter; text: root.type?.title ?? ""; px: root.mid; track: 0.3; color: root.pointed || popup.open ? root.tone : Theme.fg }
     }
     property bool pinned: false
     onClicked: button => {

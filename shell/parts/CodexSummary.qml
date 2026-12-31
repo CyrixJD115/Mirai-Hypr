@@ -41,14 +41,14 @@ Column {
             Label {
                 anchors.centerIn: parent
                 text: root.provider.available ? Format.percent(root.provider.remaining) : "—"
-                color: Theme.fg; font.pixelSize: 15; track: 0
+                color: Theme.fg; px: 15; track: 0
             }
         }
         Column {
             anchors { left: ring.right; right: parent.right; leftMargin: 14; verticalCenter: parent.verticalCenter }
             spacing: 5
             Label {
-                width: parent.width; color: Theme.fg; track: 0; font.pixelSize: 13
+                width: parent.width; color: Theme.fg; track: 0; px: 13
                 text: root.provider.available ? (root.provider !== CodexUsage ? (root.provider.usage?.limits?.[0]?.name || "Allowance") + " left" : "Remaining") : root.provider.status === "Estimated" ? "Local estimate" : "No allowance data"
             }
             Label {

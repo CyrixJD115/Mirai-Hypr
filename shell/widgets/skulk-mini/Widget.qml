@@ -42,7 +42,7 @@ Base {
     Column {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
         spacing: 2
-        Label { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, parent.width); elide: Text.ElideRight; visible: text !== ""; textFormat: Text.PlainText; text: root.missing ? "Skulk is not installed: run apps/install.sh" : globe.told; color: Theme.fg; font.pixelSize: 12 }
-        Label { anchors.horizontalCenter: parent.horizontalCenter; visible: root.opt("words") && store.alive; text: "↓ " + store.rate(store.net.down) + "   ↑ " + store.rate(store.net.up); color: root.tone; font.pixelSize: 12 }
+        Label { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, parent.width); elide: Text.ElideRight; visible: text !== ""; textFormat: Text.PlainText; text: root.missing ? "Skulk is not installed: run apps/install.sh" : globe.told; color: Theme.fg; px: 12 }
+        Label { anchors.horizontalCenter: parent.horizontalCenter; visible: root.opt("words") && store.alive; text: "↓ " + store.rate(store.net.down) + "   ↑ " + store.rate(store.net.up); color: root.tone; px: 12 }
     }
 }

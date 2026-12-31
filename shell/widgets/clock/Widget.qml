@@ -49,16 +49,16 @@ Base {
         onPictureChanged: { running = false; if (picture) { command = ["den", "wall", "sort", picture]; running = true } }
         stdout: StdioCollector { onStreamFinished: root.sort = text.trim() }
     }
-    component Own: Label { visible: !!text; text: root.own; font.pixelSize: 14; color: Theme.dim }
+    component Own: Label { visible: !!text; text: root.own; px: 14; color: Theme.dim }
 
     Component {
         id: big
         Column {
             spacing: root.opt("stacked") ? -root.opt("size") * 0.22 : 4
-            component Big: Digits { x: (parent.width - width) * root.lineUp(0.5); font.pixelSize: root.opt("size"); track: 2; color: root.tone }
+            component Big: Digits { x: (parent.width - width) * root.lineUp(0.5); px: root.opt("size"); track: 2; color: root.tone }
             Big { time: Clock.hour + (root.opt("stacked") ? "" : ":" + Clock.minute + (root.opt("seconds") ? ":" + Clock.second : "")) }
             Big { visible: root.opt("stacked"); time: Clock.minute; color: Theme.fg }
-            Label { visible: root.opt("date"); topPadding: root.opt("stacked") ? 30 : 0; x: (parent.width - width) * root.lineUp(0.5); text: Qt.formatDate(Clock.now, "dddd, d MMMM"); font.pixelSize: 20; track: 3; color: Theme.dim }
+            Label { visible: root.opt("date"); topPadding: root.opt("stacked") ? 30 : 0; x: (parent.width - width) * root.lineUp(0.5); text: Qt.formatDate(Clock.now, "dddd, d MMMM"); px: 20; track: 3; color: Theme.dim }
             Own { x: (parent.width - width) * root.lineUp(0.5) }
         }
     }
@@ -67,8 +67,8 @@ Base {
         Column {
             readonly property color light: Qt.tint(root.tone, Qt.alpha("#ffffff", 0.45))
             spacing: -4
-            Digits { x: (parent.width - width) * root.lineUp(0); time: Clock.hour + (root.opt("stacked") ? "\n" : ":") + Clock.minute + (root.opt("seconds") ? ":" + Clock.second : ""); lineHeight: 0.85; font.pixelSize: Math.round(root.opt("size") * 0.763); track: 0; color: parent.light }
-            Label { x: (parent.width - width) * root.lineUp(0); visible: root.opt("date"); text: Qt.formatDate(Clock.now, "ddd d MMM"); font.pixelSize: 20; track: 0; color: parent.light }
+            Digits { x: (parent.width - width) * root.lineUp(0); time: Clock.hour + (root.opt("stacked") ? "\n" : ":") + Clock.minute + (root.opt("seconds") ? ":" + Clock.second : ""); lineHeight: 0.85; px: Math.round(root.opt("size") * 0.763); track: 0; color: parent.light }
+            Label { x: (parent.width - width) * root.lineUp(0); visible: root.opt("date"); text: Qt.formatDate(Clock.now, "ddd d MMM"); px: 20; track: 0; color: parent.light }
             Own { x: (parent.width - width) * root.lineUp(0) }
         }
     }
@@ -79,7 +79,7 @@ Base {
             Ring { anchors.fill: parent; segments: 60; thickness: 4; value: Clock.now.getSeconds() / 60; tone: Qt.alpha(root.tone, 0.8) }
             Ring { anchors { fill: parent; margins: 16 } segments: 60; thickness: 7; value: (Clock.now.getMinutes() + 1) / 60; tone: root.tone }
             Ring { anchors { fill: parent; margins: 34 } segments: 24; thickness: 4; value: (Clock.now.getHours() + 1) / 24; tone: Theme.peri }
-            Label { anchors.centerIn: parent; text: Clock.hour + ":" + Clock.minute; font.pixelSize: 44; font.weight: root.opt("weight"); track: 1; color: Theme.fg }
+            Label { anchors.centerIn: parent; text: Clock.hour + ":" + Clock.minute; px: 44; font.weight: root.opt("weight"); track: 1; color: Theme.fg }
             Label { visible: root.opt("date"); y: 158; anchors.horizontalCenter: parent.horizontalCenter; sign: true; text: Qt.formatDate(Clock.now, "ddd d MMM"); track: 2; color: root.tone }
         }
     }
@@ -103,9 +103,9 @@ Base {
             }
             Column {
                 anchors.centerIn: parent; opacity: w.open
-                Label { anchors.horizontalCenter: parent.horizontalCenter; sign: true; text: Qt.formatDate(Clock.now, "dddd"); visible: root.opt("date"); font.pixelSize: 10; track: 3; color: root.tone }
-                Label { anchors.horizontalCenter: parent.horizontalCenter; text: Clock.hour + ":" + Clock.minute; font.pixelSize: 50; font.weight: root.opt("weight"); track: 0; color: Theme.fg }
-                Label { anchors.horizontalCenter: parent.horizontalCenter; text: root.opt("seconds") ? Clock.second : Qt.formatDate(Clock.now, "d MMMM"); visible: root.opt("seconds") || root.opt("date"); font.pixelSize: 12; track: 1.5; color: Theme.dim }
+                Label { anchors.horizontalCenter: parent.horizontalCenter; sign: true; text: Qt.formatDate(Clock.now, "dddd"); visible: root.opt("date"); px: 10; track: 3; color: root.tone }
+                Label { anchors.horizontalCenter: parent.horizontalCenter; text: Clock.hour + ":" + Clock.minute; px: 50; font.weight: root.opt("weight"); track: 0; color: Theme.fg }
+                Label { anchors.horizontalCenter: parent.horizontalCenter; text: root.opt("seconds") ? Clock.second : Qt.formatDate(Clock.now, "d MMMM"); visible: root.opt("seconds") || root.opt("date"); px: 12; track: 1.5; color: Theme.dim }
             }
         }
     }

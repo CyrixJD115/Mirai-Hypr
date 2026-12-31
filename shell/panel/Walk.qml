@@ -156,7 +156,7 @@ PanelWindow {
             x: Math.max(8, Math.min(parent.width - width - 8, tall ? (edge === "left" ? light.x + light.width + 10 : light.x - width - 10) : light.x + light.width / 2 - width / 2))
             y: Math.max(8, Math.min(parent.height - height - 8, tall ? light.y + light.height / 2 - height / 2 : edge === "top" ? light.y + light.height + 10 : light.y - height - 10))
             open: 0; shown: light.there && said.text !== ""; cut: 8; grid: 0; flat: true
-            Label { id: said; anchors.centerIn: parent; width: Math.min(implicitWidth, 420); text: root.stop?.name ?? ""; color: Theme.fg; font.pixelSize: 12; track: 0.2 }
+            Label { id: said; anchors.centerIn: parent; width: Math.min(implicitWidth, 420); text: root.stop?.name ?? ""; color: Theme.fg; px: 12; track: 0.2 }
         }
     }
 }

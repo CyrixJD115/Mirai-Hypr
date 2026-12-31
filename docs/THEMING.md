@@ -15,7 +15,7 @@ For instructions on making or sharing a theme, see the
 | Source | Responsibility |
 | --- | --- |
 | Theme pack | Palette, logo, ordered wallpapers, cover, optional halo and ambient wallpaper effect |
-| Den → Hologram | Hologram on or off, fine or heavy frames, glow, grid, line brightness, reveal direction, duration and motion |
+| Den → Hologram | The place from modern to futuristic, for the whole look or for one part of it. On top of it fine, heavy or bracketed frames, glow, grid, line brightness, reveal direction, duration and motion |
 | Den → Performance | Frame budget and how much detail to draw under load |
 | Icon preferences | Monochrome choices of the app, workspace and tray parts, Fyzen file and folder styles, individual overrides and thumbnail preferences |
 
@@ -30,9 +30,44 @@ separators and `foreground` to text. Use semantic warning and success
 colours. Never assume the accent is cyan. Preview each gallery entry with
 its own colours, even when a different theme is active.
 
+## From modern to futuristic
+
+One place from 0 (modern) to 100 (futuristic) says how everything looks:
+`desktop:holoStyle`, for example `den set desktop:holoStyle 50`. Nine places have a
+name, and every one between is as good. [style.json](../shell/core/style.json) is
+the only table: numbers go in straight lines between its points, words and fonts
+step. Tune the look there. The shell reads it in [Style.qml](../shell/core/Style.qml),
+the programs in [style.rs](../apps/crates/den-core/src/style.rs), and
+`tests/style.sh` checks that both say the same.
+
+- Six parts can stand at a place of their own: corners, light, grid, surfaces,
+  movement and letters (`desktop:styleShape`, `styleLight`, `styleGrid`,
+  `styleGlass`, `styleMotion`, `styleType`; -1 follows the whole).
+- A profile from before the scale has `hologram` only: on is 100, off is 0. Den
+  keeps `hologram` in step, true from 50 on, for whoever knows only on and off.
+- **Never ask whether the hologram is on.** Take the number (`Style.radius`,
+  `Style.line`, `Style.shade`), or ask for the one thing you mean (`Style.cut > 0`,
+  `Style.filled`). Something small is as round as `Style.round(px)`, or
+  `Style.between(hard, soft)` when both ends have a value of their own.
+- Fonts have uses, not names: `Appearance.font.family.main`, `title`, `reading`,
+  `numbers`, `label`, `monospace`. A font chosen under Den → Themes → Letters wins
+  over the scale. The old default written out in a profile counts as not chosen, so
+  for the mono everywhere set `desktop:styleType 100`.
+- In [Label](../shell/parts/Label.qml) give the size as `px` and the name of a
+  group as `sign: true`, never in capitals: it has them only where they belong.
+
+Space Grotesk comes with the shell in `shell/assets/fonts` (OFL, licence beside it).
+The four files are cut from the variable font of google/fonts with
+`fontTools.varLib.instancer`, because Qt finds only its lightest weight. They are
+loaded when a place needs them: any font of our own turns off the coloured smoothing
+of all letters in the shell, and at 100 nothing is to change.
+
 ## Frames and motion
 
-- Wrap new Quickshell surfaces in [Holo](../shell/parts/Holo.qml). If
+- Wrap new Quickshell surfaces in [Holo](../shell/parts/Holo.qml). It draws every
+  place on the scale with one shader. `cut` is its corner at the futuristic end,
+  `radius` the one at the modern end, and `raised: false` keeps what lies in
+  another panel from throwing a shadow. If
   a panel already uses `Backing`, tie [Reveal](../shell/parts/Reveal.qml)
   to that frame. Both the contents and the border follow `travel`.
   [ThemeTile](../shell/parts/ThemeTile.qml) draws the smaller frames on
@@ -41,9 +76,9 @@ its own colours, even when a different theme is active.
   for Den controls. [DenFrame](https://github.com/CyrixJD115/Fyzen-Explorer/blob/main/qml/components/DenFrame.qml)
   and [DenReveal](https://github.com/CyrixJD115/Fyzen-Explorer/blob/main/qml/components/DenReveal.qml)
   handle the equivalent surfaces in Fyzen.
-- **Hologram off** uses the soft surfaces. **Motion off** keeps the selected
-  style and skips the transition. With **Glow** at zero, the outline and
-  text must still be legible. Icons have no independent animation clock.
+- **Motion off** keeps the selected style and skips the transition. With **Glow**
+  at zero, the outline and text must still be legible: without light a plain line
+  in the theme's `muted` is left. Icons have no independent animation clock.
   Keep live readings and motion on the existing budget.
 
 ## Icons
@@ -157,6 +192,9 @@ tests/themes.sh build/themes-check
 tests/theme-style.sh build/style-check
 ```
 
+- `tests/style.sh build/style` photographs the desktop at every named place, at half
+  without glow, without motion and with corner brackets. Name places to see only
+  those: `tests/style.sh build/half 45 50 55`.
 - `themes.sh` covers keyboard navigation, the compact picker, per-theme
   wallpaper recall and portable pack imports and exports.
 - `theme-style.sh` checks the shader copies, switches through the built-ins
@@ -164,7 +202,7 @@ tests/theme-style.sh build/style-check
   on and off. Inspect `imported.png`, `soft-picker.png` and `fine.png`.
 - `tests/fetch.sh build/fetch-check` photographs `den fetch` for every theme.
 - Run `python3 -I tests/reveal.py build/reveal-check` to verify the pixel
-  bounds of all four transitions. This check uses NumPy and Pillow.
+  bounds of all four transitions at 0, 50 and 100. This check uses NumPy and Pillow.
 - For panels run `tests/panels.sh build/panels-check` and `tests/panels-edit.sh build/edit-check`;
   for widgets and self-made parts `tests/panels-own.sh build/own-check`;
   for apps, Start and meters `bash tests/dock.sh build/dock-check`.

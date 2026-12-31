@@ -82,8 +82,8 @@ FocusScope {
     // The best that is there, once that is known.
     onBoardChanged: if (board.agents.length > 0 && !board.agents.some(a => a.id === engine)) engine = board.agents[0].id
 
-    component Says: Label { Layout.fillWidth: true; track: 0; wrapMode: Text.Wrap; font.pixelSize: 12; color: Theme.fg }
-    component Small: Label { track: 0; font.pixelSize: 11; elide: Text.ElideRight }
+    component Says: Label { Layout.fillWidth: true; track: 0; wrapMode: Text.Wrap; px: 12; color: Theme.fg }
+    component Small: Label { track: 0; px: 11; elide: Text.ElideRight }
     component Input: Controls.TextField {
         Layout.fillWidth: true
         color: Theme.fg; placeholderTextColor: Theme.dim; selectionColor: Theme.neon; selectedTextColor: Theme.bg
@@ -219,7 +219,7 @@ FocusScope {
                         id: change
                         required property var modelData
                         Layout.fillWidth: true
-                        Small { Layout.fillWidth: true; color: Theme.fg; font.pixelSize: 12; text: change.modelData.name }
+                        Small { Layout.fillWidth: true; color: Theme.fg; px: 12; text: change.modelData.name }
                         Small { color: Theme.dim; text: root.ago(change.modelData.at) }
                         Choice { text: "Undo"; accent: Theme.amber; onClicked: root.den("back", change.modelData.id, String(change.modelData.at)) }
                     }

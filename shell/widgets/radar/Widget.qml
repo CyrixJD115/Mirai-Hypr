@@ -38,5 +38,5 @@ Base {
             }
         }
     }
-    Label { anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter } sign: true; text: root.links.length + " connections · " + new Set(root.links.map(l => l.to)).size + " computers"; font.pixelSize: 9; track: 1.4; color: root.tone }
+    Label { anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter } sign: true; text: root.links.length + " connections · " + new Set(root.links.map(l => l.to)).size + " computers"; px: 9; track: 1.4; color: root.tone }
 }

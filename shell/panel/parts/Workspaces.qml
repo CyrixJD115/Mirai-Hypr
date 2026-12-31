@@ -186,7 +186,7 @@ BitPart {
             Component.onCompleted: name = now
             anchors.centerIn: parent
             rotation: root.vertical ? (root.host.far ? 90 : -90) : 0
-            sign: true; text: name === "special" ? "Aside" : name; track: 1.5; color: Theme.amber; font.pixelSize: root.mid
+            sign: true; text: name === "special" ? "Aside" : name; track: 1.5; color: Theme.amber; px: root.mid
         }
     }
 }

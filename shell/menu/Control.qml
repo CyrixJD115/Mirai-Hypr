@@ -24,7 +24,7 @@ Item {
         width: root.tall ? parent.width : parent.width - (root.number ? 192 : editor.visible ? editor.width + 10 : 56)
         text: root.about.title ?? ""
         wrapMode: root.tall ? Text.NoWrap : Text.Wrap
-        font.pixelSize: 12; track: 0.2; color: Theme.fg
+        px: 12; track: 0.2; color: Theme.fg
     }
 
     Item {

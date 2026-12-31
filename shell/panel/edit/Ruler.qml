@@ -142,7 +142,7 @@ Item {
         width: 66; height: 24
         color: Theme.ink
         border { width: 1; color: Theme.amber }
-        Label { id: words; anchors.centerIn: parent; color: Theme.amber; font.pixelSize: 12 }
+        Label { id: words; anchors.centerIn: parent; color: Theme.amber; px: 12 }
         Connections { target: root; function onSaidChanged() { if (root.said) words.text = root.said } }
     }
 }

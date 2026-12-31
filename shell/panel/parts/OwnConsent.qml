@@ -12,7 +12,7 @@ Column {
     readonly property var commands: Own.commands(part?.set)
     width: 330
     spacing: 8
-    Mirai.Label { width: parent.width; wrapMode: Text.Wrap; track: 0.2; color: Theme.amber; font.pixelSize: 12; text: root.commands.length === 1 ? "This part wants to run a command" : `This part wants to run ${root.commands.length} commands` }
+    Mirai.Label { width: parent.width; wrapMode: Text.Wrap; track: 0.2; color: Theme.amber; px: 12; text: root.commands.length === 1 ? "This part wants to run a command" : `This part wants to run ${root.commands.length} commands` }
     Mirai.Label { width: parent.width; wrapMode: Text.WrapAnywhere; maximumLineCount: 2; track: 0; text: root.part?.set.from === "pasted" ? "It was pasted" : "From " + (root.part?.set.from ?? "") }
     Repeater {
         model: root.commands

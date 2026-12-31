@@ -31,7 +31,7 @@ Item {
         now.text = text
     }
     NumberAnimation { id: swap; target: root; property: "turn"; from: 0; to: 1; duration: Theme.slow * 1.3; easing.type: Easing.OutCubic }
-    component Words: Mirai.Label { width: root.width; height: root.height; color: root.color; track: root.track; horizontalAlignment: root.align; font { pixelSize: Math.max(1, root.size); weight: root.weight } }
+    component Words: Mirai.Label { width: root.width; height: root.height; color: root.color; track: root.track; horizontalAlignment: root.align; px: Math.max(1, root.size); font.weight: root.weight }
     Words { id: now; y: (1 - root.turn) * root.height * 0.5; opacity: root.turn }
     Words { id: old; visible: root.turn < 1; y: -root.turn * root.height * 0.5; opacity: 1 - root.turn }
 }

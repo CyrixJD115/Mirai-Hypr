@@ -229,7 +229,7 @@ ColumnLayout {
                             text: entry.name
                             color: entry.shown ? Theme.fg : Theme.dim
                             track: 0
-                            font.pixelSize: 12
+                            px: 12
                         }
                         CodexButton {
                             text: "↑"
@@ -313,7 +313,7 @@ ColumnLayout {
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
                         color: Theme.fg
-                        font.pixelSize: 14
+                        px: 14
                         font.bold: true
                         track: 0
                     }
@@ -321,7 +321,7 @@ ColumnLayout {
                         text: reading.modelData[0]
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
-                        font.pixelSize: 11
+                        px: 11
                         track: 0
                     }
                 }
@@ -496,7 +496,7 @@ ColumnLayout {
                             anchors.horizontalCenter: parent.horizontalCenter
                             color: Theme.fg
                             font.bold: true
-                            font.pixelSize: 21
+                            px: 21
                             text: Format.percent(summary.remaining)
                             track: 0
                         }
@@ -517,7 +517,7 @@ ColumnLayout {
                         Layout.fillWidth: true
                         text: summary.estimated ? Format.compact(root.usage.windowUsedTokens) + " tokens used" : root.provider.available ? Format.reset(root.usage.resetAt, root.now) : "No account data"
                         font.bold: true
-                        font.pixelSize: 18
+                        px: 18
                         fontSizeMode: Text.HorizontalFit
                         minimumPixelSize: 12
                         color: Theme.fg
@@ -744,7 +744,7 @@ ColumnLayout {
                             Layout.fillWidth: true
                             text: entry.modelData.id + (entry.chosen ? "  ·  Default" : "")
                             color: entry.chosen ? Theme.mint : Theme.fg
-                            font.pixelSize: 12
+                            px: 12
                             track: 0
                         }
                         Label {
@@ -882,7 +882,7 @@ ColumnLayout {
                             Layout.fillWidth: true
                             text: session.modelData.title || session.modelData.projectName || "Untitled chat"
                             color: Theme.fg
-                            font.pixelSize: 12
+                            px: 12
                             track: 0
                         }
                         Label {

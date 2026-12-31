@@ -38,7 +38,7 @@ Base {
         }
         Label {
             width: parent.width; y: 20; height: 48; horizontalAlignment: Text.AlignHCenter
-            font.pixelSize: 36; font.weight: Font.Light; color: team.won ? Theme.amber : Theme.fg
+            px: 36; font.weight: Font.Light; color: team.won ? Theme.amber : Theme.fg
             text: team.points
         }
         Rectangle {
@@ -59,7 +59,7 @@ Base {
 
     Team { key: "a"; name: root.opt("home") ?? ""; ink: root.tone }
     Team { anchors.right: parent.right; key: "b"; name: root.opt("guest") ?? ""; ink: Theme.peri }
-    Label { anchors.horizontalCenter: parent.horizontalCenter; y: 31; text: "∶"; font.pixelSize: 20; track: 0 }
+    Label { anchors.horizontalCenter: parent.horizontalCenter; y: 31; text: "∶"; px: 20; track: 0 }
     Glyph {
         visible: !root.passive; size: 16; anchors.horizontalCenter: parent.horizontalCenter; y: 86
         symbol: "replay"; enabled: !!(root.opt("a") || root.opt("b"))

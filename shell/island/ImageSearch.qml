@@ -56,7 +56,7 @@ ColumnLayout {
         Label {
             Layout.fillWidth: true
             text: root.ready ? "Sends the image to " + ScreenshotAction.providerName + " in your browser." : "Choose a provider for image uploads."
-            font.pixelSize: 12; track: 0
+            px: 12; track: 0
             wrapMode: Text.Wrap
         }
         IslandButton { symbol: "text_fields"; text: "Copy text locally"; onClicked: IslandState.capture("ocr") }

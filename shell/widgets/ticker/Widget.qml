@@ -27,6 +27,6 @@ Base {
         Row { x: -root.at; anchors.verticalCenter: parent.verticalCenter; Repeater { model: one.implicitWidth <= 0 ? 1 : 1 + Math.ceil(root.width / Math.max(200, one.implicitWidth)); Text { text: root.words; color: Theme.fg; font { family: Appearance.font.family.label; pixelSize: root.letters; letterSpacing: 1.5 * Style.track / 1.4; capitalization: Style.caps ? Font.AllUppercase : Font.MixedCase } } } }
         Text { id: one; visible: false; text: root.words; font { family: Appearance.font.family.label; pixelSize: root.letters; letterSpacing: 1.5 * Style.track / 1.4; capitalization: Style.caps ? Font.AllUppercase : Font.MixedCase } }
     }
-    Label { anchors { left: parent.left; verticalCenter: parent.verticalCenter } text: "◀"; font.pixelSize: 9; color: root.tone }
-    Label { anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: "▶"; font.pixelSize: 9; color: root.tone }
+    Label { anchors { left: parent.left; verticalCenter: parent.verticalCenter } text: "◀"; px: 9; color: root.tone }
+    Label { anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: "▶"; px: 9; color: root.tone }
 }

@@ -112,7 +112,7 @@ Item {
                 width: icon.width * 0.76; height: width
                 color: Qt.alpha(Theme.neon, root.lit ? 0.16 : 0.05)
                 border { width: 1; color: Qt.alpha(Theme.neon, root.lit ? 0.8 : 0.35) }
-                Label { anchors.centerIn: parent; text: root.more ? "+" + root.more.length : ""; track: 0; font.pixelSize: Math.max(9, root.size * 0.3); color: Theme.neon }
+                Label { anchors.centerIn: parent; text: root.more ? "+" + root.more.length : ""; track: 0; px: Math.max(9, root.size * 0.3); color: Theme.neon }
             }
         }
         Rectangle { // where it is being written
@@ -135,7 +135,7 @@ Item {
         x: icon.x + icon.width + 6; width: Math.max(0, root.words - 8)
         anchors.verticalCenter: icon.verticalCenter
         text: root.title; track: 0
-        font.pixelSize: Math.round(12 * host.textScale)
+        px: Math.round(12 * host.textScale)
         color: root.active ? Theme.fg : Theme.dim
         opacity: root.grown
     }
