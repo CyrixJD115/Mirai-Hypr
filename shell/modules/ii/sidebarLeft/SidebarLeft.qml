@@ -89,7 +89,7 @@ Scope { // Scope
         
         sourceComponent: PanelWindow { // Window
             id: panelWindow
-            visible: GlobalStates.sidebarLeftOpen || (Settings.o.hologram && !leftFrame.gone)
+            visible: GlobalStates.sidebarLeftOpen || !leftFrame.gone
             
             property bool extend: false
             property real sidebarWidth: panelWindow.extend ? Appearance.sizes.sidebarWidthExtended : Appearance.sizes.sidebarWidth
@@ -135,11 +135,6 @@ Scope { // Scope
             }
 
             // Content
-            StyledRectangularShadow {
-                visible: !Settings.o.hologram
-                target: sidebarLeftBackground
-                radius: sidebarLeftBackground.radius
-            }
             Rectangle {
                 id: sidebarLeftBackground
                 anchors.top: parent.top
@@ -147,11 +142,9 @@ Scope { // Scope
                 anchors.topMargin: Appearance.sizes.hyprlandGapsOut
                 width: panelWindow.sidebarWidth - Appearance.sizes.hyprlandGapsOut - Appearance.sizes.elevationMargin
                 height: parent.height - Appearance.sizes.hyprlandGapsOut * 2
-                color: Settings.o.hologram ? "transparent" : Appearance.colors.colLayer0
+                color: "transparent"
                 Reveal { frame: leftFrame; Item { id: held; anchors.fill: parent } }
                 Backing { id: leftFrame; shown: GlobalStates.sidebarLeftOpen; open: 0; cut: 20; sound: "panel" }
-                border.width: Settings.o.hologram ? 0 : 1
-                border.color: Appearance.colors.colLayer0Border
                 radius: Appearance.rounding.screenRounding - Appearance.sizes.hyprlandGapsOut + 1
 
                 Behavior on width {

@@ -136,7 +136,7 @@ BitPart {
                 Rectangle {
                     anchors.fill: parent
                     anchors.margins: root.host.thick >= 32 ? 2 : 0
-                    radius: Settings.o.hologram ? 0 : 6
+                    radius: Style.between(0, 6)
                     color: Qt.alpha(group.aimed ? Theme.amber : root.tone, group.aimed ? 0.28 : group.here ? 0.16 : pick.containsMouse ? 0.12 : 0.05)
                     Behavior on color { ColorAnimation { duration: Theme.fast } }
                 }
@@ -154,7 +154,7 @@ BitPart {
                     width: root.vertical ? parent.width : root.label; height: root.vertical ? root.label : parent.height
                     horizontalAlignment: Text.AlignHCenter
                     text: group.modelData.key === "+" ? "+" : group.modelData.place || (group.modelData.away ? "–" : "∗")
-                    track: 0; font.pixelSize: root.small; color: group.aimed ? Theme.amber : group.here ? root.tone : Theme.dim
+                    track: 0; px: root.small; color: group.aimed ? Theme.amber : group.here ? root.tone : Theme.dim
                 }
                 MouseArea {
                     id: pick
@@ -199,7 +199,7 @@ BitPart {
                 width: root.vertical ? tall : size; height: root.vertical ? size : tall
                 opacity: grown * (root.held?.key === modelData.key ? 0.25 : w?.away ? 0.55 : 1)
                 scale: 0.6 + 0.4 * grown
-                Rectangle { anchors.fill: parent; color: Theme.ink; radius: Settings.o.hologram ? 0 : 3 }
+                Rectangle { anchors.fill: parent; color: Theme.ink; radius: Style.between(0, 3) }
                 ScreencopyView {
                     id: view
                     anchors.centerIn: parent
@@ -213,7 +213,7 @@ BitPart {
                 }
                 Rectangle {
                     anchors.fill: parent
-                    color: "transparent"; radius: Settings.o.hologram ? 0 : 3
+                    color: "transparent"; radius: Style.between(0, 3)
                     border { width: one.lit ? 2 : 1; color: one.lit ? root.tone : area.containsMouse ? Qt.alpha(root.tone, 0.8) : Qt.alpha(Theme.steel, 0.8) }
                 }
                 Mirai.HoloIcon {
@@ -266,7 +266,7 @@ BitPart {
                             constraintSize: Qt.size(320, 200)
                             layer { enabled: hasContent; mipmap: true; smooth: true; textureSize: Qt.size(Math.ceil(width * 3), Math.ceil(height * 3)) }
                         }
-                        Mirai.Label { width: Math.min(implicitWidth, 320); text: one.w?.window?.title ?? ""; color: Theme.fg; track: 0.2; font.pixelSize: 12 }
+                        Mirai.Label { width: Math.min(implicitWidth, 320); text: one.w?.window?.title ?? ""; color: Theme.fg; track: 0.2; px: 12 }
                     }
                 }
                 BitTip { target: one; host: root.host; text: one.w?.window?.title ?? ""; wanted: !root.opt("peek") && area.containsMouse && !area.pressed && !root.dragging && !one.leaving }

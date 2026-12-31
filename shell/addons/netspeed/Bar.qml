@@ -45,8 +45,8 @@ BarAddon {
             Row {
                 required property var modelData
                 spacing: 3
-                Label { text: parent.modelData[0]; color: parent.modelData[2]; font.pixelSize: 11 }
-                Label { width: 34; text: root.show(parent.modelData[1]); color: Theme.fg; font.pixelSize: 11 }
+                Label { text: parent.modelData[0]; color: parent.modelData[2]; px: 11 }
+                Label { width: 34; text: root.show(parent.modelData[1]); color: Theme.fg; px: 11 }
             }
         }
     }

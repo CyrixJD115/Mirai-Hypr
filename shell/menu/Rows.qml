@@ -44,8 +44,8 @@ Column {
                 }
                 MaterialSymbol { id: sign; x: 18; anchors.verticalCenter: parent.verticalCenter; text: one.modelData.glyph ?? (one.modelData.checked ? "check" : ""); iconSize: 17; color: one.modelData.danger ? Theme.rose : one.lit || one.modelData.checked ? Theme.neon : Theme.dim }
                 Rectangle { visible: !!one.modelData.color; x: 20; anchors.verticalCenter: parent.verticalCenter; width: 12; height: 12; color: one.modelData.color ?? "transparent" }
-                Label { anchors { left: parent.left; leftMargin: 46; right: end.left; rightMargin: 6; verticalCenter: parent.verticalCenter } text: one.modelData.label ?? ""; font.pixelSize: 12; track: 0.4; color: one.modelData.danger ? Theme.rose : one.lit || one.modelData.checked ? Theme.fg : Qt.alpha(Theme.fg, 0.78) }
-                Label { id: end; anchors { right: parent.right; rightMargin: 18; verticalCenter: parent.verticalCenter } text: one.modelData.sub ? "›" : one.modelData.toggle ? (one.modelData.on ? "ON" : "OFF") : one.modelData.checked && one.modelData.glyph ? "✓" : ""; font.pixelSize: one.modelData.sub ? 16 : 10; color: one.modelData.on || one.lit ? Theme.neon : Theme.dim }
+                Label { anchors { left: parent.left; leftMargin: 46; right: end.left; rightMargin: 6; verticalCenter: parent.verticalCenter } text: one.modelData.label ?? ""; px: 12; track: 0.4; color: one.modelData.danger ? Theme.rose : one.lit || one.modelData.checked ? Theme.fg : Qt.alpha(Theme.fg, 0.78) }
+                Label { id: end; anchors { right: parent.right; rightMargin: 18; verticalCenter: parent.verticalCenter } text: one.modelData.sub ? "›" : one.modelData.toggle ? (one.modelData.on ? "ON" : "OFF") : one.modelData.checked && one.modelData.glyph ? "✓" : ""; px: one.modelData.sub ? 16 : 10; color: one.modelData.on || one.lit ? Theme.neon : Theme.dim }
             }
             MouseArea {
                 id: area

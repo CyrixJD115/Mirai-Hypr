@@ -27,8 +27,8 @@ Column {
             }
             Column {
                 width: root.width - 110
-                Label { width: parent.width; text: root.p?.trackTitle || "Unknown"; color: Theme.fg; font.pixelSize: 16; track: 0 }
-                Label { width: parent.width; text: root.p?.trackArtist || root.p?.identity || ""; font.pixelSize: 12; track: 0; topPadding: 3 }
+                Label { width: parent.width; text: root.p?.trackTitle || "Unknown"; color: Theme.fg; px: 16; track: 0 }
+                Label { width: parent.width; text: root.p?.trackArtist || root.p?.identity || ""; px: 12; track: 0; topPadding: 3 }
                 Item {
                     width: parent.width; height: 40
                     PlaybackControls { anchors.verticalCenter: parent.verticalCenter }
@@ -59,8 +59,8 @@ Column {
                 property string name
                 width: root.compact ? 52 : 60; height: width + 16
                 Ring { id: ring; width: parent.width - 4; height: width; anchors.horizontalCenter: parent.horizontalCenter; segments: 20; thickness: 3; tone: value > 0.9 && parent.name !== "Power" ? Theme.rose : Theme.neon }
-                Label { anchors.centerIn: ring; text: Math.round(ring.value * 100) + "%"; color: Theme.fg; font.pixelSize: 12; track: 0 }
-                Label { anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter } text: parent.name; font.pixelSize: 11 }
+                Label { anchors.centerIn: ring; text: Math.round(ring.value * 100) + "%"; color: Theme.fg; px: 12; track: 0 }
+                Label { anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter } text: parent.name; px: 11 }
             }
             Gauge { name: "CPU"; value: Sys.cpu }
             Gauge { name: "Memory"; value: Sys.mem }
@@ -89,7 +89,7 @@ Column {
                     required property var modelData
                     width: parent.width; spacing: 10
                     MaterialSymbol { text: parent.modelData[0]; color: Theme.neon; iconSize: 17 }
-                    Label { width: parent.width - 28; height: 19; text: parent.modelData[1]; track: 0; font.pixelSize: 12 }
+                    Label { width: parent.width - 28; height: 19; text: parent.modelData[1]; track: 0; px: 12 }
                 }
             }
         }

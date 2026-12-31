@@ -24,7 +24,7 @@ Rectangle {
             visible: !!card.title
             Layout.fillWidth: true
             spacing: 8
-            Label { text: card.title; font.pixelSize: 13; font.bold: true; track: 0; color: Theme.fg }
+            Label { text: card.title; px: 13; font.bold: true; track: 0; color: Theme.fg }
             Label { text: card.detail; Layout.fillWidth: true; horizontalAlignment: Text.AlignRight; track: 0; color: card.accent }
         }
     }

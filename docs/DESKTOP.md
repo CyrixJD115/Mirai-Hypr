@@ -91,8 +91,13 @@ to a separate shortcut for direct access to the picker.
   Calendar, To Do and Timer.
 
 ## Hologram, sounds, startup
-**Den → Hologram** has a replayable preview. Choose Centre out, Top down, Left to right
-or Fade. The frame and content move together. Opening defaults to 520 ms and can be
+**Den → Hologram** places the whole desktop between modern (round, soft, a font to read) and
+futuristic (cut frames of light, the fine grid, one font for all). Nine places have a name, and every
+place between is one too. A small desktop shows it while you drag. Corners, light, grid, surfaces, movement
+and letters follow, or stand at a place of their own. In a terminal: `den set desktop:holoStyle 62`, or `half`.
+
+How frames open comes with the style, or choose Centre out, Top down, Left to right
+or Fade yourself. The frame and content move together. Opening takes 520 ms at the futuristic end and can be
 set from 120 to 1200 ms. Closing takes half as long. Turning motion off skips the transition.
 This page also controls widget motion, startup and the greeting voice.
 The [rendering guide](THEMING.md) covers icon preferences, the shared

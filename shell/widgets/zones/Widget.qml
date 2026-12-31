@@ -34,8 +34,8 @@ Base {
                 readonly property int at: { Clock.minute; if (off === null) return -1; const d = new Date(); return ((d.getUTCHours() * 60 + d.getUTCMinutes() + off) % 1440 + 1440) % 1440 }
                 readonly property bool day: at >= 420 && at < 1140
                 width: col.width; height: 28
-                Label { anchors.verticalCenter: parent.verticalCenter; width: parent.width - 80; text: one.modelData.name; font.pixelSize: 12; track: 0.3; color: Theme.fg }
-                Label { anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: one.at < 0 ? "no such place" : String(Math.floor(one.at / 60)).padStart(2, "0") + ":" + String(one.at % 60).padStart(2, "0"); font.pixelSize: one.at < 0 ? 10 : 17; track: 0; color: one.day ? Theme.amber : root.tone }
+                Label { anchors.verticalCenter: parent.verticalCenter; width: parent.width - 80; text: one.modelData.name; px: 12; track: 0.3; color: Theme.fg }
+                Label { anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: one.at < 0 ? "no such place" : String(Math.floor(one.at / 60)).padStart(2, "0") + ":" + String(one.at % 60).padStart(2, "0"); px: one.at < 0 ? 10 : 17; track: 0; color: one.day ? Theme.amber : root.tone }
                 Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Qt.alpha(root.tone, 0.14) }
                 Rectangle { anchors.bottom: parent.bottom; visible: one.at >= 0; x: parent.width * one.at / 1440 - 2; width: 4; height: 1; color: one.day ? Theme.amber : root.tone }
             }

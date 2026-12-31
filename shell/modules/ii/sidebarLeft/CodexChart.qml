@@ -64,7 +64,7 @@ CodexCard {
                     visible: bin.index % Math.max(1, Math.ceil(23 / Math.max(1, plot.step))) === 0
                     color: bin.selected ? Theme.fg : Theme.dim
                     track: 0
-                    font.pixelSize: 10
+                    px: 10
                 }
             }
         }

@@ -19,6 +19,7 @@ Item {
     readonly property real lead: ({ start: 0, end: 1 })[last?.align ?? ""] ?? 0.5
     Rectangle {
         id: box
+        radius: Style.between(0, 12)
         property bool settled: false // it begins where it belongs
         width: root.tall ? root.thick : root.width * root.part
         height: root.tall ? root.height * root.part : root.thick
@@ -33,6 +34,6 @@ Item {
         Move on width {}
         Move on height {}
         Behavior on opacity { NumberAnimation { duration: Theme.fast } }
-        Label { anchors.centerIn: parent; rotation: root.tall ? -90 : 0; text: root.edge.toUpperCase(); track: 3; color: Theme.amber }
+        Label { anchors.centerIn: parent; rotation: root.tall ? -90 : 0; sign: true; text: root.edge; track: 3; color: Theme.amber }
     }
 }

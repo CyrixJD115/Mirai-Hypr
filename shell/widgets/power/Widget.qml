@@ -18,11 +18,11 @@ Base {
         Title { width: parent.width; text: "Power"; tone: root.tone; side: !Sys.hasBattery ? "" : II.Battery.isCharging ? "charging" : II.Battery.isPluggedIn ? "plugged in" : "on battery" }
         Item {
             width: parent.width; height: 40
-            Label { id: big; text: Sys.hasBattery ? Math.round(Sys.charge * 100) : "AC"; font.pixelSize: 34; font.weight: Font.Light; track: 0; color: Readings.alarm("battery") ? Theme.rose : Theme.fg }
+            Label { id: big; text: Sys.hasBattery ? Math.round(Sys.charge * 100) : "AC"; px: 34; font.weight: Font.Light; track: 0; color: Readings.alarm("battery") ? Theme.rose : Theme.fg }
             Column {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                Label { anchors.right: parent.right; text: Readings.show("watts"); font.pixelSize: 13; track: 0; color: Theme.amber }
-                Label { anchors.right: parent.right; visible: text; text: root.remains > 60 ? Math.floor(root.remains / 3600) + "h " + Math.floor(root.remains / 60 % 60) + "m " + (II.Battery.isPluggedIn ? "to full" : "left") : Readings.r.health ? "health " + Math.round(Readings.r.health * 100) + "%" : ""; font.pixelSize: 10; track: 0 }
+                Label { anchors.right: parent.right; text: Readings.show("watts"); px: 13; track: 0; color: Theme.amber }
+                Label { anchors.right: parent.right; visible: text; text: root.remains > 60 ? Math.floor(root.remains / 3600) + "h " + Math.floor(root.remains / 60 % 60) + "m " + (II.Battery.isPluggedIn ? "to full" : "left") : Readings.r.health ? "health " + Math.round(Readings.r.health * 100) + "%" : ""; px: 10; track: 0 }
             }
         }
         Spark { width: parent.width; height: 26; reading: "watts"; tone: Theme.amber }

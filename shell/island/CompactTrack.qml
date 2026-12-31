@@ -14,7 +14,7 @@ RowLayout {
     ClippingRectangle {
         Layout.preferredWidth: 36
         Layout.preferredHeight: 36
-        radius: Settings.o.hologram ? 4 : 12
+        radius: Style.between(4, 12)
         color: Qt.alpha(Theme.steel, 0.35)
         Image {
             id: cover
@@ -47,7 +47,7 @@ RowLayout {
                 width: parent.width
                 text: Live.player?.trackTitle || Live.player?.identity || "Now playing"
                 color: title.containsMouse ? Theme.neon : Theme.fg
-                font.pixelSize: 14
+                px: 14
                 track: 0
             }
             Label {

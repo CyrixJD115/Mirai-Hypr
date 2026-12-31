@@ -19,9 +19,14 @@ Item {
     readonly property bool there: a > 0.001 && width > 2 && height > 2
     Behavior on lit { enabled: Look.motion; Lively {} }
 
+    // Its corners, in proportion to a large panel's.
+    readonly property real cut: (small ? 9 : 16) * Look.cut / 14
+    readonly property real radius: (small ? 12 : 22) * Look.radius / 24
+    readonly property color inside: Look.mix(Look.mix(Look.bg, tone, 0.035), Look.mix(Look.bg, Look.line, 0.12), Look.soft)
+
     Loader {
         anchors { fill: parent; margins: -14 }
-        active: root.there && Look.hologram && Look.effects && !(root.bare && root.a >= 1)
+        active: root.there && Look.effects && !(root.bare && root.a >= 1)
         // Many thin lines at once would be a flash.
         opacity: root.style === "fade" ? root.near : root.bare && root.height < 40 ? 0.35 : 1
         sourceComponent: ShaderEffect {
@@ -30,49 +35,54 @@ Item {
             property real travel: root.travel
             property real centered: root.centered ? 1 : 0
             property real flat_: root.style === "scan" ? 1 : 0
-            property real cut: Math.min(root.small ? 9 : 16, root.height * 0.35)
-            property real glow: (root.small ? 0.3 : 0.5) * (Look.o.glow ?? 1)
+            property real cut: Math.min(root.cut, root.height * 0.35)
+            property real radius: root.radius
+            property real glow: (root.small ? 0.3 : 0.5) * Look.glow
             property real body: root.bare ? 0 : root.solid
-            property real grid: Look.o.grid && !root.bare && root.height >= 64 ? 0.6 : 0
+            property real grid: !root.bare && root.height >= 64 ? 0.6 * Look.grid : 0
             property real lit: root.lit
             property vector2d size: Qt.vector2d(width, height)
-            property real heavy: Look.o.heavy ? 1 : 0
-            property real line: root.bare ? (Look.o.line ?? 1) * (1 - root.travel) : Look.o.line ?? 1
+            property real heavy: Look.heavy ? 1 : 0
+            property real ticks: Look.ticks ? 1 : 0
+            property real line: root.bare ? Look.beam * (1 - root.travel) : Look.beam
+            property real shade: root.bare ? 0 : Look.soft
+            property real shadow: root.bare ? 0 : Look.shadow
             property color accent: root.tone
-            property color inside: Look.mix(Look.bg, root.tone, 0.035)
+            property color steel: Look.fade(Look.line, root.bare ? 0 : 0.7)
+            property color inside: root.inside
             fragmentShader: "qrc:/art/holo.frag.qsb"
         }
     }
     Loader { // the same shape, without a graphics card
         anchors.fill: parent
-        active: root.there && Look.hologram && !Look.effects && !root.bare
+        active: root.there && !Look.effects && !root.bare
         opacity: root.near
         sourceComponent: Shape {
             id: plain
-            readonly property real cut: Math.min((root.small ? 9 : 16) * (Look.o.heavy ? 1 : 0.6), height * 0.35)
+            readonly property real round: Look.ticks ? 0.01 : Math.max(0.01, Math.min(root.radius, width / 2, height / 2))
+            readonly property real cut: Look.ticks ? 0 : Math.min(root.cut * (Look.heavy ? 1 : 0.6), height * 0.35)
+            // What takes more of a corner: the cut, or the rounding.
+            readonly property bool sharp: cut > round * 0.586
+            readonly property real other: sharp ? cut : round
+            component Corner: PathArc { property bool straight: false; radiusX: straight ? 1e5 : plain.round; radiusY: radiusX }
             ShapePath {
                 strokeWidth: 1
-                strokeColor: Look.fade(root.tone, (0.3 + 0.4 * root.lit) * (Look.o.line ?? 1))
-                fillColor: Look.fade(Look.mix(Look.bg, root.tone, 0.035), root.solid)
-                startX: 0.5; startY: 0.5
-                PathLine { x: plain.width - plain.cut; y: 0.5 }
-                PathLine { x: plain.width - 0.5; y: plain.cut }
-                PathLine { x: plain.width - 0.5; y: plain.height - 0.5 }
-                PathLine { x: plain.cut; y: plain.height - 0.5 }
-                PathLine { x: 0.5; y: plain.height - plain.cut }
-                PathLine { x: 0.5; y: 0.5 }
+                strokeColor: Look.mix(Look.fade(Look.line, 0.7), Look.fade(root.tone, 0.3 + 0.4 * root.lit), Math.min(1, Math.max(Look.beam, root.lit)))
+                fillGradient: LinearGradient {
+                    y2: plain.height
+                    GradientStop { position: 0; color: Look.fade(Qt.lighter(root.inside, 1 + 0.4 * Look.soft), root.solid) }
+                    GradientStop { position: 1; color: Look.fade(root.inside, root.solid) }
+                }
+                startX: plain.round; startY: 0.5
+                PathLine { x: plain.width - plain.other; y: 0.5 }
+                Corner { x: plain.width - 0.5; y: plain.other; straight: plain.sharp }
+                PathLine { x: plain.width - 0.5; y: plain.height - plain.round }
+                Corner { x: plain.width - plain.round; y: plain.height - 0.5 }
+                PathLine { x: plain.other; y: plain.height - 0.5 }
+                Corner { x: 0.5; y: plain.height - plain.other; straight: plain.sharp }
+                PathLine { x: 0.5; y: plain.round }
+                Corner { x: plain.round; y: 0.5 }
             }
-        }
-    }
-    Rectangle { // the soft look
-        anchors.fill: parent
-        visible: !Look.hologram && !root.bare && root.there
-        opacity: root.near
-        radius: Math.min(root.small ? 12 : 22, height / 2)
-        border { width: 1; color: Look.mix(Look.fade(Look.line, 0.55), root.tone, root.lit * 0.6) }
-        gradient: Gradient {
-            GradientStop { position: 0; color: Look.fade(Look.mix(Look.bg, Look.line, 0.26), 0.82) }
-            GradientStop { position: 1; color: Look.fade(Look.bg, 0.82) }
         }
     }
     Item {
@@ -85,7 +95,7 @@ Item {
         Item {
             id: body
             // Softly, it slides in instead.
-            x: -shutter.x + (Look.hologram ? 0 : Math.pow(1 - root.a, 3) * 34)
+            x: -shutter.x + (root.style === "fade" ? Look.soft * Math.pow(1 - root.a, 3) * 34 : 0)
             width: root.width; height: root.height
         }
     }

@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import qs.modules.common
 import qs.core
 import qs.parts
 import qs.services as II
@@ -70,7 +71,7 @@ Item {
         visible: opacity > 0
         opacity: root.lit || root.urgent ? root.grown : 0
         Behavior on opacity { NumberAnimation { duration: Theme.fast } }
-        radius: Settings.o.hologram ? 2 : width * 0.25
+        radius: Style.between(2, width * 0.25)
         gradient: Gradient {
             orientation: root.vertical ? Gradient.Horizontal : Gradient.Vertical
             GradientStop { position: 0; color: beam.first ? beam.hot : "transparent" }
@@ -111,7 +112,7 @@ Item {
                 width: icon.width * 0.76; height: width
                 color: Qt.alpha(Theme.neon, root.lit ? 0.16 : 0.05)
                 border { width: 1; color: Qt.alpha(Theme.neon, root.lit ? 0.8 : 0.35) }
-                Label { anchors.centerIn: parent; text: root.more ? "+" + root.more.length : ""; track: 0; font.pixelSize: Math.max(9, root.size * 0.3); color: Theme.neon }
+                Label { anchors.centerIn: parent; text: root.more ? "+" + root.more.length : ""; track: 0; px: Math.max(9, root.size * 0.3); color: Theme.neon }
             }
         }
         Rectangle { // where it is being written
@@ -124,9 +125,9 @@ Item {
         Rectangle {
             visible: root.news > 0 && root.grown === 1
             anchors { top: parent.top; right: parent.right; margins: -2 }
-            height: Math.max(12, Math.min(18, root.size * 0.36)); width: Math.max(height, count.implicitWidth + 7); radius: Settings.o.hologram ? 2 : height / 2
+            height: Math.max(12, Math.min(18, root.size * 0.36)); width: Math.max(height, count.implicitWidth + 7); radius: Style.between(2, height / 2)
             color: Theme.rose
-            Text { id: count; anchors.centerIn: parent; text: Math.min(99, root.news); color: Theme.ink; font { family: Theme.font; pixelSize: parent.height * 0.62; bold: true } }
+            Text { id: count; anchors.centerIn: parent; text: Math.min(99, root.news); color: Theme.ink; font { family: Appearance.font.family.numbers; pixelSize: parent.height * 0.62; bold: true; features: Style.letters(Appearance.font.family.numbers, true) } }
         }
     }
     Label {
@@ -134,7 +135,7 @@ Item {
         x: icon.x + icon.width + 6; width: Math.max(0, root.words - 8)
         anchors.verticalCenter: icon.verticalCenter
         text: root.title; track: 0
-        font.pixelSize: Math.round(12 * host.textScale)
+        px: Math.round(12 * host.textScale)
         color: root.active ? Theme.fg : Theme.dim
         opacity: root.grown
     }
@@ -159,7 +160,7 @@ Item {
                     : root.active && root.windows.length === 1 ? 14 : 4
                 Behavior on long { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
                 width: root.vertical ? marks.thin : long; height: root.vertical ? long : marks.thin
-                radius: Settings.o.hologram ? 0 : 2
+                radius: Style.between(0, 2)
                 color: root.starting ? Qt.alpha(Theme.neon, 0.25) : root.urgent ? Theme.amber : root.active ? Theme.neon : Theme.dim
                 Behavior on color { ColorAnimation { duration: Theme.fast } }
                 Rectangle { // runs until the window is there

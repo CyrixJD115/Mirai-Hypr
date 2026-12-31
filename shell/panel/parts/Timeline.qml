@@ -120,7 +120,7 @@ BitPart {
             Mark { at: hour.at; up: root.middle - (hour.large ? 3 : 1); tall: hour.large ? 7 : 3; color: Qt.alpha(hour.large ? Theme.dim : Theme.steel, 0.8) }
             Mirai.Label {
                 visible: root.scaled && hour.large && hour.at > width / 2 && hour.at < root.along - width / 2
-                text: hour.h; track: 0; font.pixelSize: root.small; color: Theme.dim
+                text: hour.h; track: 0; px: root.small; color: Theme.dim
                 x: root.vertical ? (root.letters - width) / 2 + 2 : hour.at - width / 2; y: root.vertical ? hour.at - height / 2 : (root.letters - height) / 2 + 2
             }
         }
@@ -173,7 +173,7 @@ BitPart {
                 return Object.entries(sum).sort((a, b) => b[1] - a[1]).slice(0, 4);
             }
             spacing: 5
-            Mirai.Label { text: root.clockOf(root.aimed) + (root.aimed > root.now ? ", still to come" : ""); color: root.tone; font.pixelSize: 13 }
+            Mirai.Label { text: root.clockOf(root.aimed) + (root.aimed > root.now ? ", still to come" : ""); color: root.tone; px: 13 }
             BitLine { visible: !!more.span; width: 290; symbol: "web_asset"; text: more.span ? ViewPlaces.named(more.span.appId) : ""; value: more.span ? root.clockOf(more.span.from) + " – " + root.clockOf(more.span.to) : ""; tone: more.span ? root.inkFor(more.span.appId) : root.tone }
             Repeater {
                 model: more.here.slice(0, 7)

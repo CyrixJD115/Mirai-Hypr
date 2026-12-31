@@ -26,9 +26,9 @@ Base {
                 required property var modelData
                 width: col.width; height: 34
                 Rectangle { width: 1; height: parent.height; color: one.modelData.urgency === "critical" ? Theme.rose : root.tone }
-                Label { x: 10; width: parent.width - 70; text: one.modelData.summary; font.pixelSize: 12; track: 0; color: Theme.fg }
-                Label { anchors.right: parent.right; text: one.modelData.appName; font.pixelSize: 9; track: 0.3; width: Math.min(implicitWidth, 56) }
-                Label { x: 10; y: 17; width: parent.width - 10; text: one.modelData.body.replace(/<[^>]+>/g, "").replace(/\n/g, " "); font.pixelSize: 11; track: 0 }
+                Label { x: 10; width: parent.width - 70; text: one.modelData.summary; px: 12; track: 0; color: Theme.fg }
+                Label { anchors.right: parent.right; text: one.modelData.appName; px: 9; track: 0.3; width: Math.min(implicitWidth, 56) }
+                Label { x: 10; y: 17; width: parent.width - 10; text: one.modelData.body.replace(/<[^>]+>/g, "").replace(/\n/g, " "); px: 11; track: 0 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: II.Notifications.discardNotification(one.modelData.notificationId) }
             }
         }

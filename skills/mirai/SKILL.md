@@ -22,6 +22,7 @@ them from your next start. Until then, or without them, in a terminal:
     den set ID VALUE
     den history | den undo  # what changed, and back
     den theme NAME          # and: den theme list
+    den set desktop:holoStyle half    # from modern (0) to futuristic (100), a number or a name; desktop:style… moves one part by itself
     den fetch [THEME]       # fastfetch in its look; for plain fastfetch: den set desktop:dressFetch true
     den agent run "TASK"    # give a task to Claude Code, Codex, ZCode, opencode or a local model
     den agent plan "mon-fri 9:00" "TASK"    # the same at a time; also plans, now ID, forget ID

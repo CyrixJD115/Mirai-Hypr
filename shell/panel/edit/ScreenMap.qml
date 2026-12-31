@@ -22,6 +22,7 @@ Item {
         model: root.all
         Rectangle {
             id: one
+            radius: Style.between(0, 7)
             objectName: "screen:" + modelData.name
             required property var modelData
             readonly property bool has: root.on.includes(modelData.name)

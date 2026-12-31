@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.modules.common
 import qs.core
 import qs.parts
 import qs.widgets
@@ -34,14 +35,14 @@ Base {
     MiniGlobe {
         id: globe
         width: root.width; height: root.width
-        store: store; moving: Motion.allowed; font: Theme.font; show: root.layers; titles: root.opt("names"); spin: root.opt("spin") * 0.08
+        store: store; moving: Motion.allowed; font: Appearance.font.family.main; show: root.layers; titles: root.opt("names"); spin: root.opt("spin") * 0.08
         acc: root.tone; sec: Theme.peri; warm: Theme.amber; bad: Theme.rose; good: Theme.mint; ink: Theme.ink; fg: Theme.fg
         wheels: !(root.host?.arranging ?? false); enabled: wheels
     }
     Column {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
         spacing: 2
-        Label { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, parent.width); elide: Text.ElideRight; visible: text !== ""; textFormat: Text.PlainText; text: root.missing ? "Skulk is not installed: run apps/install.sh" : globe.told; color: Theme.fg; font.pixelSize: 12 }
-        Label { anchors.horizontalCenter: parent.horizontalCenter; visible: root.opt("words") && store.alive; text: "↓ " + store.rate(store.net.down) + "   ↑ " + store.rate(store.net.up); color: root.tone; font.pixelSize: 12 }
+        Label { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, parent.width); elide: Text.ElideRight; visible: text !== ""; textFormat: Text.PlainText; text: root.missing ? "Skulk is not installed: run apps/install.sh" : globe.told; color: Theme.fg; px: 12 }
+        Label { anchors.horizontalCenter: parent.horizontalCenter; visible: root.opt("words") && store.alive; text: "↓ " + store.rate(store.net.down) + "   ↑ " + store.rate(store.net.up); color: root.tone; px: 12 }
     }
 }

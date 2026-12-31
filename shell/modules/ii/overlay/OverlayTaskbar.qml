@@ -69,6 +69,6 @@ Holo {
         Quick { symbol: "auto_awesome_mosaic"; tip: "Tidy up"; onClicked: root.tidy() }
         Quick { symbol: "close_fullscreen"; tip: "Compact"; onClicked: Config.options.overlay.compact = true }
         Line {}
-        Label { anchors.verticalCenter: parent.verticalCenter; leftPadding: 4; rightPadding: 6; text: Clock.hour + ":" + Clock.minute + (Sys.hasBattery ? "  " + Math.round(Sys.charge * 100) + "%" : ""); track: 0; font.pixelSize: 13; color: Theme.fg }
+        Label { anchors.verticalCenter: parent.verticalCenter; leftPadding: 4; rightPadding: 6; text: Clock.hour + ":" + Clock.minute + (Sys.hasBattery ? "  " + Math.round(Sys.charge * 100) + "%" : ""); track: 0; px: 13; color: Theme.fg }
     }
 }

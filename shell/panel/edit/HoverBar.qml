@@ -52,7 +52,7 @@ Item {
                 objectName: "tool:grip"
                 width: name.width + 40; height: 34
                 MaterialSymbol { x: 6; anchors.verticalCenter: parent.verticalCenter; text: "drag_indicator"; iconSize: 17; color: grip.containsMouse ? Theme.neon : Theme.dim }
-                Label { id: name; x: 26; height: parent.height; text: root.part ? Edit.name(root.part) : ""; color: Theme.fg; font.pixelSize: 12 }
+                Label { id: name; x: 26; height: parent.height; text: root.part ? Edit.name(root.part) : ""; color: Theme.fg; px: 12 }
                 MouseArea {
                     id: grip
                     anchors.fill: parent

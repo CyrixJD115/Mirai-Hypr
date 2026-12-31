@@ -5,7 +5,7 @@ import qs.core
 Item {
     id: root
     property alias text: label.text
-    property alias size: label.font.pixelSize
+    property alias size: label.px
     property bool on: false
     property bool danger: false
     property int align: Text.AlignHCenter
@@ -20,7 +20,7 @@ Item {
         anchors.leftMargin: root.pad; anchors.rightMargin: root.pad
         horizontalAlignment: root.align
         track: 2
-        font.capitalization: Font.AllUppercase
+        sign: true
         color: root.danger ? Theme.rose : root.on || area.containsMouse ? Theme.neon : Theme.dim
         Behavior on color { ColorAnimation { duration: Theme.fast } }
     }

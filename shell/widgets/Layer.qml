@@ -243,6 +243,7 @@ Item {
             }
 
             Rectangle {
+                radius: Style.between(0, 26)
                 anchors.fill: parent; anchors.margins: -6
                 visible: root.editing
                 color: Qt.alpha(Theme.neon, one.picked || drag.pressed ? 0.07 : 0)
@@ -295,6 +296,7 @@ Item {
                 Glyph { size: 14; symbol: "close"; danger: true; onClicked: Widgets.set(one.wid, "away", true) }
             }
             Rectangle {
+                radius: Style.between(0, 13)
                 visible: one.picked
                 z: 2
                 anchors { horizontalCenter: parent.right; verticalCenter: parent.top }

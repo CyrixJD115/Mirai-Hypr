@@ -195,19 +195,19 @@ AbstractOverlayWidget {
     implicitWidth: contentColumn.implicitWidth + resizeMargin * 2
     implicitHeight: contentColumn.implicitHeight + resizeMargin * 2
 
-    Backing { id: back; anchors.margins: root.resizeMargin; visible: Core.Settings.o.hologram && root.fancyBorders; body: 0.9; open: 0; shown: GlobalStates.overlayOpen }
+    Backing { id: back; anchors.margins: root.resizeMargin; visible: root.fancyBorders; body: 0.9; open: 0; shown: GlobalStates.overlayOpen }
     Rectangle {
         id: border
         anchors {
             fill: parent
             margins: root.resizeMargin
         }
-        color: Core.Settings.o.hologram && root.fancyBorders ? "transparent" : ColorUtils.transparentize(Appearance.colors.colLayer1Base, (root.fancyBorders && GlobalStates.overlayOpen) ? 0 : 1)
+        color: "transparent"
         radius: root.radius
         border.color: ColorUtils.transparentize(Appearance.colors.colOutlineVariant, GlobalStates.overlayOpen ? 0 : 1)
-        border.width: Core.Settings.o.hologram && root.fancyBorders ? 0 : 1
+        border.width: root.fancyBorders ? 0 : 1
 
-        layer.enabled: GlobalStates.overlayOpen && (!Core.Settings.o.hologram || !root.fancyBorders)
+        layer.enabled: GlobalStates.overlayOpen && (Core.Style.radius > 6 || !root.fancyBorders)
         layer.effect: OpacityMask {
             maskSource: Rectangle {
                 width: border.width
@@ -218,7 +218,7 @@ AbstractOverlayWidget {
 
         Reveal {
             frame: back
-            active: Core.Settings.o.hologram && !root.actuallyPinned
+            active: !root.actuallyPinned
             ColumnLayout {
                 id: contentColumn
                 z: root.fancyBorders ? 0 : -1

@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import qs.modules.common
 import qs.core
 import qs.parts
 import qs.panel
@@ -59,6 +60,7 @@ Holo {
     }
     Rectangle {
         id: search
+        radius: Style.between(0, 11)
         objectName: "search"
         x: 16; y: 52; width: parent.width - 32; height: 36
         color: Qt.alpha(Theme.neon, field.activeFocus ? 0.09 : 0.04)
@@ -68,9 +70,9 @@ Holo {
             id: field
             anchors { fill: parent; leftMargin: 36; rightMargin: 10 }
             verticalAlignment: TextInput.AlignVCenter; selectByMouse: true; clip: true
-            color: Theme.fg; font { family: Theme.font; pixelSize: 13 }
+            color: Theme.fg; font { family: Appearance.font.family.main; pixelSize: 13 }
             onTextChanged: root.choice = 0
-            Label { anchors.fill: parent; visible: !field.text; text: "Find a part or a setting"; track: 0.2; font.pixelSize: 12 }
+            Label { anchors.fill: parent; visible: !field.text; text: "Find a part or a setting"; track: 0.2; px: 12 }
             Keys.onPressed: e => {
                 const ctrl = e.modifiers & Qt.ControlModifier
                 e.accepted = true
@@ -95,7 +97,7 @@ Holo {
         Connections { target: Panels; function onProblemChanged() { if (Panels.problem) said.text = Panels.problem } }
         Component.onCompleted: text = Panels.problem
         Rectangle { x: 0; y: 10; width: 2; height: parent.height - 12; color: Theme.rose }
-        Label { id: why; x: 10; y: 10; width: parent.width - 10; wrapMode: Text.Wrap; text: said.text; track: 0.2; color: Theme.rose; font.pixelSize: 12 }
+        Label { id: why; x: 10; y: 10; width: parent.width - 10; wrapMode: Text.Wrap; text: said.text; track: 0.2; color: Theme.rose; px: 12 }
     }
 
     Item {
@@ -123,14 +125,15 @@ Holo {
                 readonly property bool chosen: root.choice === index
                 width: hits.width; height: 46
                 Rectangle {
+                    radius: Style.between(0, 8)
                     y: 2; height: parent.height - 4; width: hit.chosen ? parent.width : 0
                     color: Qt.alpha(Theme.neon, 0.13)
                     Rectangle { width: 3; height: parent.height; visible: parent.width > 3; color: Theme.neon }
                     Behavior on width { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
                 }
                 MaterialSymbol { x: 12; anchors.verticalCenter: parent.verticalCenter; text: hit.modelData.symbol; iconSize: 19; color: hit.chosen ? Theme.neon : Theme.dim }
-                Label { x: 42; y: 7; width: parent.width - 50; height: 17; text: hit.modelData.label; color: Theme.fg; font.pixelSize: 12; track: 0.2 }
-                Label { x: 42; y: 24; width: parent.width - 50; height: 15; text: hit.modelData.about; font.pixelSize: 10; track: 0.2 }
+                Label { x: 42; y: 7; width: parent.width - 50; height: 17; text: hit.modelData.label; color: Theme.fg; px: 12; track: 0.2 }
+                Label { x: 42; y: 24; width: parent.width - 50; height: 15; text: hit.modelData.about; px: 10; track: 0.2 }
                 MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor;
                     // The list may come to a pointer that rests: that points at nothing.
                     onPositionChanged: e => {
@@ -172,18 +175,18 @@ Holo {
                             clip: grown < 1
                             Component.onCompleted: grown = 1
                             Behavior on grown { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
-                            Rectangle { anchors.fill: parent; color: Qt.alpha(Theme.amber, one.on ? 0.1 : line.containsMouse ? 0.05 : 0); border { width: 1; color: Qt.alpha(Theme.amber, one.on ? 0.6 : 0) } Behavior on color { ColorAnimation { duration: Theme.fast } } }
+                            Rectangle { radius: Style.between(0, 8); anchors.fill: parent; color: Qt.alpha(Theme.amber, one.on ? 0.1 : line.containsMouse ? 0.05 : 0); border { width: 1; color: Qt.alpha(Theme.amber, one.on ? 0.6 : 0) } Behavior on color { ColorAnimation { duration: Theme.fast } } }
                             MouseArea { id: line; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Sounds.play("press"); Panels.picked = ""; Edit.choose(one.modelData, "") } }
                             readonly property int deep: Panels.depthOf(modelData)
                             Item { // which edge
                                 x: 10 + one.deep * 12; anchors.verticalCenter: parent.verticalCenter; width: 24; height: 16
                                 readonly property string edge: one.it ? Panels.panelOpt(one.it, "edge") : "top"
                                 readonly property bool tall: edge === "left" || edge === "right"
-                                Rectangle { anchors.fill: parent; color: "transparent"; border { width: 1; color: Qt.alpha(Theme.fg, 0.4) } }
+                                Rectangle { radius: Style.between(0, 4); anchors.fill: parent; color: "transparent"; border { width: 1; color: Qt.alpha(Theme.fg, 0.4) } }
                                 Rectangle { width: parent.tall ? 4 : parent.width; height: parent.tall ? parent.height : 4; x: parent.edge === "right" ? parent.width - width : 0; y: parent.edge === "bottom" ? parent.height - height : 0; color: one.on ? Theme.amber : Theme.neon; Behavior on x { NumberAnimation { duration: Theme.fast } } Behavior on y { NumberAnimation { duration: Theme.fast } } }
                             }
-                            Label { x: 44 + one.deep * 12; y: 4; width: parent.width - 116 - one.deep * 12; height: 16; text: one.it?.name ?? ""; color: Theme.fg; font.pixelSize: 12; track: 0.2 }
-                            Label { x: 44 + one.deep * 12; y: 20; width: parent.width - 116 - one.deep * 12; height: 13; font.pixelSize: 9; track: 0.2; text: { Panels.views; const s = Edit.screensOf(one.modelData); if (one.it?.within) return "In " + (Panels.panel(Panels.home(one.it.within))?.name ?? ""); return s.length ? s.join(", ") : "On no screen now" } }
+                            Label { x: 44 + one.deep * 12; y: 4; width: parent.width - 116 - one.deep * 12; height: 16; text: one.it?.name ?? ""; color: Theme.fg; px: 12; track: 0.2 }
+                            Label { x: 44 + one.deep * 12; y: 20; width: parent.width - 116 - one.deep * 12; height: 13; px: 9; track: 0.2; text: { Panels.views; const s = Edit.screensOf(one.modelData); if (one.it?.within) return "In " + (Panels.panel(Panels.home(one.it.within))?.name ?? ""); return s.length ? s.join(", ") : "On no screen now" } }
                             Row {
                                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                                 Glyph { implicitWidth: 34; implicitHeight: 34; symbol: "content_copy"; size: 15; onClicked: Edit.copy(one.modelData) }
@@ -199,6 +202,7 @@ Holo {
                             model: Edit.presets
                             Rectangle {
                                 id: preset
+                                radius: Style.between(0, 9)
                                 objectName: "new:" + modelData.name
                                 required property var modelData
                                 width: words.implicitWidth + 40; height: 32
@@ -235,6 +239,7 @@ Holo {
             }
         }
         Rectangle {
+            radius: Style.between(0, 1)
             visible: long.visible && long.contentHeight > long.height + 1
             opacity: long.opacity
             x: parent.width - 8; width: 2

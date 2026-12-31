@@ -33,8 +33,8 @@ Page {
             Accessible.name: root.load.says[0] + (now ? " " + Math.round(now[0]) + root.load.unit : "")
             Column {
                 anchors.centerIn: parent
-                Words { mono: true; anchors.horizontalCenter: parent.horizontalCenter; text: ring.now ? Math.round(ring.shown) : "\u2014"; color: ring.danger ? Look.danger : Look.fg; font { pixelSize: 25; weight: Font.Light } }
-                Words { anchors.horizontalCenter: parent.horizontalCenter; text: root.load.unit; color: Look.dim; font.pixelSize: 10 }
+                Words { mono: true; anchors.horizontalCenter: parent.horizontalCenter; text: ring.now ? Math.round(ring.shown) : "\u2014"; color: ring.danger ? Look.danger : Look.fg; size: 25; font.weight: Font.Light }
+                Words { anchors.horizontalCenter: parent.horizontalCenter; text: root.load.unit; color: Look.dim; size: 10 }
             }
         }
         Column {
@@ -42,15 +42,15 @@ Page {
             anchors { left: ring.right; leftMargin: 24; right: auto.left; rightMargin: 20; verticalCenter: parent.verticalCenter }
             spacing: 6
             Words { width: parent.width; elide: Text.ElideRight; caps: true; text: root.load.says[0]; color: Look.second }
-            Words { objectName: "says"; width: parent.width; wrapMode: Text.WordWrap; text: root.load.says[1]; font.pixelSize: 18 }
-            Words { width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.25; text: root.load.says[2]; color: Look.dim; font.pixelSize: 12 }
+            Words { objectName: "says"; width: parent.width; wrapMode: Text.WordWrap; text: root.load.says[1]; size: 18 }
+            Words { width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.25; text: root.load.says[2]; color: Look.dim; size: 12 }
         }
         Column {
             id: auto
             anchors { right: parent.right; rightMargin: 24; verticalCenter: parent.verticalCenter }
             spacing: 5
             Toggle { objectName: "tuner"; on: root.o.on; Accessible.name: "Automatic tuning"; onClicked: root.win.set("desktop:tuner", !on) }
-            Words { anchors.horizontalCenter: parent.horizontalCenter; text: "Auto"; color: Look.dim; font.pixelSize: 11 }
+            Words { anchors.horizontalCenter: parent.horizontalCenter; text: "Auto"; color: Look.dim; size: 11 }
         }
         Found { id: automatic }
     }
@@ -83,8 +83,8 @@ Page {
                             Behavior on color { ColorAnimation { duration: Look.quick } }
                             Behavior on border.color { ColorAnimation { duration: Look.quick } }
                         }
-                        Words { id: name; x: 13; y: 9; text: root.o.tabs[tab.index]; color: tab.on ? Look.accent : Look.fg; font.pixelSize: 12 }
-                        Words { mono: true; x: 13; y: 28; text: tab.says[0]; color: tab.says[1] ? Look.second : Look.dim; font.pixelSize: 11 }
+                        Words { id: name; x: 13; y: 9; text: root.o.tabs[tab.index]; color: tab.on ? Look.accent : Look.fg; size: 12 }
+                        Words { mono: true; x: 13; y: 28; text: tab.says[0]; color: tab.says[1] ? Look.second : Look.dim; size: 11 }
                     }
                 }
             }
@@ -114,17 +114,17 @@ Page {
                     width: parent.width; spacing: 2
                     Repeater { model: root.o.presets.length; Press { required property int index; objectName: "preset " + index; words: root.o.presets[index]; tone: root.o.preset === index ? "main" : "quiet"; onClicked: root.win.ask("performance.preset", index) } }
                 }
-                Words { width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.2; text: "Click to add a point, drag to move it or right-click to remove it. Arrow keys move the chosen one, Ctrl with them chooses another. The dashed line is the reading, the dot the smoothed one."; color: Look.dim; font.pixelSize: 11 }
+                Words { width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.2; text: "Click to add a point, drag to move it or right-click to remove it. Arrow keys move the chosen one, Ctrl with them chooses another. The dashed line is the reading, the dot the smoothed one."; color: Look.dim; size: 11 }
             }
         }
         Fold {
             shown: root.o.locked
-            Words { objectName: "locked"; width: parent.width; wrapMode: Text.WordWrap; text: root.o.mode === "never" ? "Uses the fixed FPS limit below at every load." : "Follows the shared curve. Choose Own curve to set independent points."; color: Look.dim; font.pixelSize: 11 }
+            Words { objectName: "locked"; width: parent.width; wrapMode: Text.WordWrap; text: root.o.mode === "never" ? "Uses the fixed FPS limit below at every load." : "Follows the shared curve. Choose Own curve to set independent points."; color: Look.dim; size: 11 }
         }
     }
     Sections { id: rest; win: root.win; from: 5; but: ["Curves"]; without: root.o.vortex ? ["desktop:tuner"] : ["desktop:tuner", "hypr:plugin:vortex:fps"] }
     Words {
-        width: parent.width - 36; x: 18; wrapMode: Text.WordWrap; lineHeight: 1.3; color: Look.dim; font.pixelSize: 11
+        width: parent.width - 36; x: 18; wrapMode: Text.WordWrap; lineHeight: 1.3; color: Look.dim; size: 11
         opacity: Look.ramp(0.3, 0.8, root.win.part(10))
         text: "The tabs show target frame rates. Battery, game and visibility settings can reduce them further. Hyprland controls workspace transitions and window movement separately."
     }

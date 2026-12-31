@@ -6,6 +6,5 @@ import qs.core
 Holo {
     anchors.fill: parent
     z: -1
-    visible: Settings.o.hologram
     body: 0.97
 }

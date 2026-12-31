@@ -13,7 +13,7 @@ Base {
     Column {
         id: col
         spacing: 6
-        Label { text: (root.rest > 0 ? "until " : "") + root.opt("name"); color: root.tone; font.pixelSize: 14; track: 2 }
+        Label { text: (root.rest > 0 ? "until " : "") + root.opt("name"); color: root.tone; px: 14; track: 2 }
         Label { visible: root.wrong; text: "Write the date like 2027-01-01 18:30"; color: Theme.rose }
         Row {
             visible: !root.wrong
@@ -22,8 +22,8 @@ Base {
                 model: [[Math.floor(root.rest / 1440), "days"], [Math.floor(root.rest / 60) % 24, "hours"], [Math.floor(root.rest) % 60, "minutes"]]
                 Column {
                     required property var modelData
-                    Label { anchors.horizontalCenter: parent.horizontalCenter; text: parent.modelData[0]; font.pixelSize: 46; font.weight: Font.ExtraLight; track: 0; color: Theme.fg }
-                    Label { anchors.horizontalCenter: parent.horizontalCenter; text: parent.modelData[1]; font.pixelSize: 10; track: 1.5 }
+                    Label { anchors.horizontalCenter: parent.horizontalCenter; text: parent.modelData[0]; px: 46; font.weight: Font.ExtraLight; track: 0; color: Theme.fg }
+                    Label { anchors.horizontalCenter: parent.horizontalCenter; text: parent.modelData[1]; px: 10; track: 1.5 }
                 }
             }
         }

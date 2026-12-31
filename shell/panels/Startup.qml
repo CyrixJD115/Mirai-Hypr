@@ -151,8 +151,8 @@ Scope {
                             readonly property real near: win.span(0.45 + index * 0.15, 0.75 + index * 0.15)
                             width: 270; height: 22; opacity: near; x: (1 - near) * 40
                             Rectangle { y: 3; width: 3; height: 14; color: row.p[1] ? Theme.neon : Theme.steel }
-                            Label { x: 12; text: row.p[0].toUpperCase(); font.pixelSize: 10; track: 2 }
-                            Label { anchors.right: parent.right; text: row.p[1] ? row.p[2] : "…"; font.pixelSize: 11; track: 0; color: row.p[1] ? Theme.fg : Theme.dim }
+                            Label { x: 12; sign: true; text: row.p[0]; px: 10; track: 2 }
+                            Label { anchors.right: parent.right; text: row.p[1] ? row.p[2] : "…"; px: 11; track: 0; color: row.p[1] ? Theme.fg : Theme.dim }
                             Rectangle { x: 12; y: 19; height: 1; width: (parent.width - 12) * row.near; color: Qt.alpha(Theme.neon, 0.25) }
                         }
                     }
@@ -161,8 +161,8 @@ Scope {
                     visible: root.full
                     anchors { right: parent.horizontalCenter; rightMargin: core.width / 2 + 50; verticalCenter: parent.verticalCenter }
                     opacity: win.span(0.3, 0.8); spacing: 6
-                    Label { anchors.right: parent.right; text: (Theme.pack?.title || "Mirai").toUpperCase(); width: 260; horizontalAlignment: Text.AlignRight; font.pixelSize: 26; font.weight: Font.Light; track: text.length > 10 ? 2 : 7; color: Theme.fg }
-                    Label { anchors.right: parent.right; text: Math.min(root.up, Math.max(0, Math.floor((win.t - 0.45) / 0.15) + 1)) + " / " + root.parts.length + " SYSTEMS READY"; font.pixelSize: 10; track: 3; color: Theme.neon }
+                    Label { anchors.right: parent.right; sign: true; text: Theme.pack?.title || "Mirai"; width: 260; horizontalAlignment: Text.AlignRight; px: 26; font.weight: Font.Light; track: text.length > 10 ? 2 : 7; color: Theme.fg }
+                    Label { anchors.right: parent.right; text: Math.min(root.up, Math.max(0, Math.floor((win.t - 0.45) / 0.15) + 1)) + " / " + root.parts.length + " SYSTEMS READY"; px: 10; track: 3; color: Theme.neon }
                     Trace { anchors.right: parent.right; width: 260 * win.span(0.4, 1.6) }
                 }
             }

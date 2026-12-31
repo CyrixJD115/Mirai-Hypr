@@ -64,7 +64,7 @@ Item {
     Row {
         visible: root.clear
         y: 202; spacing: 16
-        Words { text: "See-through"; color: Look.dim; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+        Words { text: "See-through"; color: Look.dim; size: 12; anchors.verticalCenter: parent.verticalCenter }
         Slide { value: root.alpha; onMoved: v => { root.alpha = v; root.send() } }
     }
 }

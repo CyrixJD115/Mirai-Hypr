@@ -17,8 +17,8 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: Math.max(80, root.width - right.width - (right.width > 0 ? 20 : 0))
         spacing: 3
-        Words { width: parent.width; text: root.title; color: root.tone; font.pixelSize: 14; elide: Text.ElideRight }
-        Words { visible: text; width: parent.width; text: root.help; color: Look.dim; font.pixelSize: 11; wrapMode: Text.WordWrap; lineHeight: 1.2; maximumLineCount: root.lines; elide: Text.ElideRight }
+        Words { width: parent.width; text: root.title; color: root.tone; size: 14; elide: Text.ElideRight }
+        Words { visible: text; width: parent.width; text: root.help; color: Look.dim; size: 11; wrapMode: Text.WordWrap; lineHeight: 1.2; maximumLineCount: root.lines; elide: Text.ElideRight }
     }
     Row { id: right; anchors { right: parent.right; verticalCenter: parent.verticalCenter } spacing: 6 }
 }

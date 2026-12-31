@@ -12,7 +12,7 @@ ThemeTile {
     Accessible.role: Accessible.Button
     Accessible.name: text
     Accessible.onPressAction: link.activated()
-    Label { id: caption; anchors.centerIn: parent; text: link.text; font.pixelSize: 11; color: Theme.neon; track: 0.5 }
+    Label { id: caption; anchors.centerIn: parent; text: link.text; px: 11; color: Theme.neon; track: 0.5 }
     HoverHandler { id: over; cursorShape: Qt.PointingHandCursor }
     TapHandler { onTapped: link.activated() }
 }

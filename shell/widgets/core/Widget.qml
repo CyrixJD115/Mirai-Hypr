@@ -52,8 +52,8 @@ Base {
         opacity: root.open
         x: (root.size - width) / 2; y: (root.size - height) / 2
         readonly property bool time: root.opt("middle") === "time"
-        Label { anchors.horizontalCenter: parent.horizontalCenter; text: parent.time ? Clock.hour + ":" + Clock.minute : Readings.show(root.opt("middle")); font.pixelSize: Math.round(root.size * 0.078); font.weight: Font.Medium; track: 0; color: "white" }
-        Label { anchors.horizontalCenter: parent.horizontalCenter; text: parent.time ? Qt.formatDate(Clock.now, "ddd d").toUpperCase() : (Readings.names[root.opt("middle")] ?? "").toUpperCase(); font.pixelSize: Math.round(Math.max(8, root.size * 0.026)); track: 2; color: Theme.fg }
+        Label { anchors.horizontalCenter: parent.horizontalCenter; text: parent.time ? Clock.hour + ":" + Clock.minute : Readings.show(root.opt("middle")); px: Math.round(root.size * 0.078); font.weight: Font.Medium; track: 0; color: "white" }
+        Label { anchors.horizontalCenter: parent.horizontalCenter; sign: true; text: parent.time ? Qt.formatDate(Clock.now, "ddd d") : Readings.names[root.opt("middle")] ?? ""; px: Math.round(Math.max(8, root.size * 0.026)); track: 2; color: Theme.fg }
     }
     HoloIcon { visible: root.opt("middle") === "fox"; source: Theme.logo; sourceSize: Qt.size(192, 192); width: root.size * 0.2; height: width; x: (root.size - width) / 2; y: x; mipmap: true; opacity: root.open }
     Column {
@@ -68,8 +68,8 @@ Base {
                 opacity: Math.max(0, Math.min(1, root.open * 2 - index * 0.14))
                 readonly property color ink: Readings.alarm(modelData) ? Theme.rose : index % 3 === 2 ? Theme.peri : root.tone
                 Rectangle { y: 4; width: 2; height: 16; color: parent.ink }
-                Label { x: 10; text: (Readings.names[parent.modelData] ?? "").toUpperCase(); font.pixelSize: 9; track: 1.6 }
-                Label { anchors.right: parent.right; text: Readings.show(parent.modelData); font.pixelSize: 11; track: 0; color: Theme.fg }
+                Label { x: 10; sign: true; text: Readings.names[parent.modelData] ?? ""; px: 9; track: 1.6 }
+                Label { anchors.right: parent.right; text: Readings.show(parent.modelData); px: 11; track: 0; color: Theme.fg }
                 Rectangle { x: 10; y: 18; width: parent.width - 10; height: 1; color: Qt.alpha(parent.ink, 0.2); Rectangle { height: 2; width: parent.width * (root.now[parent.parent.index] ?? 0); color: parent.parent.ink } }
             }
         }

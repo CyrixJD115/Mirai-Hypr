@@ -71,7 +71,7 @@ BitPart {
         anchors.centerIn: parent
         spacing: 2
         BitSign { visible: root.symbol !== ""; anchors.horizontalCenter: parent.horizontalCenter; symbol: root.symbol; size: Math.round(Math.min(root.host.thick - 10, 20 * root.unit)); color: root.bad ? Theme.rose : root.tone; fill: root.pointed && root.does ? 1 : 0 }
-        Mirai.Label { visible: root.said !== ""; anchors.horizontalCenter: parent.horizontalCenter; width: root.most; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; maximumLineCount: 3; text: root.said; font.pixelSize: root.small; track: 0; color: root.ink }
+        Mirai.Label { visible: root.said !== ""; anchors.horizontalCenter: parent.horizontalCenter; width: root.most; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; maximumLineCount: 3; text: root.said; px: root.small; track: 0; color: root.ink }
     }
     BitTip { target: root; host: root.host; text: [root.opt("tip"), root.rest || (root.vertical ? root.said : "")].filter(Boolean).join("\n"); wanted: root.pointed && text !== "" }
 }

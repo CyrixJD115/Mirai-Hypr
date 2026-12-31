@@ -70,7 +70,9 @@ Item {
             property vector2d size: Qt.vector2d(width, height)
             property vector2d pointer: Qt.vector2d(root.px, root.py)
             property vector4d orbit: Qt.vector4d(root.cx, root.cy + root.shift, root.core, Math.max(0, Math.min(1, root.strength)))
-            property vector4d light: Look.hologram ? Qt.vector4d(Math.max(0.2, Look.o.line ?? 1), Look.o.glow ?? 1, Look.o.grid ? 1 : 0, Look.o.heavy ? 1.35 : 1) : Qt.vector4d(0, 0, 0, 0)
+            property vector4d light: Qt.vector4d(Math.max(0.2, Look.o.ownLine ?? 1), Look.o.ownGlow ?? 1, Math.min(1, Look.grid), Look.heavy ? 1.35 : 1)
+            property real amount: Math.min(1, Look.icon)
+            property real dots: Math.min(1, Look.dots)
             readonly property real most: Math.max(1, art.implicitWidth, art.implicitHeight)
             property vector2d face: Qt.vector2d(Math.max(1, art.implicitWidth) / most, Math.max(1, art.implicitHeight) / most)
             property real side: root.side
@@ -84,7 +86,7 @@ Item {
             property color second: Look.second
             property color line: Look.line
             blending: false
-            fragmentShader: "qrc:/qml/backdrop.frag.qsb"
+            fragmentShader: "qrc:/art/backdrop.frag.qsb"
         }
     }
     Loader { // without a graphics card

@@ -71,7 +71,7 @@ PanelWindow {
             Item {
                 id: head
                 x: 6; width: parent.width - 12; height: 40
-                Label { x: 14; anchors.verticalCenter: parent.verticalCenter; text: Menus.title.toUpperCase(); track: 2.5; font.pixelSize: 11; color: Theme.neon }
+                Label { x: 14; anchors.verticalCenter: parent.verticalCenter; sign: true; text: Menus.title; track: 2.5; px: 11; color: Theme.neon }
                 Trace { anchors { bottom: parent.bottom; left: parent.left; right: parent.right; margins: 10 } }
             }
             Flickable {

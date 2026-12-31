@@ -50,7 +50,7 @@ Item {
             PathCubic { x: shape.b + root.out; y: 0; control1X: shape.b + root.out * root.bend; control1Y: shape.d - 0.5; control2X: shape.b + root.out * (1 - root.bend); control2Y: 0 }
         }
         // The same light as on the frames elsewhere: a soft line below a thin one.
-        Rim { strokeWidth: root.line ? 5 : 0.01; strokeColor: Qt.alpha(root.tone, root.line ? 0.1 * Math.min(1.5, root.glow * 2) : 0) }
-        Rim { strokeWidth: 1; strokeColor: Qt.alpha(root.tone, root.line ? 0.55 : 0.2) }
+        Rim { strokeWidth: root.line ? 5 : 0.01; strokeColor: Qt.alpha(root.tone, root.line ? 0.1 * Math.min(1.5, root.glow * 2) * Style.icon : 0) }
+        Rim { strokeWidth: 1; strokeColor: Style.mix(Qt.alpha(Theme.steel, 0.8), Qt.alpha(root.tone, root.line ? 0.55 : 0.2), Style.icon) }
     }
 }

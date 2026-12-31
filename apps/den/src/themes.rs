@@ -5,7 +5,7 @@ use crate::studio;
 use den_core::packs::Pack;
 use fur_ui::holo::{self, Panel};
 use fur_ui::widgets::{El, Tone, arrive, caps, gap, icon, label, press, scroll, thin};
-use fur_ui::{FONT, Skin, fade, hex, mix};
+use fur_ui::{Skin, fade, hex, mix};
 use iced::widget::{column, container, image, mouse_area, row, space, stack, text};
 use iced::{Border, Center, Color, ContentFit, Fill, Padding, Shadow, Vector, mouse};
 
@@ -73,7 +73,7 @@ fn card<'a>(den: &'a Den, p: &'a Pack, a: f32, k: Skin) -> El<'a, Message> {
     }
     let tools = container(tools).style(move |_| container::Style { background: Some(fade(k.ink, 0.72 * hot).into()), border: Border { radius: fur_ui::round(99.0).into(), ..Default::default() }, ..Default::default() });
     let worn = on.then(|| {
-        container(text(icon::CHECK).size(15).font(FONT).color(own("darker_background")))
+        container(text(icon::CHECK).size(15).font(fur_ui::MONO).color(own("darker_background")))
             .center(26)
             .style(move |_| container::Style { background: Some(accent.into()), border: Border { radius: fur_ui::round(99.0).into(), ..Default::default() }, ..Default::default() })
     });
@@ -87,7 +87,7 @@ fn card<'a>(den: &'a Den, p: &'a Pack, a: f32, k: Skin) -> El<'a, Message> {
     } else {
         container(contents).padding(2).style(move |_| container::Style {
             background: Some(bg.into()),
-            border: Border { color: line, width: if on { 2.0 } else { 1.0 }, radius: 20.0.into() },
+            border: Border { color: line, width: if on { 2.0 } else { 1.0 }, radius: fur_ui::round(20.0).into() },
             shadow: Shadow { color: fade(accent, if on { 0.28 } else { 0.38 * hot }), offset: Vector::new(0.0, 4.0 * hot), blur_radius: 14.0 + 22.0 * hot },
             ..Default::default()
         }).into()

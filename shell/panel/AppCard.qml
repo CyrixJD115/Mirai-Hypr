@@ -101,7 +101,7 @@ PopupWindow {
             spacing: 10
             Item {
                 width: Math.max(title.implicitWidth, root.menu ? 228 : 0); height: 18
-                Label { id: title; anchors.verticalCenter: parent.verticalCenter; text: root.name; color: Theme.fg; font.pixelSize: 12; width: Math.min(implicitWidth, 300) }
+                Label { id: title; anchors.verticalCenter: parent.verticalCenter; text: root.name; color: Theme.fg; px: 12; width: Math.min(implicitWidth, 300) }
                 Label { anchors { right: parent.right; verticalCenter: parent.verticalCenter } visible: root.menu && root.windows.length > 1; text: root.windows.length; color: Theme.neon }
             }
             Grid {
@@ -118,7 +118,7 @@ PopupWindow {
                         required property var modelData
                         spacing: 6
                         ClippingRectangle {
-                            radius: Settings.o.hologram ? 0 : 10
+                            radius: Style.between(0, 10)
                             color: Theme.ink
                             border { width: 1; color: over.hovered || one.modelData.activated ? Theme.neon : Qt.alpha(Theme.steel, 0.7) }
                             width: root.menu ? (root.windows.length > 1 ? 109 : 228) : Math.max(120, view.implicitWidth)
@@ -129,6 +129,7 @@ PopupWindow {
                             TapHandler { onTapped: { root.apps.show(one.modelData); root.close() } }
                             TapHandler { acceptedButtons: Qt.MiddleButton; onTapped: one.modelData.close() }
                             Rectangle {
+                                radius: Style.between(0, 8)
                                 visible: over.hovered
                                 anchors { top: parent.top; right: parent.right; margins: 5 }
                                 width: 22; height: 22; color: Qt.alpha(Theme.ink, 0.85); border { width: 1; color: Qt.alpha(Theme.rose, 0.6) }
@@ -136,7 +137,7 @@ PopupWindow {
                                 TapHandler { gesturePolicy: TapHandler.WithinBounds; onTapped: one.modelData.close() }
                             }
                         }
-                        Label { width: parent.width; text: one.modelData.title; font.pixelSize: 10; track: 0 }
+                        Label { width: parent.width; text: one.modelData.title; px: 10; track: 0 }
                     }
                 }
             }

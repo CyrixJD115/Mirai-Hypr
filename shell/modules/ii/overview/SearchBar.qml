@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Services.Mpris
+import qs.modules.common
 import qs.core
 import qs.island
 import qs.parts
@@ -73,7 +74,7 @@ RowLayout {
             color: Theme.fg
             selectionColor: Theme.steel
             selectedTextColor: Theme.fg
-            font.family: Theme.font
+            font.family: Appearance.font.family.main
             font.pixelSize: root.large ? 16 : 14
             verticalAlignment: TextInput.AlignVCenter
             Label {

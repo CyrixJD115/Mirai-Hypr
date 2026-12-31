@@ -21,6 +21,7 @@ layout(std140, binding = 0) uniform buf {
     float rate;      // how fast it cools down
     float gone;      // 1 to 0 while the text is erased
     float erase;     // how strongly it breaks up
+    float corner_;   // how large the cut corners are, px
     vec4 accent; vec4 second; vec4 danger; vec4 back;
 };
 layout(binding = 1) uniform sampler2D words;
@@ -204,7 +205,7 @@ void main() {
     float span = smoothstep(0.0, 0.40, open), wide = smoothstep(0.36, 1.0, open);
     wide = 1.0 - pow(1.0 - wide, 2.0);
     vec2 full = size * 0.5 - 1.0, p = px - size * 0.5, h = vec2(max(2.0, full.x * span), mix(1.2, full.y, wide));
-    float cut = 16.0 * wide, s = box(p, h, cut);
+    float cut = corner_ * wide, s = box(p, h, cut);
     vec2 q = h - abs(p);
     float edge = 1.0 - smoothstep(0.0, 1.0, abs(s + 0.5) - 0.1);
     float corner = step(q.x + q.y, min(30.0, min(h.x, h.y) * 0.5) + cut * 0.6), side = step(abs(p.y), min(22.0, h.y * 0.2)) * step(q.x, 7.0);

@@ -76,6 +76,7 @@ BitPart {
         Row {
             spacing: 14
             Rectangle {
+                radius: Style.between(0, 8)
                 width: 84; height: 84
                 color: Qt.alpha(root.tone, 0.08); border { width: 1; color: Qt.alpha(root.tone, 0.4) }
                 BitSign { anchors.centerIn: parent; visible: art.status !== Image.Ready; symbol: "album"; size: 38; color: Qt.alpha(root.tone, 0.6) }
@@ -94,7 +95,7 @@ BitPart {
                 Item {
                     visible: (root.player?.length ?? 0) > 0
                     width: parent.width; height: 14
-                    Mirai.Label { id: ends; anchors.right: parent.right; height: parent.height; track: 0; font.pixelSize: 10; text: Live.span(root.player?.position ?? 0) + " / " + Live.span(root.player?.length ?? 0) }
+                    Mirai.Label { id: ends; anchors.right: parent.right; height: parent.height; track: 0; px: 10; text: Live.span(root.player?.position ?? 0) + " / " + Live.span(root.player?.length ?? 0) }
                     Rectangle { id: rail; anchors.verticalCenter: parent.verticalCenter; width: parent.width - ends.width - 10; height: 2; color: Qt.alpha(root.tone, 0.18) }
                     Rectangle { anchors.verticalCenter: parent.verticalCenter; width: rail.width * root.part; height: 2; color: root.tone; Behavior on width { NumberAnimation { duration: Theme.fast } } }
                 }

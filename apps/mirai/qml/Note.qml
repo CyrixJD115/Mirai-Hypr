@@ -14,7 +14,7 @@ Column {
         spacing: 10
         Glyph { visible: root.glyph; text: root.glyph; color: Look.dim; size: 16; anchors.verticalCenter: parent.verticalCenter }
         Words {
-            text: root.text; color: Look.dim; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter
+            text: root.text; color: Look.dim; anchors.verticalCenter: parent.verticalCenter
             SequentialAnimation on opacity {
                 running: root.busy && Look.motion && root.visible; loops: Animation.Infinite; alwaysRunToEnd: true
                 NumberAnimation { to: 0.45; duration: Look.slow * 2; easing.type: Easing.InOutSine }
@@ -22,5 +22,5 @@ Column {
             }
         }
     }
-    Words { visible: root.more; width: parent.width; text: root.more; color: Look.fade(Look.dim, 0.8); font.pixelSize: 11; wrapMode: Text.WordWrap; lineHeight: 1.25 }
+    Words { visible: root.more; width: parent.width; text: root.more; color: Look.fade(Look.dim, 0.8); size: 11; wrapMode: Text.WordWrap; lineHeight: 1.25 }
 }

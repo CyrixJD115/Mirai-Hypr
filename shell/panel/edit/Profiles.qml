@@ -20,6 +20,7 @@ Column {
             model: ScriptModel { objectProp: "name"; values: Panels.profiles }
             Rectangle {
                 id: one
+                radius: Style.between(0, 9)
                 required property var modelData
                 readonly property bool on: modelData.name === Panels.profile
                 objectName: "profile:" + modelData.name

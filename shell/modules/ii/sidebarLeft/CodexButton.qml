@@ -41,7 +41,7 @@ Controls.AbstractButton {
         track: 0
         text: control.text
         horizontalAlignment: Text.AlignHCenter
-        font.pixelSize: 12
+        px: 12
         font.weight: control.selected ? Font.Bold : Font.Medium
         color: control.selected || control.hovered ? control.accent : Theme.fg
     }

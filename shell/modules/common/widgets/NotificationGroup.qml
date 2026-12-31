@@ -20,7 +20,7 @@ MouseArea { // Notification group area
     property bool multipleNotifications: notificationCount > 1
     property bool expanded: false
     property bool popup: false
-    readonly property bool tile: Settings.o.hologram && !popup
+    readonly property bool tile: !Style.filled && !popup
     property real padding: tile ? 7 : 10
     implicitHeight: background.implicitHeight
 
@@ -118,14 +118,15 @@ MouseArea { // Notification group area
 
     StyledRectangularShadow {
         target: background
-        visible: popup && !Settings.o.hologram
+        visible: popup && Style.shadow > 0
+        opacity: Style.shadow * back.near
     }
     Rectangle { // Background of the notification
         id: background
         anchors.left: parent.left
         width: parent.width
-        color: Settings.o.hologram && popup ? "transparent" : popup ? Appearance.colors.colBackgroundSurfaceContainer : Appearance.colors.colLayer2
-        Backing { id: back; visible: Settings.o.hologram && root.popup; unfold: root.popup; flat: true; cut: 12 }
+        color: popup ? "transparent" : Appearance.colors.colLayer2
+        Backing { id: back; visible: root.popup; unfold: root.popup; flat: true; cut: 12; radius: 17; raised: false }
         radius: Appearance.rounding.normal
         anchors.leftMargin: root.xOffset
 
@@ -150,7 +151,7 @@ MouseArea { // Notification group area
 
         Reveal {
             frame: back
-            active: Settings.o.hologram && root.popup
+            active: root.popup
             RowLayout { // Left column for icon, right column for content
                 id: row
                 anchors.top: parent.top

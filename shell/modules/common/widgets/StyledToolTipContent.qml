@@ -24,8 +24,8 @@ Item {
             bottom: root.bottom
             horizontalCenter: root.horizontalCenter
         }
-        color: Settings.o.hologram ? "transparent" : Appearance?.colors.colTooltip ?? "#3C4043"
-        Backing { cut: 7; grid: 0; glow: 0.25 }
+        color: "transparent"
+        Backing { cut: 7; radius: 8; raised: false; grid: 0; glow: 0.25; soft: Appearance.colors.colTooltip }
         radius: Appearance?.rounding.verysmall ?? 7
         opacity: shown ? 1 : 0
         implicitWidth: shown ? (tooltipTextObject.implicitWidth + 2 * root.horizontalPadding) : 0

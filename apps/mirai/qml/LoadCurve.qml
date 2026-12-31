@@ -91,11 +91,11 @@ Item {
             readonly property color ink: Look.fade(Look.line, index ? 0.28 : 0.8)
             Rectangle { x: root.px(0); y: Math.round(root.py(rule.v)); width: root.px(100) - x; height: 1; color: rule.ink }
             Rectangle { x: Math.round(root.px(rule.v)); y: root.py(100); width: 1; height: root.py(0) - y; color: rule.ink }
-            Words { mono: true; x: root.west - 9 - width; y: root.py(rule.v) - height / 2; text: rule.v; color: Look.dim; font.pixelSize: 10 }
-            Words { mono: true; visible: rule.index > 0 && rule.index < 4; x: root.px(rule.v) - width / 2; y: root.py(0) + 7; text: rule.v; color: Look.dim; font.pixelSize: 10 }
+            Words { mono: true; x: root.west - 9 - width; y: root.py(rule.v) - height / 2; text: rule.v; color: Look.dim; size: 10 }
+            Words { mono: true; visible: rule.index > 0 && rule.index < 4; x: root.px(rule.v) - width / 2; y: root.py(0) + 7; text: rule.v; color: Look.dim; size: 10 }
         }
     }
-    Words { x: root.px(100) - width; y: root.py(0) + 7; text: root.names[0]; color: Look.dim; font.pixelSize: 10 }
+    Words { x: root.px(100) - width; y: root.py(0) + 7; text: root.names[0]; color: Look.dim; size: 10 }
 
     Shape {
         anchors.fill: parent
@@ -110,7 +110,7 @@ Item {
         Line { strokeWidth: 7; strokeColor: Look.fade(root.tone, 0.13) }
         Line { strokeWidth: 2; strokeColor: root.tone }
     }
-    Words { x: root.px(0) + 8; y: root.py(100) + 4; text: root.names[1]; color: Look.dim; font.pixelSize: 10 }
+    Words { x: root.px(0) + 8; y: root.py(100) + 4; text: root.names[1]; color: Look.dim; size: 10 }
 
     // ---- the reading itself is a thin mark, the light is what counts ----
 
@@ -232,7 +232,7 @@ Item {
         onPChanged: if (p) last = p
         readonly property real cx: last ? root.px(last[0]) : 0
         readonly property real cy: last ? root.py(last[1]) : 0
-        mono: true; font.pixelSize: 12
+        mono: true; size: 12
         text: last ? last[0] + " \u2192 " + last[1] + " %" : ""
         x: cx < root.width - 90 ? cx + 12 : cx - 12 - width
         y: (cy > root.north + 30 ? cy - 18 : cy + 20) - height / 2

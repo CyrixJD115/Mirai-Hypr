@@ -19,6 +19,7 @@ pub mod kitty;
 pub mod ambience;
 pub mod lch;
 pub mod live;
+pub mod look;
 pub mod voice;
 pub mod machine;
 pub mod packs;

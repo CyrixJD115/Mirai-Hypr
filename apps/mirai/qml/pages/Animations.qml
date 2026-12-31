@@ -79,7 +79,7 @@ Page {
                 id: words
                 x: 8; y: 112; width: parent.width - 16; spacing: 3
                 Words { width: parent.width; elide: Text.ElideRight; caps: true; text: tile.name; color: tile.on || tap.hot ? Look.accent : Look.fg; Behavior on color { ColorAnimation { duration: Look.quick } } }
-                Words { width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; text: tile.about; color: Look.dim; font.pixelSize: 10; height: implicitHeight }
+                Words { width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; text: tile.about; color: Look.dim; size: 10; height: implicitHeight }
             }
             Rectangle { anchors { fill: parent; margins: -5 } radius: Look.round(9); color: "transparent"; border { width: 1; color: Look.fade(Look.accent, tap.activeFocus ? 0.7 : 0) } }
         }
@@ -97,8 +97,8 @@ Page {
             Column {
                 width: plugin.width - tools.width - 14 > 240 ? plugin.width - tools.width - 14 : plugin.width
                 spacing: 4
-                Words { text: "Window effects"; font.pixelSize: 14 }
-                Words { objectName: "vortex says"; width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.2; text: root.vortex.says; color: Look.dim; font.pixelSize: 11 }
+                Words { text: "Window effects"; size: 14 }
+                Words { objectName: "vortex says"; width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.2; text: root.vortex.says; color: Look.dim; size: 11 }
             }
             Row {
                 id: tools
@@ -159,7 +159,7 @@ Page {
                                         spacing: 8
                                         Words { width: 58; anchors.verticalCenter: called.verticalCenter; caps: true; text: index ? "Closes" : "Opens"; color: Look.second }
                                         Written { id: called; objectName: index ? "closes" : "opens"; text: root.films.all.find(e => e.id === (which.index ? root.films.closes : root.films.opens))?.name ?? ""; font.pixelSize: 14 }
-                                        Words { mono: true; anchors.verticalCenter: called.verticalCenter; text: Math.round(root.films.ms[index]) + " ms"; color: Look.dim; font.pixelSize: 11 }
+                                        Words { mono: true; anchors.verticalCenter: called.verticalCenter; text: Math.round(root.films.ms[index]) + " ms"; color: Look.dim; size: 11 }
                                     }
                                 }
                                 Row {
@@ -167,7 +167,7 @@ Page {
                                     Press { objectName: "replay"; tone: "main"; glyph: "\u{F044E}"; words: "Replay"; enabled: root.playing; onClicked: root.replay() }
                                     Press { objectName: "pause"; words: root.paused ? "Play" : "Pause"; enabled: root.playing; onClicked: root.pause() }
                                 }
-                                Words { width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.2; text: "Select a picture for both, or choose Opens and Closes separately."; color: Look.dim; font.pixelSize: 11 }
+                                Words { width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.2; text: "Select a picture for both, or choose Opens and Closes separately."; color: Look.dim; size: 11 }
                             }
                         }
                     }
@@ -283,7 +283,7 @@ Page {
                         Keys.onDownPressed: nextItemInFocusChain(true).forceActiveFocus(Qt.TabFocusReason)
                         Rectangle { anchors.fill: parent; radius: Look.round(12); color: Look.fade(Look.accent, leaf.on ? 0.13 : leaf.hot ? 0.06 : 0); border { width: 1; color: Look.fade(Look.accent, leaf.activeFocus ? 0.6 : 0) } Behavior on color { ColorAnimation { duration: Look.quick } } }
                         Words { x: 13; width: parent.width - 26 - time.width - 8; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; text: leaf.l.name; color: leaf.on ? Look.accent : leaf.l.says === "off" ? Look.fade(Look.dim, 0.6) : Look.fg }
-                        Words { id: time; mono: true; anchors { right: parent.right; rightMargin: 13; verticalCenter: parent.verticalCenter } text: leaf.l.says; color: Look.dim; font.pixelSize: 11 }
+                        Words { id: time; mono: true; anchors { right: parent.right; rightMargin: 13; verticalCenter: parent.verticalCenter } text: leaf.l.says; color: Look.dim; size: 11 }
                     }
                 }
             }
@@ -338,7 +338,7 @@ Page {
                         Level { objectName: "damping"; name: "Damping"; label: 80; range: root.all.damping; value: spring.last[1]; onMoved: v => spring.send(spring.last[0], v) }
                     }
                 }
-                Fold { shown: !!root.one.curve?.bezier; Words { width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.2; text: "Drag the two handles, or move them with the arrow keys. Above the upper line it overshoots."; color: Look.dim; font.pixelSize: 11 } }
+                Fold { shown: !!root.one.curve?.bezier; Words { width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.2; text: "Drag the two handles, or move them with the arrow keys. Above the upper line it overshoots."; color: Look.dim; size: 11 } }
                 Pills { visible: root.one.hows.length > 0; most: parent.width; of: root.one.hows; value: root.one.style; onChosen: v => root.edit({ how: v }) }
             }
         }

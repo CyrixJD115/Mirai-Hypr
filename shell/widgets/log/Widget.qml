@@ -23,7 +23,7 @@ Base {
     property int typed: 0
     onLastChanged: if (what === "journal") typed = 0
     Pulse { behind: root.still; wanted: root.what === "journal" && root.typed < root.last.length; onBeat: s => root.typed += Math.ceil(s * 160) }
-    Label { text: root.what === "journal" ? "SYSTEM LOG" : root.what === "tasks" ? "PROGRAMS · " + (Readings.r.tasks ?? 0) + " RUNNING" : "CONNECTIONS"; font.pixelSize: root.size - 1; track: 2; color: root.tone }
+    Label { text: root.what === "journal" ? "SYSTEM LOG" : root.what === "tasks" ? "PROGRAMS · " + (Readings.r.tasks ?? 0) + " RUNNING" : "CONNECTIONS"; px: root.size - 1; track: 2; color: root.tone }
     Column {
         y: root.size + 12; spacing: 2
         Repeater {
@@ -31,7 +31,7 @@ Base {
             Label {
                 required property int index
                 readonly property bool end: index === root.rows.length - 1 && root.what === "journal"
-                width: root.width; height: root.size + 4; font.pixelSize: root.size; track: 0
+                width: root.width; height: root.size + 4; px: root.size; track: 0
                 text: end && Motion.allowed ? root.rows[index].slice(0, root.typed) + (root.typed < root.last.length ? "▌" : "") : root.rows[index] ?? ""
                 color: end || (index === 0 && root.what === "tasks") ? Theme.fg : Qt.alpha(Theme.fg, 0.6)
             }

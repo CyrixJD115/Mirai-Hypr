@@ -22,15 +22,15 @@ Base {
         Item {
             width: parent.width; height: 36
             Glyph { id: play; anchors.verticalCenter: parent.verticalCenter; symbol: Ambience.on ? "pause" : "play_arrow"; size: 22; on: Ambience.on; tone: root.tone; onClicked: Ambience.toggle() }
-            Label { anchors { left: play.right; leftMargin: 12; right: back.left; verticalCenter: parent.verticalCenter } text: Ambience.title; font.pixelSize: 15; track: 0.5; color: Theme.fg }
+            Label { anchors { left: play.right; leftMargin: 12; right: back.left; verticalCenter: parent.verticalCenter } text: Ambience.title; px: 15; track: 0.5; color: Theme.fg }
             Glyph { id: back; anchors { right: next.left; verticalCenter: parent.verticalCenter } symbol: "chevron_left"; size: 18; enabled: Ambience.packs.length > 1; onClicked: Ambience.next(-1) }
             Glyph { id: next; anchors { right: parent.right; verticalCenter: parent.verticalCenter } symbol: "chevron_right"; size: 18; enabled: Ambience.packs.length > 1; onClicked: Ambience.next(1) }
         }
         Item { // where it is in the piece
             visible: root.opt("place"); width: parent.width; height: 26
             Slide { width: parent.width; tone: root.tone; enabled: Ambience.length > 0; value: Ambience.length > 0 ? Ambience.at / Ambience.length : 0; onMoved: v => Ambience.seek(v * Ambience.length) }
-            Label { anchors.bottom: parent.bottom; text: root.time(Ambience.at); font.pixelSize: 9; track: 0 }
-            Label { anchors { bottom: parent.bottom; right: parent.right } text: root.time(Ambience.length); font.pixelSize: 9; track: 0 }
+            Label { anchors.bottom: parent.bottom; text: root.time(Ambience.at); px: 9; track: 0 }
+            Label { anchors { bottom: parent.bottom; right: parent.right } text: root.time(Ambience.length); px: 9; track: 0 }
         }
         component Line: Item {
             property alias name: word.text
@@ -38,9 +38,9 @@ Base {
             property alias live: slide.live
             signal moved(real v)
             width: col.width; height: 20
-            Label { id: word; width: 64; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 11; track: 0.3; color: Theme.fg }
+            Label { id: word; width: 64; anchors.verticalCenter: parent.verticalCenter; px: 11; track: 0.3; color: Theme.fg }
             Slide { id: slide; tone: root.tone; anchors { left: word.right; right: much.left; rightMargin: 8; verticalCenter: parent.verticalCenter } onMoved: v => parent.moved(Math.round(v * 100) / 100) }
-            Label { id: much; width: 28; anchors { right: parent.right; verticalCenter: parent.verticalCenter } horizontalAlignment: Text.AlignRight; text: Math.round(slide.now * 100); font.pixelSize: 11; track: 0 }
+            Label { id: much; width: 28; anchors { right: parent.right; verticalCenter: parent.verticalCenter } horizontalAlignment: Text.AlignRight; text: Math.round(slide.now * 100); px: 11; track: 0 }
         }
         Line { name: "Volume"; value: Settings.o.ambienceVolume; onMoved: v => Settings.o.ambienceVolume = v }
         Repeater {

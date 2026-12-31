@@ -101,17 +101,16 @@ Variants {
             height: root.tucked ? 5 : root.mode === "small" ? 32 : (inside?.implicitHeight ?? 32) + 30
             Behavior on width { enabled: Settings.o.motion; SpringAnimation { spring: 4.2; damping: 0.36; mass: 0.9; epsilon: 0.3 } }
             Behavior on height { enabled: Settings.o.motion; SpringAnimation { spring: 4.2; damping: 0.38; mass: 0.9; epsilon: 0.3 } }
-            radius: Settings.o.hologram ? 0 : Math.min(26, height / 2)
-            clip: !Settings.o.hologram
-            color: Settings.o.hologram ? "transparent" : Theme.ink
+            color: "transparent"
             Rectangle { // folded: the line, as far as the song is
-                anchors.fill: parent; color: Qt.alpha(Theme.ink, 0.8); opacity: root.tucked ? 1 : 0
+                anchors.fill: parent; radius: Style.between(0, height / 2); color: Qt.alpha(Theme.ink, 0.8); opacity: root.tucked ? 1 : 0
                 border { width: 1; color: Qt.alpha(Theme.neon, 0.25) }
                 Behavior on opacity { NumberAnimation { duration: Theme.fast } }
                 Rectangle { x: 1; y: 1; height: parent.height - 2; width: (parent.width - 2) * root.far; color: Live.recordingSince ? Theme.rose : Theme.neon; opacity: 0.8 }
             }
-            Backing { id: back; duration: root.open ? Math.round(Motion.panelMs * 0.6) : Motion.panelMs; shown: Ui.awake && pill.wanted && !root.tucked; visible: !root.tucked && Settings.o.hologram; cut: root.mode === "small" ? 9 : 20; glow: root.mode === "small" ? 0.25 : 0.6; grid: root.mode === "small" ? 0 : 1; body: 1; unfold: true; flat: true; lit: root.mode === "small" ? 0.1 : 0.4; tone: Live.recordingSince ? Theme.rose : Live.power ? Theme.mint : Theme.neon }
-            border { width: Settings.o.hologram ? 0 : 1; color: Live.power || Live.recordingSince ? Qt.alpha(Live.recordingSince ? Theme.rose : Theme.mint, 0.8) : Qt.alpha(Theme.neon, root.mode === "small" ? 0.28 : 0.5) }
+            Backing { id: back; duration: root.open ? Math.round(Motion.panelMs * 0.6) : Motion.panelMs; shown: Ui.awake && pill.wanted && !root.tucked; visible: !root.tucked; soft: Theme.ink; cut: root.mode === "small" ? 9 : 20; glow: root.mode === "small" ? 0.25 : 0.6; grid: root.mode === "small" ? 0 : 1; body: 1; unfold: true; flat: true; lit: pill.state_ ? 0.8 : root.mode === "small" ? 0.1 : 0.4; tone: Live.recordingSince ? Theme.rose : Live.power ? Theme.mint : Theme.neon }
+            // Without much light in the lines, its colour alone would not be seen.
+            readonly property bool state_: Style.shade > 0.5 && !!(Live.power || Live.recordingSince)
 
             MouseArea {
                 anchors.fill: parent

@@ -1,7 +1,8 @@
 //! Iced's widgets, dressed.
 
 use crate::holo::Panel;
-use crate::{FONT, LIGHT, Skin, fade, mix};
+use crate::letters::sized;
+use crate::{FONT, LABEL, LIGHT, MONO, Skin, fade};
 use iced::widget::{button, column, container, mouse_area, row, scrollable, space, stack, text, text_input};
 use iced::{Border, Center, Color, Element, Fill, Gradient, Length, Padding, Shadow, Vector, gradient, mouse};
 
@@ -29,15 +30,18 @@ pub mod icon {
 }
 
 pub fn label<'a, M: 'a>(s: impl text::IntoFragment<'a>, size: f32, color: Color) -> El<'a, M> {
-    text(s).size(size).color(color).font(FONT).into()
+    text(s).size(sized(size, |f| &f.main)).color(color).font(FONT).into()
 }
 
 pub fn thin<'a, M: 'a>(s: impl text::IntoFragment<'a>, size: f32, color: Color) -> El<'a, M> {
-    text(s).size(size).color(color).font(LIGHT).into()
+    text(s).size(sized(size, |f| &f.title)).color(color).font(LIGHT).into()
 }
 
-/// Spaced capitals, as on the login screen.
+/// Spaced capitals, as on the login screen, or simply words where the style is modern.
 pub fn spaced(s: &str) -> String {
+    if !crate::holo::now().caps {
+        return s.to_owned();
+    }
     let mut out = String::new();
     for (i, c) in s.to_uppercase().chars().enumerate() {
         if i > 0 {
@@ -50,7 +54,12 @@ pub fn spaced(s: &str) -> String {
 }
 
 pub fn caps<'a, M: 'a>(s: &str, color: Color) -> El<'a, M> {
-    label(spaced(s), 11.0, color)
+    sign(s, 11.0).color(color).into()
+}
+
+fn sign<'a>(s: &str, size: f32) -> text::Text<'a, iced::Theme, iced::Renderer> {
+    let weight = if crate::holo::now().caps { iced::font::Weight::Normal } else { iced::font::Weight::Medium };
+    text(spaced(s)).size(sized(size, |f| &f.label)).font(iced::Font { weight, ..LABEL })
 }
 
 /// The glowing line under a field.
@@ -67,23 +76,6 @@ pub fn rule<'a, M: 'a>(color: Color) -> El<'a, M> {
     container(space().width(Fill).height(1)).style(move |_| container::background(color)).into()
 }
 
-/// A raised panel.
-pub fn surface(k: Skin, radius: f32) -> impl Fn(&iced::Theme) -> container::Style {
-    move |_| container::Style {
-        background: Some(
-            Gradient::from(
-                gradient::Linear::new(iced::Radians(std::f32::consts::PI))
-                    .add_stop(0.0, fade(mix(k.bg, k.line, 0.26), 0.82))
-                    .add_stop(1.0, fade(k.bg, 0.82)),
-            )
-            .into(),
-        ),
-        border: Border { color: fade(k.line, 0.55), width: 1.0, radius: radius.into() },
-        shadow: Shadow { color: Color { a: 0.35 * k.bg.a, ..Color::BLACK }, offset: Vector::new(0.0, 10.0), blur_radius: 30.0 },
-        ..Default::default()
-    }
-}
-
 #[derive(Clone, Copy, PartialEq)]
 pub enum Tone {
     Quiet,
@@ -96,6 +88,8 @@ pub fn press_style(k: Skin, tone: Tone) -> impl Fn(&iced::Theme, button::Status)
         let color = if tone == Tone::Danger { k.danger } else { k.accent };
         let hot = matches!(status, button::Status::Hovered | button::Status::Pressed);
         let (fill, edge, words) = match (tone, status) {
+            (Tone::Main, button::Status::Disabled) if crate::holo::filled() => (0.12, 0.0, fade(k.dim, 0.5)),
+            (Tone::Main, _) if crate::holo::filled() => (if hot { 1.0 } else { 0.88 }, 0.0, k.ink),
             (Tone::Main, button::Status::Disabled) => (0.04, 0.15, fade(color, 0.4)),
             (_, button::Status::Disabled) => (0.0, 0.0, fade(k.dim, 0.4)),
             (Tone::Main, _) => (if hot { 0.24 } else { 0.11 }, if hot { 0.9 } else { 0.4 }, color),
@@ -116,10 +110,10 @@ pub fn press_style(k: Skin, tone: Tone) -> impl Fn(&iced::Theme, button::Status)
 pub fn press<'a, M: Clone + 'a>(k: Skin, tone: Tone, symbol: &'a str, words: &str, message: Option<M>) -> El<'a, M> {
     let mut inside = row![].spacing(9).align_y(Center);
     if !symbol.is_empty() {
-        inside = inside.push(text(symbol).size(15).line_height(1.0).font(FONT));
+        inside = inside.push(text(symbol).size(15).line_height(1.0).font(MONO));
     }
     if !words.is_empty() {
-        inside = inside.push(text(spaced(words)).size(11).font(FONT));
+        inside = inside.push(sign(words, 11.0));
     }
     let pad = if words.is_empty() { Padding::from([6, 9]) } else { Padding::from([9, 17]) };
     button(inside).padding(pad).on_press_maybe(message).style(press_style(k, tone)).into()
@@ -211,14 +205,15 @@ pub fn slide<'a, M: Clone + 'a>(k: Skin, (min, max, step): (f64, f64, f64), valu
 }
 
 pub fn toggle<'a, M: Clone + 'a>(k: Skin, on: bool, message: Option<M>) -> El<'a, M> {
+    let full = on && crate::holo::filled();
     let knob = container(space()).width(14).height(14).style(move |_| container::Style {
-        background: Some(if on { k.accent } else { k.dim }.into()),
+        background: Some(if full { k.ink } else if on { k.accent } else { k.dim }.into()),
         border: Border { radius: crate::holo::round(9.0).into(), ..Default::default() },
-        shadow: Shadow { color: fade(k.accent, if on { 0.8 } else { 0.0 }), offset: Vector::ZERO, blur_radius: 9.0 },
+        shadow: Shadow { color: fade(k.accent, if on && !full { 0.8 } else { 0.0 }), offset: Vector::ZERO, blur_radius: 9.0 },
         ..Default::default()
     });
     let track = container(knob).width(40).height(22).align_y(Center).align_x(if on { iced::Right } else { iced::Left }).padding([0, 4]).style(move |_| container::Style {
-        background: Some(fade(k.accent, if on { 0.2 } else { 0.0 }).into()),
+        background: Some(fade(k.accent, if full { 0.9 } else if on { 0.2 } else { 0.0 }).into()),
         border: Border { color: if on { k.accent } else { k.line }, width: 1.0, radius: crate::holo::round(11.0).into() },
         ..Default::default()
     });
@@ -228,7 +223,7 @@ pub fn toggle<'a, M: Clone + 'a>(k: Skin, on: bool, message: Option<M>) -> El<'a
 /// Something that is still arriving, `a` from 0 to 1: it unfolds from its
 /// middle, or slides in.
 pub fn arrive<'a, M: 'a>(k: Skin, a: f32, inside: impl Into<El<'a, M>>) -> El<'a, M> {
-    if crate::holo::on() {
+    if !crate::holo::slides() {
         return crate::holo::unfold(k, a, inside);
     }
     container(inside).padding(Padding { left: (1.0 - a) * 34.0, ..Padding::ZERO }).into()

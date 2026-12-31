@@ -6,8 +6,8 @@ Flow {
     property var of: []             // [value, name]
     property var value
     property real most: 400
-    /// The font is as wide everywhere, so this is known before anything is laid out.
-    readonly property real needed: of.reduce((sum, o) => sum + 38 + Math.ceil(o[1].length * 8.02), -3)
+    /// Known before anything is laid out.
+    readonly property real needed: of.reduce((sum, o) => sum + 34 + spacing + Look.labelWide(o[1]), 1 - spacing)
     signal chosen(var value)
     readonly property string now: JSON.stringify(value) ?? ""
     spacing: 4

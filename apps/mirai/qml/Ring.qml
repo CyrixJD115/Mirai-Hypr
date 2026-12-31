@@ -21,9 +21,11 @@ Item {
             property real thick: root.thick
             property real parts: root.parts
             property real fine: Screen.devicePixelRatio
+            property real light: Math.min(1, Look.icon)
+            property real split: Look.split
             property color tone: root.tone
             property color line: Look.fade(Look.line, 0.85)
-            fragmentShader: "qrc:/qml/ring.frag.qsb"
+            fragmentShader: "qrc:/art/ring.frag.qsb"
         }
     }
     Loader { // without a graphics card
@@ -37,7 +39,7 @@ Item {
                 id: arc
                 property real part: 1
                 strokeWidth: root.thick; fillColor: "transparent"; capStyle: ShapePath.FlatCap
-                strokeStyle: ShapePath.DashLine; dashPattern: [plain.one * 0.7, plain.one * 0.3]
+                strokeStyle: Look.split > 0.5 ? ShapePath.DashLine : ShapePath.SolidLine; dashPattern: [plain.one * 0.7, plain.one * 0.3]
                 PathAngleArc { centerX: plain.width / 2; centerY: plain.width / 2; radiusX: plain.r; radiusY: plain.r; startAngle: -90; sweepAngle: 360 * arc.part }
             }
             Arc { strokeColor: Look.fade(Look.line, 0.85) }

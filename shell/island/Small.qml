@@ -20,7 +20,7 @@ Row {
     height: 32
 
     component Part: Row { height: 32; spacing: 8 }
-    component Words: Label { height: 32; color: Theme.fg; font.pixelSize: 12; track: 0.4 }
+    component Words: Label { height: 32; color: Theme.fg; px: 12; track: 0.4 }
     component Sign: MaterialSymbol { height: 32; verticalAlignment: Text.AlignVCenter; iconSize: 17; fill: 1; color: Theme.neon }
 
     Part { // workspaces
@@ -101,13 +101,13 @@ Row {
     }
     Part {
         visible: root.island.inBar
-        Words { text: Clock.hour + ":" + Clock.minute; font.pixelSize: 14; color: Theme.neon }
-        Words { text: Qt.formatDate(Clock.now, "ddd d MMM"); color: Theme.dim; font.pixelSize: 11 }
+        Words { text: Clock.hour + ":" + Clock.minute; px: 14; color: Theme.neon }
+        Words { text: Qt.formatDate(Clock.now, "ddd d MMM"); color: Theme.dim; px: 11 }
     }
     Part {
         visible: root.island.inBar && II.Battery.available
         spacing: 4
         Sign { text: II.Battery.isPluggedIn ? "bolt" : "battery_android_full"; color: II.Battery.isLowAndNotCharging ? Theme.rose : Theme.dim; iconSize: 15 }
-        Words { text: Math.round(II.Battery.percentage * 100) + "%"; font.pixelSize: 11; color: II.Battery.isLowAndNotCharging ? Theme.rose : Theme.dim }
+        Words { text: Math.round(II.Battery.percentage * 100) + "%"; px: 11; color: II.Battery.isLowAndNotCharging ? Theme.rose : Theme.dim }
     }
 }

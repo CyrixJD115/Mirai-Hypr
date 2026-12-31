@@ -17,8 +17,8 @@ Base {
         spacing: 20
         MaterialSymbol { anchors.verticalCenter: parent.verticalCenter; text: Icons.getWeatherIcon(root.p?.wCode) ?? "cloud"; iconSize: 74; color: root.tone }
         Column {
-            Label { text: root.p?.temp ?? ""; font.pixelSize: 46; font.weight: Font.ExtraLight; track: 0; color: Theme.fg }
-            Label { text: (root.p?.city ?? "").toUpperCase(); track: 2; color: root.tone }
+            Label { text: root.p?.temp ?? ""; px: 46; font.weight: Font.ExtraLight; track: 0; color: Theme.fg }
+            Label { sign: true; text: root.p?.city ?? ""; track: 2; color: root.tone }
             Label { text: root.p?.ready ? root.p.description + "   " + root.p.low + " " + root.p.high : "waiting…"; track: 0 }
         }
     }

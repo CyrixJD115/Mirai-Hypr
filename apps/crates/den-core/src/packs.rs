@@ -251,7 +251,7 @@ fn dress_others(home: &Path, pack: &Pack, c: &Colors) {
     } else if ours {
         scheme(std::fs::read_to_string(memory).ok().as_deref().map(str::trim).filter(|s| !s.is_empty()).unwrap_or("BreezeDark"));
     }
-    let holo = all.get("hologram") != Some(&Value::Bool(false));
+    let holo = crate::style::position(&all) >= crate::style::HALF;
     if let Err(e) = crate::fetch::dress(pack, on("dressFetch"), holo) {
         eprintln!("den: fastfetch: {e}");
     }

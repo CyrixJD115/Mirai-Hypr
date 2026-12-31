@@ -475,15 +475,29 @@ fn shell(l: &mut List) {
     l.text("shell:overlay.floatingImage.imageSource", "Floating picture", "An address or a file", "").words("gif image");
     l.at("lights", "Lights");
     l.switch("desktop:lights", "Follow the theme", "Keyboard, mouse and case glow in the theme's colour").words("rgb openrgb led keyboard glow");
+    l.at("hologram", "Style");
+    l.num("desktop:holoStyle", "Modern to futuristic", "0 is modern: round, soft, a font to read. 100 is futuristic: all hologram. Every place between is one too", (0.0, 100.0, 1.0), "").words("style look scale position hologram soft round half future corners font letters");
+    l.switch("desktop:hologram", "Hologram", "On is all of it, off is modern. From the middle of the scale on it counts as on").words("jarvis hud style corners");
+    for (part, about) in crate::style::table()["parts"].as_object().into_iter().flatten() {
+        let more = match part.as_str() {
+            "shape" => "round cut corner radius square",
+            "light" => "line glow shine icons border",
+            "grid" => "dots raster",
+            "glass" => "surface shadow depth glass background flat raised",
+            "motion" => "animation reveal opening time",
+            _ => "font fonts letter type typeface sans mono labels caps",
+        };
+        let (name, help) = (about["name"].as_str().unwrap_or_default(), about["help"].as_str().unwrap_or_default());
+        l.num(&format!("desktop:{}", crate::style::key(part)), name, &format!("{help}. -1 follows the whole"), (-1.0, 100.0, 1.0), "").deep().words(more);
+    }
     l.at("hologram", "The look");
-    l.switch("desktop:hologram", "Hologram", "Cut frames of light that unfold; off is round and soft").words("jarvis hud style corners");
     l.num("desktop:holoGlow", "Glow", "", (0.0, 2.0, 0.1), "").words("shine light");
     l.switch("desktop:holoDots", "Fine grid inside", "").words("dots");
-    l.choice("desktop:holoFrame", "Frames", "", &[(json!("fine"), "Fine lines"), (json!("heavy"), "Strong corners")]).words("border outline thin thick");
+    l.choice("desktop:holoFrame", "Frames", "", &[(json!("fine"), "Fine lines"), (json!("heavy"), "Strong corners"), (json!("ticks"), "Corner ticks")]).words("border outline thin thick brackets");
     l.num("desktop:holoLine", "Brightness of the lines", "", (0.2, 2.0, 0.1), "").words("border outline");
     l.at("hologram", "Panel transitions");
     l.choice("desktop:holoReveal", "Reveal", "Contents follow the moving edge of the frame", &[
-        (json!("unfold"), "Centre out"), (json!("scan"), "Top down"), (json!("sweep"), "Left to right"), (json!("fade"), "Fade"),
+        (json!("auto"), "With the style"), (json!("unfold"), "Centre out"), (json!("scan"), "Top down"), (json!("sweep"), "Left to right"), (json!("fade"), "Fade"),
     ]).words("materialize materialise digitize unfold scan sweep fade");
     l.num("desktop:holoDuration", "Opening time", "Closing takes half as long", (120.0, 1200.0, 20.0), "ms").words("panel duration speed");
     l.at("hologram", "Movement");

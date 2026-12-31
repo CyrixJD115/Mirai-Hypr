@@ -24,7 +24,7 @@ Column {
             shown: mine.some(k => root.fits(k))
             Row {
                 width: parent.width
-                Words { width: 90; topPadding: 9; text: group.modelData; color: Look.dim; font.pixelSize: 11 }
+                Words { width: 90; topPadding: 9; text: group.modelData; color: Look.dim; size: 11 }
                 Flow {
                     width: parent.width - 90; spacing: 4
                     Repeater {

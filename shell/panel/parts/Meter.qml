@@ -111,25 +111,25 @@ BitPart {
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
                 strokeWidth: face.stroke; strokeColor: Qt.alpha(root.ink, 0.21)
-                fillColor: "transparent"; capStyle: Settings.o.hologram ? ShapePath.FlatCap : ShapePath.RoundCap
+                fillColor: "transparent"; capStyle: Style.cut > 0 ? ShapePath.FlatCap : ShapePath.RoundCap
                 PathAngleArc { centerX: face.radius; centerY: face.radius; radiusX: face.orbit; radiusY: face.orbit; startAngle: 135; sweepAngle: 270 }
             }
             ShapePath {
                 strokeWidth: face.stroke; strokeColor: root.drawn > 0 ? root.ink : "transparent"
-                fillColor: "transparent"; capStyle: Settings.o.hologram ? ShapePath.FlatCap : ShapePath.RoundCap
+                fillColor: "transparent"; capStyle: Style.cut > 0 ? ShapePath.FlatCap : ShapePath.RoundCap
                 PathAngleArc { centerX: face.radius; centerY: face.radius; radiusX: face.orbit; radiusY: face.orbit; startAngle: 135; sweepAngle: root.drawn * 270 }
             }
         }
         Label {
             anchors { centerIn: parent; verticalCenterOffset: face.words ? -Math.round(face.width * 0.055) : 0 }
             text: face.words ? root.value : root.value.replace("%", ""); track: 0; color: root.known ? Theme.fg : Theme.dim
-            font.bold: true; font.pixelSize: Math.max(7, Math.floor(face.width * Math.min(face.words ? 0.34 : 0.42, 1.12 / text.length)))
+            font.bold: true; px: Math.max(7, Math.floor(face.width * Math.min(face.words ? 0.34 : 0.42, 1.12 / text.length)))
         }
         Label {
             visible: face.words
             anchors { centerIn: parent; verticalCenterOffset: Math.round(face.width * 0.29) }
             text: root.spec[0]; track: face.width > 44 && text.length < 4 ? 1 : 0; color: root.ink
-            font.pixelSize: Math.max(7, Math.round(face.width * 0.19)); font.bold: true
+            px: Math.max(7, Math.round(face.width * 0.19)); font.bold: true
         }
     }
     BitPopup {
@@ -138,9 +138,9 @@ BitPart {
             spacing: 5
             Item {
                 width: 212; height: 17
-                Label { text: root.spec[1]; color: Theme.fg; font.bold: true; track: 0; font.pixelSize: 12 }
+                Label { text: root.spec[1]; color: Theme.fg; font.bold: true; track: 0; px: 12 }
                 Label {
-                    anchors.right: parent.right; color: root.ink; track: 0; font.pixelSize: 12
+                    anchors.right: parent.right; color: root.ink; track: 0; px: 12
                     text: root.value + (!root.known ? "" : root.key === "heat" ? " °C" : root.key === "fan" ? " RPM" : "")
                 }
             }

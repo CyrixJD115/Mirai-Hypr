@@ -12,7 +12,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         spacing: 6
-        Label { text: "PROVIDER"; Layout.preferredWidth: 105 }
+        Label { sign: true; text: "Provider"; Layout.preferredWidth: 105 }
         IslandButton {
             Layout.fillWidth: true
             symbol: "filter_center_focus"; text: "Google Lens"
@@ -29,7 +29,7 @@ ColumnLayout {
     RowLayout {
         enabled: root.ready
         spacing: 6
-        Label { text: "SOURCE"; Layout.preferredWidth: 105 }
+        Label { sign: true; text: "Source"; Layout.preferredWidth: 105 }
         IslandButton {
             Layout.fillWidth: true
             symbol: "crop_free"; text: "Region"
@@ -56,7 +56,7 @@ ColumnLayout {
         Label {
             Layout.fillWidth: true
             text: root.ready ? "Sends the image to " + ScreenshotAction.providerName + " in your browser." : "Choose a provider for image uploads."
-            font.pixelSize: 12; track: 0
+            px: 12; track: 0
             wrapMode: Text.Wrap
         }
         IslandButton { symbol: "text_fields"; text: "Copy text locally"; onClicked: IslandState.capture("ocr") }

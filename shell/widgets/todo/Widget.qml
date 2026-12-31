@@ -13,7 +13,7 @@ Base {
         id: col
         width: parent.width
         spacing: 8
-        Label { text: "TO DO"; track: 3; color: root.tone }
+        Label { sign: true; text: "To do"; track: 3; color: root.tone }
         Label { visible: root.open.length === 0; text: "All done."; track: 0 }
         Repeater {
             model: root.open.slice(0, root.opt("count"))
@@ -22,7 +22,7 @@ Base {
                 required property var modelData
                 width: col.width; height: words.height
                 Rectangle { width: 15; height: 15; radius: 8; y: 2; color: Qt.alpha(root.tone, over.hovered ? 0.5 : 0); border { width: 1.5; color: root.tone } }
-                Label { id: words; x: 26; width: parent.width - 26; text: task.modelData.text; wrapMode: Text.Wrap; track: 0; font.pixelSize: 14; color: Theme.fg }
+                Label { id: words; x: 26; width: parent.width - 26; text: task.modelData.text; wrapMode: Text.Wrap; track: 0; px: 14; color: Theme.fg }
                 HoverHandler { id: over; cursorShape: Qt.PointingHandCursor }
                 TapHandler { onTapped: II.Todo.markDone(task.modelData.i) }
             }

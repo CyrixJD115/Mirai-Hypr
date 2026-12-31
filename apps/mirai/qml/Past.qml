@@ -29,7 +29,7 @@ Column {
             Column {
                 anchors.verticalCenter: parent.verticalCenter; width: parent.width - 100; spacing: 2
                 Words { width: parent.width; elide: Text.ElideRight; text: one.modelData.name }
-                Words { width: parent.width; elide: Text.ElideRight; font.pixelSize: 10; color: Look.dim; text: root.when(one.modelData.at) + (one.modelData.was && one.modelData.now ? " · " + one.modelData.was + " → " + one.modelData.now : "") }
+                Words { width: parent.width; elide: Text.ElideRight; size: 10; color: Look.dim; text: root.when(one.modelData.at) + (one.modelData.was && one.modelData.now ? " · " + one.modelData.was + " → " + one.modelData.now : "") }
             }
             Press { visible: !one.modelData.name.startsWith("Back: "); anchors { right: parent.right; verticalCenter: parent.verticalCenter } words: "Back"; onClicked: root.win.ask("back", [one.modelData.key, one.modelData.at]).then(w => { if (w) root.win.say(w); root.look() }) }
         }

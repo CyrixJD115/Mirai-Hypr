@@ -6,18 +6,17 @@ pub mod effect;
 pub mod fan;
 pub mod gauge;
 pub mod holo;
+mod letters;
 pub mod motion;
 pub mod picker;
 pub mod scene;
 pub mod widgets;
 
 pub use holo::round;
+pub use letters::{FONT, LABEL, LIGHT, MONO};
 
 use den_core::theme::Palette;
-use iced::{Color, Font, font};
-
-pub const FONT: Font = Font::with_name("JetBrainsMono Nerd Font");
-pub const LIGHT: Font = Font { weight: font::Weight::Light, ..FONT };
+use iced::Color;
 
 /// Use the graphics chip that is already awake: these windows don't need the
 /// big one, and waking it costs battery. Call this first in `main`.

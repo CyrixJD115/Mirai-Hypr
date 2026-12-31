@@ -26,10 +26,10 @@ Base {
         readonly property bool off: node?.audio?.muted ?? false
         width: col.width; height: 34
         Glyph { id: mute; anchors.verticalCenter: parent.verticalCenter; size: 16; symbol: line.off ? "volume_off" : line.symbol; danger: line.off; on: line.off; onClicked: if (line.node?.audio) line.node.audio.muted = !line.off }
-        Label { anchors { left: mute.right; leftMargin: 8; right: much.left } y: 0; text: line.name; font.pixelSize: 11; track: 0.2; color: turn.containsMouse ? root.tone : Theme.fg
+        Label { anchors { left: mute.right; leftMargin: 8; right: much.left } y: 0; text: line.name; px: 11; track: 0.2; color: turn.containsMouse ? root.tone : Theme.fg
             MouseArea { id: turn; anchors.fill: parent; enabled: line.turns; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Sounds.play("press"); Audio.nextOutput() } }
         }
-        Label { id: much; anchors.right: parent.right; y: 0; text: Math.round((line.node?.audio?.volume ?? 0) * 100); font.pixelSize: 11; track: 0 }
+        Label { id: much; anchors.right: parent.right; y: 0; text: Math.round((line.node?.audio?.volume ?? 0) * 100); px: 11; track: 0 }
         Slide { anchors { left: mute.right; leftMargin: 8; right: parent.right } y: 15; opacity: line.off ? 0.35 : 1; tone: root.tone; value: line.node?.audio?.volume ?? 0; onMoved: v => { if (line.node?.audio) line.node.audio.volume = v } }
     }
     Column {

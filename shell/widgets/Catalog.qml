@@ -1,4 +1,5 @@
 import QtQuick
+import qs.modules.common
 import qs.core
 import qs.parts
 import qs.modules.common.widgets as C
@@ -31,6 +32,7 @@ Item {
     onResultsChanged: { grid.currentIndex = results.length ? 0 : -1; grid.positionViewAtBeginning() }
 
     Rectangle {
+        radius: Style.between(0, 10)
         height: 34; anchors { left: parent.left; right: actions.left; rightMargin: 10 }
         color: Qt.alpha(Theme.neon, 0.045)
         border.color: Qt.alpha(Theme.neon, search.activeFocus ? 0.7 : 0.25)
@@ -39,7 +41,7 @@ Item {
             id: search
             anchors { fill: parent; leftMargin: 34; rightMargin: 10 }
             verticalAlignment: TextInput.AlignVCenter; selectByMouse: true; clip: true
-            color: Theme.fg; font { family: Theme.font; pixelSize: 12 }
+            color: Theme.fg; font { family: Appearance.font.family.main; pixelSize: 12 }
             Label { anchors.fill: parent; text: "Find a widget"; visible: !search.text; track: 0 }
             Keys.onDownPressed: root.step(1)
             Keys.onUpPressed: root.step(-1)
@@ -73,6 +75,7 @@ Item {
             readonly property color ink: modelData.broken ? Theme.rose : selected ? Theme.neon : Theme.fg
             width: grid.cellWidth; height: grid.cellHeight
             Rectangle {
+                radius: Style.between(0, 10)
                 anchors { fill: parent; margins: 3 }
                 color: Qt.alpha(tile.ink, hit.pressed ? 0.16 : tile.selected ? 0.09 : 0.035)
                 border.color: Qt.alpha(tile.ink, tile.selected ? 0.6 : 0.1)

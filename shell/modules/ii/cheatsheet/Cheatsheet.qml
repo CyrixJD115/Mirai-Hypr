@@ -70,17 +70,11 @@ Scope { // Scope
             }
 
             // Background
-            StyledRectangularShadow {
-                visible: !Settings.o.hologram
-                target: cheatsheetBackground
-            }
             Rectangle {
                 id: cheatsheetBackground
                 anchors.centerIn: parent
-                color: Settings.o.hologram ? "transparent" : Appearance.colors.colLayer0
+                color: "transparent"
                 Backing { id: back; unfold: true; cut: 24; sound: "panel" }
-                border.width: Settings.o.hologram ? 0 : 1
-                border.color: Appearance.colors.colLayer0Border
                 radius: Appearance.rounding.windowRounding
                 property real padding: 20
                 implicitWidth: cheatsheetColumnLayout.implicitWidth + padding * 2

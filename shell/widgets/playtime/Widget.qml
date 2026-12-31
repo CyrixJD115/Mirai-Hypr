@@ -33,7 +33,7 @@ Base {
                     width: (col.width - 36) / 7; height: 58
                     Rectangle { anchors { bottom: parent.bottom; bottomMargin: 14 } width: parent.width; height: 1; color: Qt.alpha(root.tone, 0.2) }
                     Rectangle { anchors { bottom: parent.bottom; bottomMargin: 14 } width: parent.width; height: 44 * parent.modelData.all / root.most; color: Qt.alpha(parent.index === 6 ? Theme.amber : root.tone, 0.55) }
-                    Label { anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter } text: parent.modelData.letter; font.pixelSize: 9; track: 0 }
+                    Label { anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter } text: parent.modelData.letter; px: 9; track: 0 }
                 }
             }
         }

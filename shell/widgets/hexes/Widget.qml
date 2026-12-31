@@ -41,8 +41,8 @@ Base {
             Hex { inside: Qt.alpha(Theme.ink, 0.7); line: Qt.alpha(one.ink, 0.9); thick: 1.5 }
             Hex { k: 0.86; line: Qt.alpha(one.ink, 0.28) }
             Hex { k: 0.8 * Math.sqrt(Math.max(0.001, one.v)); line: "transparent"; inside: Qt.alpha(one.ink, 0.10 + 0.25 * one.v); Behavior on k { NumberAnimation { duration: 500 } } }
-            Label { anchors.centerIn: parent; anchors.verticalCenterOffset: -Math.round(root.a * 0.1); text: Readings.show(one.modelData); font.pixelSize: Math.round(root.a * (text.length > 5 ? 0.23 : 0.4)); font.weight: Font.Light; track: 0; color: Theme.fg }
-            Label { anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.verticalCenter; verticalCenterOffset: Math.round(root.a * 0.36) } text: Readings.short_[one.modelData] ?? (Readings.names[one.modelData] ?? "").toUpperCase(); font.pixelSize: Math.round(Math.max(8, root.a * 0.16)); track: 1.5; color: one.ink }
+            Label { anchors.centerIn: parent; anchors.verticalCenterOffset: -Math.round(root.a * 0.1); text: Readings.show(one.modelData); px: Math.round(root.a * (text.length > 5 ? 0.23 : 0.4)); font.weight: Font.Light; track: 0; color: Theme.fg }
+            Label { anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.verticalCenter; verticalCenterOffset: Math.round(root.a * 0.36) } sign: true; text: Readings.short_[one.modelData] ?? Readings.names[one.modelData] ?? ""; px: Math.round(Math.max(8, root.a * 0.16)); track: 1.5; color: one.ink }
         }
     }
 }

@@ -47,11 +47,11 @@ Item {
         spacing: 3
         Item {
             width: parent.width; height: 16
-            Label { anchors.left: parent.left; text: (root.note?.appName || "Notification") + (root.more > 0 ? "  +" + root.more : ""); font.pixelSize: 10; track: 1.5; color: root.urgent ? Theme.rose : Theme.peri; font.capitalization: Font.AllUppercase }
+            Label { anchors.left: parent.left; text: (root.note?.appName || "Notification") + (root.more > 0 ? "  +" + root.more : ""); px: 10; track: 1.5; color: root.urgent ? Theme.rose : Theme.peri; sign: true }
             TextButton { anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: "✕"; pad: 4; onClicked: II.Notifications.discardNotification(root.note.notificationId) }
         }
-        Label { width: parent.width; text: root.note?.summary ?? ""; color: Theme.fg; font.pixelSize: 14; track: 0 }
-        Label { width: parent.width; visible: text; text: root.plain(root.note?.body ?? ""); font.pixelSize: 12; track: 0; wrapMode: Text.Wrap; maximumLineCount: root.compact ? 2 : root.urgent ? 12 : 3 }
+        Label { width: parent.width; text: root.note?.summary ?? ""; color: Theme.fg; px: 14; track: 0 }
+        Label { width: parent.width; visible: text; text: root.plain(root.note?.body ?? ""); px: 12; track: 0; wrapMode: Text.Wrap; maximumLineCount: root.compact ? 2 : root.urgent ? 12 : 3 }
         Row {
             visible: root.acts.length > 0
             x: -10

@@ -541,9 +541,14 @@ impl Den {
         if self.pulse.as_ref().is_some_and(|(_, t)| since(*t) >= Duration::from_millis(2400)) {
             self.pulse = None;
         }
-        if !self.store.is_saved() && (since(self.touched) > Duration::from_millis(160) || (self.store.is_light() && since(self.written) > Duration::from_millis(110))) {
-            self.store.flush();
-            self.written = now;
+        if !self.store.is_saved() {
+            if since(self.touched) > Duration::from_millis(160) {
+                self.store.flush();
+                self.written = now;
+            } else if self.store.is_light() && since(self.written) > Duration::from_millis(110) {
+                self.store.flush_light();
+                self.written = now;
+            }
         }
         // Large beside the profile, else a mascot beside the name.
         let (w, h) = (self.size.width, self.size.height);
@@ -1257,7 +1262,7 @@ impl Den {
             }
             for (page, symbol, name) in items {
                 let on = here == *page;
-                let line = row![container(text(*symbol).size(16).line_height(1.0).font(FONT)).width(20), text(*name).size(13).font(FONT)].spacing(11).align_y(Center);
+                let line = row![container(text(*symbol).size(16).line_height(1.0).font(fur_ui::MONO)).width(20), text(*name).size(13).font(FONT)].spacing(11).align_y(Center);
                 names = names.push(button(line).width(Fill).height(ITEM).padding([7, 14]).on_press(Message::Select(*page)).style(move |_, status| button::Style {
                     text_color: if on { k.accent } else if matches!(status, button::Status::Active) { k.dim } else { k.fg },
                     ..Default::default()
@@ -1304,7 +1309,7 @@ impl Den {
     }
 
     fn view(&self) -> El<'_, Message> {
-        crate::appearance::configure(&self.store, self.motion.reveal);
+        crate::appearance::configure(&self.store);
         let k = self.skin();
         let page = match (self.page, &self.draft) {
             (Page::Studio, Some(d)) => studio::view(self, d),

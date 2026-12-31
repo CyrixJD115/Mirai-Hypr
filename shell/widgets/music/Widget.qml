@@ -23,8 +23,8 @@ Base {
         Column {
             width: 280
             spacing: 5
-            Label { width: parent.width; text: root.p?.trackTitle || "Nothing playing"; color: Theme.fg; font.pixelSize: 18; track: 0 }
-            Label { width: parent.width; text: root.p?.trackArtist || " "; font.pixelSize: 12; track: 0 }
+            Label { width: parent.width; text: root.p?.trackTitle || "Nothing playing"; color: Theme.fg; px: 18; track: 0 }
+            Label { width: parent.width; text: root.p?.trackArtist || " "; px: 12; track: 0 }
             Row {
                 x: -10
                 TextButton { text: "󰒮"; size: 20; onClicked: II.MprisController.previous() }

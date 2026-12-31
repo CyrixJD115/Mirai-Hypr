@@ -74,10 +74,10 @@ Window {
     function show(key) {
         const line = key ? body.item?.find(key) : null;
         if (!line) return;
-        wait.line = line; wait.restart();
+        wait.row = line; wait.restart();
     }
     // Once what was folded away has its height.
-    Timer { id: wait; property var line; interval: Look.slow + 30; onTriggered: if (wait.line) { page.reveal(wait.line); wait.line.line.light() } }
+    Timer { id: wait; property var row; interval: Look.slow + 30; onTriggered: if (row) { page.reveal(row); row.line.light() } }
 
     // ---- the page and its arrival: one clock for all of it ----
 
@@ -150,14 +150,15 @@ Window {
     readonly property var wanted: Rt.state.look
     property Wave wave: null
     onWantedChanged: {
-        const same = ["colors", "logo", "bits"].every(k => JSON.stringify(Look.o[k]) === JSON.stringify(wanted[k]));
+        const same = (...keys) => keys.every(k => JSON.stringify(Look.o[k]) === JSON.stringify(wanted[k]));
+        const theme = !same("colors", "logo", "bits"), letters = !same("fonts", "caps");
         if (wave && !wave.begun) return; // puts on what there is by then
-        if (same || !wanted.motion || !Look.motion || !Look.effects || !root.visible) { Look.o = wanted; return }
+        if (!theme && !letters || !wanted.motion || !Look.motion || !Look.effects || !root.visible) { Look.o = wanted; return }
         const before = wave;
         // What is halfway belongs to the picture of what was there.
         if (before) before.parent = stage;
         const at = Date.now() - Look.sparked < 1500 ? Look.spark : mouse.hovered ? mouse.point.position : Qt.point(behind.cx, behind.cy + behind.shift);
-        const next = wave = waves.createObject(root.contentItem, { from: stage, origin: at });
+        const next = wave = waves.createObject(root.contentItem, { from: stage, origin: at, soft: !theme });
         next.taken.connect(() => { before?.destroy(); Look.o = root.wanted });
     }
     Component { id: waves; Wave { z: 9 } }
@@ -187,7 +188,7 @@ Window {
             anchors.fill: parent
             pulse: pulse; pointer: mouse.point.position; near: mouse.hovered; side: nav.width; goal: root.orbit; charge: root.charge
             shift: root.atHome && root.tight ? -page.contentY : 0
-            energy: root.wave?.begun ? (1 - root.wave.t) * 0.9 : 0
+            energy: root.wave?.begun && !root.wave.soft ? (1 - root.wave.t) * 0.9 : 0
         }
         HoverHandler { id: mouse }
         Nav { id: nav; height: parent.height; win: root }
@@ -235,7 +236,7 @@ Window {
                         id: head
                         width: parent.width; spacing: 10
                         Words { caps: true; text: root.here.name; color: Look.second }
-                        Words { width: parent.width; text: root.here.large; wrapMode: Text.WordWrap; font { pixelSize: 32; weight: Font.Light } }
+                        Words { title: true; width: parent.width; text: root.here.large; wrapMode: Text.WordWrap; size: 32; font.weight: Font.Light }
                     }
                     DragHandler { target: null; onActiveChanged: if (active) root.startSystemMove() }
                 }

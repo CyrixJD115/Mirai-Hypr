@@ -13,12 +13,14 @@ layout(std140, binding = 0) uniform buf {
     vec2 size;
     vec2 pointer;
     vec4 orbit;      // centre, radius of the core, strength
-    vec4 light;      // line, glow, grid and rim of the hologram; nothing without it
+    vec4 light;      // line, glow, grid and rim of the hologram
     vec2 face;       // how much of a square the emblem fills
     float charge;    // of the ring, 0 to 1
     float energy;    // while something happens, 0 to 1
     float side;      // the list on the left is darker, under the emblem
     float across;    // pixels of the emblem's picture
+    float amount;    // how much of the hologram there is: light and rings around the emblem
+    float dots;      // the same for the lattice
     vec4 ink; vec4 bg; vec4 accent; vec4 second; vec4 line;
 };
 layout(binding = 1) uniform sampler2D emblem;
@@ -68,15 +70,15 @@ void main() {
     vec2 to = p - pointer;
     float by = near * exp(-dot(to, to) / 16000.0);
     float spot = 1.0 - smoothstep(0.55, 1.25, length((fract(p / 26.0) - 0.5) * 26.0));
-    if (spot > 0.0) {
+    if (spot * dots > 0.0) {
         vec2 id = floor(p / 26.0);
         float sweep = pow(1.0 - turn(t * 0.42 - a) / TAU, 7.0) * exp(-d / (core * 7.0)) * k;
         float twinkle = pow(max(0.0, sin(t * (0.4 + hash(id)) + hash(id + 3.0) * 60.0)), 24.0);
-        c += spot * (line.rgb * 0.42 + a1 * (0.85 * sweep + 0.75 * by + 0.5 * twinkle));
+        c += spot * dots * (line.rgb * 0.42 + a1 * (0.85 * sweep + 0.75 * by + 0.5 * twinkle));
     }
     c += a1 * 0.035 * by;
-    c += a1 * specks(p + vec2(t * 5.0, -t * 4.0), 170.0, 2.6) * 0.45;
-    c += a2 * specks(p + vec2(-t * 3.0, -t * 2.5) + 400.0, 110.0, 1.8) * 0.35;
+    c += a1 * specks(p + vec2(t * 5.0, -t * 4.0), 170.0, 2.6) * 0.45 * dots;
+    c += a2 * specks(p + vec2(-t * 3.0, -t * 2.5) + 400.0, 110.0, 1.8) * 0.35 * dots;
 
     c = mix(c, ink.rgb, 0.38 * (1.0 - step(side, p.x)));
 
@@ -84,22 +86,25 @@ void main() {
     if (k > 0.002 && d < core * 3.0) {
         float breath = 0.5 + 0.5 * sin(t * 0.95);
         vec3 o = vec3(0.0);
+        // Without the hologram only what says something stays, where it is large enough to.
+        float rings = mix(smoothstep(24.0, 60.0, core), 1.0, amount);
         float halo = (d - core * 0.90) / (core * 0.17);
-        o += a1 * exp(-halo * halo) * (0.16 + 0.07 * breath + 0.22 * energy);
-        o += line.rgb * stroke(d - core, 0.6) * 0.55;
+        o += a1 * exp(-halo * halo) * mix(0.3, 1.0, amount) * (0.16 + 0.07 * breath + 0.22 * energy);
+        o += line.rgb * stroke(d - core, 0.6) * 0.55 * rings;
         // 32 segments that fill up, the last one little by little.
-        float place = turn(a + TAU * 0.25) / TAU * 32.0;
-        float seg = dashes(a + TAU * 0.25, 32.0, 0.74, core * 1.13);
-        float on = clamp(charge * 32.0 - floor(place), 0.0, 1.0);
-        o += stroke(d - core * 1.13, core * 0.013) * seg * mix(line.rgb * 0.75, a1, on);
+        float place = turn(a + TAU * 0.25) / TAU * 32.0, split = min(1.0, amount * 2.5);
+        float seg = mix(1.0, dashes(a + TAU * 0.25, 32.0, 0.74, core * 1.13), split);
+        float run = smoothstep(-0.7, 0.7, (charge - place / 32.0) * TAU * core * 1.13) * step(0.0005, charge);
+        float on = mix(run, clamp(charge * 32.0 - floor(place), 0.0, 1.0), split);
+        o += stroke(d - core * 1.13, core * 0.013) * seg * mix(line.rgb * 0.75, a1, on) * rings;
         float ring = (d - core * 1.13) / (core * 0.045);
-        o += a1 * on * seg * 0.30 * exp(-ring * ring);
+        o += a1 * on * seg * 0.30 * exp(-ring * ring) * amount;
         // Ticks that turn with the seconds.
         float at = a - t * TAU / 60.0, lit = pow(max(0.0, cos(a)), 40.0);
-        o += stroke(d - core * 1.62, core * 0.045) * dashes(at, 12.0, 0.012, core * 1.62) * mix(a2, a1, lit) * 0.85;
-        o += stroke(d - core * 1.62, core * 0.018) * dashes(at, 60.0, 0.055, core * 1.62) * mix(line.rgb, a1, lit) * 0.8;
+        o += stroke(d - core * 1.62, core * 0.045) * dashes(at, 12.0, 0.012, core * 1.62) * mix(a2, a1, lit) * 0.85 * amount;
+        o += stroke(d - core * 1.62, core * 0.018) * dashes(at, 60.0, 0.055, core * 1.62) * mix(line.rgb, a1, lit) * 0.8 * amount;
         // The outer rings pass behind text on their left: dimmer there.
-        float calm = mix(0.30, 1.0, smoothstep(-1.5, -0.2, q.x / core));
+        float calm = amount * mix(0.30, 1.0, smoothstep(-1.5, -0.2, q.x / core));
         float ao = a + t * 0.045;
         vec3 far = stroke(d - core * 2.05, 0.8) * dashes(ao, 48.0, 0.32, core * 2.05) * line.rgb * 0.7;
         far += stroke(d - core * 2.05, 1.3) * dashes(ao, 12.0, 0.055, core * 2.05) * a2 * 0.8;
@@ -114,7 +119,7 @@ void main() {
             o += a1 * stroke(d - r, 1.1) * exp(-turn((w - a) * sign(v)) * 2.6) * 0.9 * calm;
             vec2 n = p - orbit.xy - r * vec2(cos(w), sin(w));
             float far_ = dot(n, n) / clamp(core * core / 4900.0, 0.12, 1.0);
-            o += a1 * (exp(-far_ / 14.0) + 0.35 * exp(-far_ / 160.0));
+            o += a1 * (exp(-far_ / 14.0) + 0.35 * exp(-far_ / 160.0)) * amount;
         }
         c += o * k;
 
@@ -129,12 +134,12 @@ void main() {
             vec4 tex = textureLod(emblem, f, lod);
             vec3 pigment = tex.rgb / max(tex.a, 0.001);
             // As HoloIcon.qml lights it.
-            if (light.x > 0.0) {
+            if (amount > 0.0) {
                 float rim = textureLod(emblem, f, lod + light.w).a, around = textureLod(emblem, f, lod + 3.0).a;
                 vec3 shine = mix(a2, a1, 1.0 - f.y);
-                pigment = mix(pigment, shine, 0.13) * (1.0 - 0.12 * (0.5 + 0.5 * cos(f.y * wide * 2.0944)) * light.z);
-                pigment += mix(shine, vec3(1.0), 0.42) * max(0.0, tex.a - rim) * light.x;
-                c += shine * around * (1.0 - tex.a) * k * 0.58 * light.y;
+                pigment = mix(pigment, shine, 0.13 * amount) * (1.0 - 0.12 * (0.5 + 0.5 * cos(f.y * wide * 2.0944)) * light.z * amount);
+                pigment += mix(shine, vec3(1.0), 0.42) * max(0.0, tex.a - rim) * light.x * amount;
+                c += shine * around * (1.0 - tex.a) * k * 0.58 * light.y * amount;
             }
             c = mix(c, pigment, tex.a * k);
         }

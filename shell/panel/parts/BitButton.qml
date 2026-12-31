@@ -25,6 +25,7 @@ Item {
     property real lit: on ? 1 : pointed ? 0.6 : 0
     Behavior on lit { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
     Rectangle {
+        radius: Style.between(0, 10)
         anchors.fill: parent
         opacity: root.lit
         gradient: Gradient {

@@ -14,7 +14,7 @@ ColumnLayout {
     RowLayout {
         enabled: !SongRec.running
         spacing: 6
-        Label { text: "PROVIDER"; Layout.preferredWidth: 105 }
+        Label { sign: true; text: "Provider"; Layout.preferredWidth: 105 }
         IslandButton {
             Layout.fillWidth: true
             symbol: "graphic_eq"; text: "Shazam · SongRec"
@@ -31,7 +31,7 @@ ColumnLayout {
     RowLayout {
         enabled: !SongRec.running
         spacing: 6
-        Label { text: "INPUT"; Layout.preferredWidth: 105 }
+        Label { sign: true; text: "Input"; Layout.preferredWidth: 105 }
         IslandButton {
             Layout.fillWidth: true
             symbol: "volume_up"; text: "System audio"
@@ -48,7 +48,7 @@ ColumnLayout {
     RowLayout {
         enabled: !SongRec.running
         spacing: 6
-        Label { text: "TIME LIMIT"; Layout.preferredWidth: 105 }
+        Label { sign: true; text: "Time limit"; Layout.preferredWidth: 105 }
         Repeater {
             model: [...new Set([12, Config.options.musicRecognition.timeout, 30, 60])].sort((a, b) => a - b)
             IslandButton {
@@ -68,7 +68,7 @@ ColumnLayout {
                 : !SongRec.ready ? "Set AUDD_API_TOKEN in the shell environment to use AudD."
                 : SongRec.errorMessage || (root.audd ? "Sends up to 10 seconds of audio to AudD." : "SongRec sends an audio fingerprint to Shazam.")
             color: !SongRec.ready || SongRec.errorMessage ? Theme.amber : Theme.dim
-            font.pixelSize: 12; track: 0
+            px: 12; track: 0
         }
     }
     RowLayout {
@@ -76,7 +76,7 @@ ColumnLayout {
         Label {
             Layout.fillWidth: true
             text: SongRec.trackText()
-            font.pixelSize: 13; color: Theme.fg; track: 0
+            px: 13; color: Theme.fg; track: 0
         }
         IslandButton { visible: !!SongRec.recognizedTrack.url; symbol: "open_in_new"; hint: "Open match"; onClicked: SongRec.openResult("provider") }
         IslandButton { text: "YouTube"; onClicked: SongRec.openResult("youtube") }

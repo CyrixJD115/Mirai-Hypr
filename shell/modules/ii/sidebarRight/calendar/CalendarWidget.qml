@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import qs.core
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
@@ -83,8 +84,8 @@ Item {
                     verticalAlignment: Text.AlignVCenter
                     font.family: Appearance.font.family.main
                     font.pixelSize: Appearance.font.pixelSize.smaller
-                    font.capitalization: Font.AllUppercase
-                    font.letterSpacing: 1
+                    font.capitalization: Style.caps ? Font.AllUppercase : Font.MixedCase
+                    font.letterSpacing: Style.track / 1.4
                     color: Appearance.colors.colPrimary
                     text: Translation.tr(modelData)
                 }

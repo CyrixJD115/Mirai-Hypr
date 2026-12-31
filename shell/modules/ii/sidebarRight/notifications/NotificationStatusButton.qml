@@ -1,3 +1,4 @@
+import qs.core
 import qs.modules.common
 import qs.modules.common.widgets
 import QtQuick
@@ -28,6 +29,7 @@ GroupButton {
         Rectangle {
             Layout.fillHeight: true
             implicitWidth: height
+            radius: Style.between(0, 12)
             color: button.detail ? Qt.alpha(button.accent, 0.12) : "transparent"
             border.width: button.detail ? 1 : 0
             border.color: Qt.alpha(button.accent, 0.55)

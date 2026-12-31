@@ -15,14 +15,11 @@ RippleButton {
 
     buttonRadius: (button.focus || button.down) ? size / 2 : Appearance.rounding.verylarge
     readonly property bool lit: button.down || button.keyboardDown || button.focus || button.hovered
-    Backing { id: back; cut: 18; unfold: true; flat: true; glow: button.lit ? 1 : 0.4; lit: button.lit ? 1 : 0; tone: button.lit ? Theme.neon : Theme.peri }
-    colBackground: Settings.o.hologram ? "transparent" : button.keyboardDown ? Appearance.colors.colSecondaryContainerActive : 
-        button.focus ? Appearance.colors.colPrimary : 
-        Appearance.colors.colSecondaryContainer
-    colBackgroundHover: Settings.o.hologram ? "transparent" : Appearance.colors.colPrimary
+    Backing { id: back; cut: 18; unfold: true; flat: true; glow: button.lit ? 1 : 0.4; lit: button.lit ? 1 : 0; tone: button.lit ? Theme.neon : Theme.peri; soft: Qt.tint(Theme.bg, Qt.alpha(tone, button.lit ? 0.3 : 0.1)) }
+    colBackground: "transparent"
+    colBackgroundHover: "transparent"
     colRipple: Appearance.colors.colPrimaryActive
-    property color colText: Settings.o.hologram ? (lit ? Theme.neon : Theme.fg) : (button.down || button.keyboardDown || button.focus || button.hovered) ?
-        Appearance.m3colors.m3onPrimary : Appearance.colors.colOnLayer0
+    property color colText: lit ? Theme.neon : Theme.fg
 
     Layout.alignment: Qt.AlignHCenter | Qt.AlignVCenter
     background.implicitHeight: size

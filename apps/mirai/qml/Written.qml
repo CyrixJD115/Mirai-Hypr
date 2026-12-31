@@ -8,6 +8,8 @@ Item {
     property alias color: shown.color
     property alias font: shown.font
     property alias elide: shown.elide
+    property alias title: shown.title
+    property alias size: shown.size
     property var full: []
     property int n: 0
     /// The room of all of it, so that nothing beside it moves with every letter.

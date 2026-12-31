@@ -21,9 +21,9 @@ Base {
                 required property int index
                 readonly property color tone: Readings.alarm(modelData) ? Theme.rose : index % 2 ? Theme.amber : root.tone
                 width: col.width; height: root.opt("lines") ? 30 : 18
-                Label { width: 62; anchors.verticalCenter: parent.verticalCenter; text: Readings.short_[one.modelData] ?? Readings.names[one.modelData] ?? ""; font.pixelSize: 10; track: 1.2 }
+                Label { width: 62; anchors.verticalCenter: parent.verticalCenter; text: Readings.short_[one.modelData] ?? Readings.names[one.modelData] ?? ""; px: 10; track: 1.2 }
                 Spark { visible: !!root.opt("lines"); x: 62; width: parent.width - 62 - 74; height: parent.height; reading: one.modelData; tone: one.tone }
-                Label { width: 68; anchors { right: parent.right; verticalCenter: parent.verticalCenter } horizontalAlignment: Text.AlignRight; text: Readings.show(one.modelData); font.pixelSize: 14; track: 0; color: Theme.fg }
+                Label { width: 68; anchors { right: parent.right; verticalCenter: parent.verticalCenter } horizontalAlignment: Text.AlignRight; text: Readings.show(one.modelData); px: 14; track: 0; color: Theme.fg }
             }
         }
     }

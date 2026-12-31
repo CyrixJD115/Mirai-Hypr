@@ -9,7 +9,7 @@ pub mod panels;
 pub mod widgets;
 
 use crate::desktop::{self, Look};
-use crate::{hypr, packs, theme};
+use crate::{hypr, packs, style, theme};
 pub use catalog::{Kind, PAGES, Setting, catalog};
 use desk::{Anim, Bind, Desk, Rule};
 use panels::Layout;
@@ -24,7 +24,8 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 /// One thing that was done, with the way back. Ids are those of settings, or
 /// `look`, `animations`, `binds`, `rules`, `plugins`, `widgets`, `panels`,
-/// `agents` and `reactions` for whole parts.
+/// `agents` and `reactions` for whole parts, and `style` for the place on the
+/// scale with what goes with it.
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
 pub struct Change {
     pub id: String,
@@ -38,7 +39,8 @@ pub struct Change {
 impl Change {
     /// Whether taking one back would touch what the other set.
     pub fn touches(&self, other: &Self) -> bool {
-        self.id == other.id || self.id == "several" || other.id == "several"
+        let what = |c: &Self| if of_the_style(&c.id) { "style".to_owned() } else { c.id.clone() };
+        what(self) == what(other) || self.id == "several" || other.id == "several"
     }
 }
 
@@ -59,6 +61,16 @@ struct Base {
 struct History {
     done: Vec<Change>,
     undone: Vec<Change>,
+}
+
+/// The place on the scale, on or off, and the reveal: one step together.
+fn of_the_style(id: &str) -> bool {
+    id.strip_prefix("desktop:").is_some_and(style::goes_together)
+}
+
+/// Whether two values say the same. The shell writes 1.0 as 1.
+fn same(a: &Value, b: &Value) -> bool {
+    a == b || a.as_f64().is_some() && a.as_f64() == b.as_f64()
 }
 
 const KEPT: usize = 200;
@@ -186,7 +198,9 @@ fn shell_default(id: &str) -> Value {
         "desktop:ambienceGames" | "desktop:dressTerminals" => json!(true),
         "desktop:termHarmony" | "desktop:termBoost" => json!(0.0),
         "desktop:termHarmonyMost" => json!(100.0),
-        "desktop:holoReveal" => json!("unfold"),
+        "desktop:holoReveal" => json!("auto"),
+        "desktop:holoStyle" => json!(-1),
+        s if s.starts_with("desktop:style") => json!(-1),
         "desktop:holoDuration" => json!(520),
         "desktop:holoFrame" => json!("fine"),
         "desktop:soundVolume" => json!(0.5),
@@ -465,6 +479,7 @@ impl Store {
             "widgets" => serde_json::to_value(&self.widgets).ok(),
             "panels" => serde_json::to_value(&self.panels).ok(),
             "whole" => Some(self.whole()),
+            "style" => Some(style::together(&self.desktop)),
             "agents" => serde_json::to_value(&self.policy).ok(),
             "reactions" => serde_json::to_value(&self.reactions).ok(),
             _ => match id.split_once(':') {
@@ -479,6 +494,12 @@ impl Store {
 
     /// The value in force.
     pub fn get(&self, id: &str) -> Value {
+        match id {
+            "desktop:holoStyle" => return json!(style::position(&self.desktop).round() as i64),
+            // In a profile from before the scale nobody chose this.
+            "desktop:holoReveal" if style::together(&self.desktop)["holoStyle"].is_null() && self.chosen(id) == "unfold" => return json!("auto"),
+            _ => {}
+        }
         let v = self.chosen(id);
         if !v.is_null() {
             return v;
@@ -491,12 +512,30 @@ impl Store {
 
     /// Whether Den set it, so it can go back to the default.
     pub fn is_set(&self, id: &str) -> bool {
-        (id.starts_with("hypr:") && !self.chosen(id).is_null())
-            || ((id.starts_with("desktop:fyzen") || id.starts_with("desktop:game")) && self.get(id) != shell_default(id))
+        match id {
+            "desktop:holoStyle" => self.get(id) != 100,
+            _ if id.starts_with("hypr:") => !self.chosen(id).is_null(),
+            _ => ["fyzen", "game", "holo", "style"].iter().any(|k| id.strip_prefix("desktop:").is_some_and(|i| i.starts_with(k))) && !same(&self.get(id), &shell_default(id)),
+        }
     }
 
     fn theme(&self) -> String {
         self.desktop.get("theme").and_then(Value::as_str).unwrap_or(theme::DEFAULT).to_owned()
+    }
+
+    /// How modern or futuristic all of it is, as it is drawn: see [`style::of`].
+    pub fn style(&self) -> Map<String, Value> {
+        style::of(&self.desktop)
+    }
+
+    /// All that is chosen in `hypr-shell.json`, as it stands there.
+    pub fn desktop_values(&self) -> &Map<String, Value> {
+        &self.desktop
+    }
+
+    /// What the hologram in kitty takes of it: see [`crate::kitty::shares`].
+    pub fn kitty_shares(&self) -> Map<String, Value> {
+        crate::kitty::shares(&self.desktop)
     }
 
     pub fn look(&self) -> Look {
@@ -531,11 +570,17 @@ impl Store {
     /// Change a setting. It shows at once; [`flush`](Self::flush) keeps it.
     pub fn set(&mut self, id: &str, value: Value) -> Result<(), String> {
         let s = self.setting(id).ok_or_else(|| self.missing(id))?;
-        let value = s.kind.check(&value).map_err(|e| format!("{}: {e}", s.title))?;
+        let value = s.kind.check(&Self::meant(id, &value)).map_err(|e| format!("{}: {e}", s.title))?;
         let name = self.called(s);
         // Hyprland has no word for "nothing chosen"; the default is that.
         let value = if id.starts_with("hypr:") && value == "" { Value::Null } else { value };
         self.change(id, &name, value)
+    }
+
+    /// A place on the scale may be called by its name.
+    fn meant(id: &str, v: &Value) -> Value {
+        let scale = id == "desktop:holoStyle" || id.starts_with("desktop:style");
+        v.as_str().filter(|_| scale).and_then(style::find).map_or_else(|| v.clone(), |at| json!(at))
     }
 
     /// Several settings as one step to undo.
@@ -543,10 +588,21 @@ impl Store {
         let mut new = Map::new();
         for (id, v) in all {
             let s = self.setting(id).ok_or_else(|| self.missing(id))?;
-            new.insert(id.clone(), s.kind.check(v).map_err(|e| format!("{}: {e}", s.title))?);
+            new.insert(id.clone(), s.kind.check(&Self::meant(id, v)).map_err(|e| format!("{}: {e}", s.title))?);
         }
-        let before: Map<String, Value> = new.keys().map(|id| (id.clone(), self.chosen(id))).collect();
-        self.record("several", name, before.into(), new.into())
+        let mut before: Map<String, Value> = new.keys().map(|id| (id.clone(), self.chosen(id))).collect();
+        if !new.keys().any(|id| of_the_style(id)) {
+            return self.record("several", name, before.into(), new.into());
+        }
+        // What these move besides themselves belongs to the way back.
+        let was = self.chosen("style");
+        self.apply("several", &new.clone().into())?;
+        for (all, style) in [(&mut before, was), (&mut new, self.chosen("style"))] {
+            all.retain(|id, _| !of_the_style(id));
+            all.insert("style".into(), style);
+        }
+        self.note("several", name, before.into(), new.into());
+        Ok(())
     }
 
     /// Its name in the history. "Length" or "Panels" alone say too little there.
@@ -559,6 +615,10 @@ impl Store {
     pub fn reset(&mut self, id: &str) -> Result<(), String> {
         let s = self.setting(id).ok_or_else(|| self.missing(id))?;
         let name = self.called(s);
+        if id == "desktop:holoStyle" {
+            // All of it, as if nobody had ever moved it.
+            return self.record("style", &name, self.chosen("style"), style::together(&Map::new()));
+        }
         self.change(id, &name, Value::Null)
     }
 
@@ -672,11 +732,26 @@ impl Store {
     }
 
     fn record(&mut self, id: &str, name: &str, before: Value, after: Value) -> Result<(), String> {
-        let name = &if self.by.is_empty() { name.to_owned() } else { format!("{}: {name}", self.by) };
+        if of_the_style(id) {
+            let was = self.chosen("style");
+            self.apply(id, &after)?;
+            self.note("style", name, was, self.chosen("style"));
+            return Ok(());
+        }
         if before == after {
             return Ok(());
         }
         self.apply(id, &after)?;
+        self.note(id, name, before, after);
+        Ok(())
+    }
+
+    /// Something is done: it can be undone.
+    fn note(&mut self, id: &str, name: &str, before: Value, after: Value) {
+        if before == after {
+            return;
+        }
+        let name = &if self.by.is_empty() { name.to_owned() } else { format!("{}: {name}", self.by) };
         self.remember();
         let at = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
         let again = self.last.as_ref().is_some_and(|(i, t)| i == id && t.elapsed() < TOGETHER) && !matches!(id, "binds" | "look" | "plugins" | "screens" | "several");
@@ -693,7 +768,6 @@ impl Store {
         self.history.undone.clear();
         self.last = Some((id.into(), Instant::now()));
         self.unsaved[HISTORY] = true;
-        Ok(())
     }
 
     pub fn can_undo(&self) -> Option<&str> {
@@ -820,9 +894,9 @@ impl Store {
                     }
                 }
             }
-            "several" => {
-                for (id, v) in v.as_object().into_iter().flatten() {
-                    self.apply(id, v)?;
+            "several" | "style" => {
+                for (k, v) in v.as_object().into_iter().flatten() {
+                    if id == "style" { self.apply(&format!("desktop:{k}"), v)? } else { self.apply(k, v)? }
                 }
             }
             "widgets" => {
@@ -890,13 +964,13 @@ impl Store {
                     if k.starts_with("dress") {
                         self.redress = true;
                     }
-                    self.kitty |= crate::kitty::cares(k);
+                    self.kitty |= crate::kitty::cares(k) && (k.starts_with("kitty") || self.get("desktop:kittyHolo") == true);
                     // The file keeps keys it is not told about, so going
                     // back to "not set" has to write the default.
                     match if v.is_null() { shell_default(id) } else { v.clone() } {
-                        Value::Null => self.desktop.remove(k),
-                        v => self.desktop.insert(k.into(), v),
-                    };
+                        Value::Null => { self.desktop.remove(k); }
+                        v => style::put(&mut self.desktop, k, v),
+                    }
                     self.unsaved[DESKTOP] = true;
                 }
                 _ => return Err(format!("there is no setting '{id}'")),
@@ -919,13 +993,21 @@ impl Store {
     }
 
     pub fn is_saved(&self) -> bool {
-        self.unsaved == [false; 8] && !self.reload
+        self.unsaved == [false; 8] && !self.reload && !self.kitty
     }
 
     /// Only files the shell reads: cheap enough to write while something is
     /// being dragged, so that it shows.
     pub fn is_light(&self) -> bool {
-        !self.reload && !self.unsaved[DESK] && !self.kitty
+        !self.reload && !self.unsaved[DESK]
+    }
+
+    /// The same as [`flush`](Self::flush) while something is still being
+    /// dragged: kitty, which takes seconds, waits for the end.
+    pub fn flush_light(&mut self) {
+        let kitty = std::mem::take(&mut self.kitty);
+        self.flush();
+        self.kitty |= kitty;
     }
 
     /// Write what changed. Call it when things have calmed down.
@@ -1087,6 +1169,72 @@ mod tests {
         assert_eq!((again.get("hypr:general:gaps_in"), again.get("desktop:parallax")), (json!(12), json!(false)));
         assert_eq!(again.undo().unwrap(), "Let it slide");
         assert!(std::fs::read_to_string(again.lua_file()).unwrap().contains(r#"["gaps_in"] = 12"#));
+    }
+
+    #[test]
+    fn the_scale_moves_as_one() {
+        // A profile from before the scale, as an older Den and the shell wrote it.
+        for (was, at) in [(json!({ "hologram": true, "holoReveal": "unfold" }), 100), (json!({ "hologram": false, "holoReveal": "unfold" }), 0), (json!({ "hologram": false, "holoReveal": "scan" }), 0), (json!({}), 100)] {
+            let (mut s, _d) = store("scale");
+            s.desktop = was.as_object().unwrap().clone();
+            let drawn = s.style();
+            assert_eq!((s.get("desktop:holoStyle"), s.is_set("desktop:holoStyle")), (json!(at), at != 100));
+            if was["holoReveal"] != "scan" {
+                assert_eq!((s.get("desktop:holoReveal"), s.is_set("desktop:holoReveal")), (json!("auto"), false));
+            }
+            // Dragged: many values, one step.
+            for p in [80, 60, 38] {
+                s.set("desktop:holoStyle", json!(p)).unwrap();
+            }
+            assert_eq!((s.get("desktop:hologram"), s.get("desktop:holoStyle"), s.past().len()), (json!(false), json!(38), 1));
+            s.last = None;
+            s.set("desktop:holoStyle", json!("half")).unwrap();
+            assert_eq!((s.get("desktop:hologram"), s.get("desktop:holoStyle")), (json!(true), json!(50)));
+            s.last = None;
+            // Whoever knows only on and off.
+            s.set("desktop:hologram", json!(true)).unwrap();
+            assert_eq!((s.get("desktop:holoStyle"), s.past().len()), (json!(50), 2), "it is on already");
+            s.set("desktop:hologram", json!(false)).unwrap();
+            assert_eq!((s.get("desktop:holoStyle"), s.past().len()), (json!(0), 3));
+            // A reveal of one's own, here where everything else fades.
+            s.set("desktop:holoReveal", json!("unfold")).unwrap();
+            assert_eq!(s.style()["reveal"], "unfold");
+            // With others at once, and back to how it is without anyone.
+            s.set_several("Mine", &[("desktop:holoGlow".into(), json!(0.5)), ("desktop:holoStyle".into(), json!(62)), ("desktop:styleType".into(), json!("modern"))]).unwrap();
+            assert_eq!((s.get("desktop:hologram"), s.get("desktop:styleType"), s.is_set("desktop:styleType"), &s.style()["fonts"]["main"]), (json!(true), json!(0), true, &json!("Space Grotesk")));
+            s.reset("desktop:styleType").unwrap();
+            assert!(!s.is_set("desktop:styleType") && s.get("desktop:styleType") == -1);
+            s.reset("desktop:holoStyle").unwrap();
+            assert_eq!((s.get("desktop:holoStyle"), s.get("desktop:hologram"), s.is_set("desktop:holoStyle"), s.style()["reveal"].clone()), (json!(100), json!(true), false, json!("unfold")));
+            let end = s.style();
+            let steps = s.past().len();
+            for _ in 0..steps {
+                s.undo().unwrap();
+            }
+            assert_eq!((s.style(), s.get("desktop:holoStyle")), (drawn, json!(at)), "all the way back");
+            for _ in 0..steps {
+                s.redo().unwrap();
+            }
+            assert_eq!((steps, s.style()), (7, end));
+            assert!(s.set("desktop:holoStyle", json!("baroque")).is_err() && s.set("desktop:holoStyle", json!(101)).is_err());
+        }
+    }
+
+    #[test]
+    fn a_step_of_the_scale_is_taken_back_by_itself() {
+        let (mut s, _d) = store("scale-back");
+        s.set("desktop:hologram", json!(false)).unwrap();
+        let at = s.past()[0].at;
+        s.set("desktop:holoGlow", json!(0.5)).unwrap();
+        s.take_back("style", at).unwrap();
+        assert_eq!((s.get("desktop:hologram"), s.get("desktop:holoGlow")), (json!(true), json!(0.5)));
+        // One that an older Den wrote down, which knew only on and off.
+        let old = Change { id: "desktop:hologram".into(), name: "Hologram".into(), before: json!(true), after: json!(false), at: 1 };
+        assert!(old.touches(s.past().last().unwrap()));
+        s.set("desktop:holoStyle", json!(30)).unwrap();
+        s.history.done = vec![old];
+        s.undo().unwrap();
+        assert_eq!(s.get("desktop:holoStyle"), 100);
     }
 
     #[test]

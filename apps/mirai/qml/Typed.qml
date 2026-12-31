@@ -37,7 +37,7 @@ Row {
     }
     Item { // what it counts in, or the way to confirm it
         width: 28; height: 28
-        Words { anchors.verticalCenter: parent.verticalCenter; text: root.unit; color: Look.dim; font.pixelSize: 12; opacity: root.changed ? 0 : 1; Behavior on opacity { NumberAnimation { duration: Look.quick } } }
+        Words { anchors.verticalCenter: parent.verticalCenter; text: root.unit; color: Look.dim; size: 12; opacity: root.changed ? 0 : 1; Behavior on opacity { NumberAnimation { duration: Look.quick } } }
         Press { anchors.centerIn: parent; glyph: "\u{F012C}"; tone: "main"; hint: "Use it"; activeFocusOnTab: false; opacity: root.changed ? 1 : 0; visible: opacity > 0; enabled: root.changed; Behavior on opacity { NumberAnimation { duration: Look.quick } } onClicked: root.commit() }
     }
 }

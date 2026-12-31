@@ -60,6 +60,10 @@ den set desktop:kittyGlow 2; waits den set desktop:kittyDots 2; grim "$OUT/4-str
 check "one change after the other does not hold it up ($ms ms)" '[ "$ms" -lt 700 ]'
 den set desktop:motion false; grim "$OUT/5-still.png"
 check "no motion, no clocks" '! grep -q animation_start "$C"/shaders/den-holo-*.pipeline'
+den set desktop:kittyGlow 1; den set desktop:kittyDots 1; den set desktop:holoStyle half; grim "$OUT/5-half.png"
+check "half of the way to futuristic is half of the light" 'grep -q "FRAME 0.700" "$C"/shaders/den-holo-*.pipeline && grep -q "GLOW 0.500" "$C"/shaders/den-holo-*.pipeline'
+den set desktop:holoStyle 30; check "and nothing on the modern side" 'cmp -s "$C/kitty.conf" "$OUT/before.conf"'
+den set desktop:holoStyle futuristic; check "back at the end it is all there" 'grep -q "FRAME 1.000" "$C"/shaders/den-holo-*.pipeline'
 waits den set desktop:hologram false; grim "$OUT/6-hologram-off.png"
 check "nor does going back to their own ($ms ms)" '[ "$ms" -lt 700 ]'
 check "off with the desktop's hologram" 'cmp -s "$C/kitty.conf" "$OUT/before.conf"'

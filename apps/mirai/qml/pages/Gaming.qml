@@ -16,7 +16,7 @@ Page {
         sought = true;
         return heat;
     }
-    component Small: Words { width: parent?.width ?? 0; wrapMode: Text.WordWrap; lineHeight: 1.25; color: Look.dim; font.pixelSize: 11 }
+    component Small: Words { width: parent?.width ?? 0; wrapMode: Text.WordWrap; lineHeight: 1.25; color: Look.dim; size: 11 }
 
     // ---- now ----
 
@@ -50,8 +50,8 @@ Page {
                             Accessible.name: gauge.r[0] + " " + Math.round(gauge.r[1] * 100) + " %, " + gauge.r[2]
                             Column {
                                 anchors.centerIn: parent
-                                Words { mono: true; anchors.horizontalCenter: parent.horizontalCenter; text: Math.round(ring.shown * 100); color: gauge.r[3] ? Look.danger : Look.fg; font { pixelSize: 22; weight: Font.Light } }
-                                Words { width: 62; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: gauge.r[2]; color: Look.dim; font.pixelSize: 9 }
+                                Words { mono: true; anchors.horizontalCenter: parent.horizontalCenter; text: Math.round(ring.shown * 100); color: gauge.r[3] ? Look.danger : Look.fg; size: 22; font.weight: Font.Light }
+                                Words { width: 62; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: gauge.r[2]; color: Look.dim; size: 9 }
                             }
                         }
                         Words { anchors.horizontalCenter: parent.horizontalCenter; caps: true; text: gauge.r[0]; color: Look.dim }
@@ -73,7 +73,7 @@ Page {
                         readonly property var r: root.g?.readings[index] ?? ["", "", ""]
                         width: Math.floor((facts.width - 14 * (facts.across - 1)) / facts.across); spacing: 6
                         Words { caps: true; text: fact.r[0]; color: Look.second }
-                        Words { objectName: "reading " + fact.r[0]; width: parent.width; elide: Text.ElideRight; text: fact.r[1]; font { pixelSize: 21; weight: Font.Light } }
+                        Words { objectName: "reading " + fact.r[0]; width: parent.width; elide: Text.ElideRight; text: fact.r[1]; size: 21; font.weight: Font.Light }
                         Small { text: fact.r[2] }
                     }
                 }
@@ -85,7 +85,7 @@ Page {
         }
         Repeater {
             model: root.g?.warnings.length ?? 0
-            Small { required property int index; objectName: "warning " + index; readonly property var w: root.g?.warnings[index] ?? ["", false]; text: w[0]; color: w[1] ? Look.danger : Look.dim; font.pixelSize: w[1] ? 12 : 11 }
+            Small { required property int index; objectName: "warning " + index; readonly property var w: root.g?.warnings[index] ?? ["", false]; text: w[0]; color: w[1] ? Look.danger : Look.dim; size: w[1] ? 12 : 11 }
         }
     }
     Sections { id: mode; win: root.win; from: 2; only: ["Game mode"] }
@@ -130,7 +130,7 @@ Page {
             visible: !!root.g
             title: "Fan curves"; help: root.g?.channels ?? ""
             Press { visible: root.g?.editor ?? false; objectName: "cooler"; words: "CoolerControl"; tone: "main"; onClicked: root.win.ask("gaming.cooler") }
-            Words { visible: !(root.g?.editor ?? false); text: "CoolerControl unavailable"; color: Look.dim; font.pixelSize: 11 }
+            Words { visible: !(root.g?.editor ?? false); text: "CoolerControl unavailable"; color: Look.dim; size: 11 }
         }
         Small { visible: root.g?.curves ?? false; text: "In CoolerControl 5, create a Graph profile. Under Modes, map each system power plan to a saved curve, including your desktop plan." }
     }
@@ -167,10 +167,10 @@ Page {
         gap: 12
         Small { text: "Paste this once into the game\u2019s Launch Options in native Steam. These options work independently of automatic game mode." }
         Small { visible: (root.g?.tools.length ?? 0) > 0; text: "Available   " + (root.g?.tools ?? []).join("  \u00B7  ") }
-        Small { visible: !!root.g?.missing; objectName: "missing"; text: root.g?.missing ?? ""; color: Look.danger; font.pixelSize: 12 }
+        Small { visible: !!root.g?.missing; objectName: "missing"; text: root.g?.missing ?? ""; color: Look.danger; size: 12 }
         Item {
             width: parent.width; height: Math.max(copy.height, line_.height)
-            Words { id: line_; objectName: "steam line"; mono: true; width: parent.width - copy.width - 14; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.WrapAnywhere; text: root.o.line; color: Look.accent; font.pixelSize: 12 }
+            Words { id: line_; objectName: "steam line"; mono: true; width: parent.width - copy.width - 14; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.WrapAnywhere; text: root.o.line; color: Look.accent; size: 12 }
             Press { id: copy; objectName: "copy line"; anchors { right: parent.right; verticalCenter: parent.verticalCenter } glyph: "\u{F018F}"; words: "Copy"; tone: "main"; enabled: !!root.g && !root.g.missing; onClicked: { Rt.copy(root.o.line); root.win.say("Copied.") } }
         }
         Small { text: root.o.scope ? "Restart the game to change the Gamescope cap. The game\u2019s VSync must be on." : "Start with a counter or limit enabled for live Super+G adjustments. Changing launch tools requires a restart." }

@@ -43,7 +43,7 @@ BitPart {
         spacing: 1
         BitSign { anchors.horizontalCenter: parent.horizontalCenter; symbol: root.symbol; size: Math.round(Math.min(root.host.thick - 10, 22 * root.unit)); color: root.tone }
         BitRoll { anchors.horizontalCenter: parent.horizontalCenter; text: root.temp; size: Math.min(root.mid, root.host.thick / 3); moving: root.awake }
-        Mirai.Label { visible: root.opt("city") && root.host.thick >= 60; width: root.host.thick - 8; horizontalAlignment: Text.AlignHCenter; anchors.horizontalCenter: parent.horizontalCenter; text: root.now.city; track: 0; font.pixelSize: root.small; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 9 }
+        Mirai.Label { visible: root.opt("city") && root.host.thick >= 60; width: root.host.thick - 8; horizontalAlignment: Text.AlignHCenter; anchors.horizontalCenter: parent.horizontalCenter; text: root.now.city; track: 0; px: root.small; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 9 }
     }
     BitPopup {
         target: root; wanted: root.curious && root.wanted; tone: root.tone

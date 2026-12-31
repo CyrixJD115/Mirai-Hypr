@@ -1,3 +1,4 @@
+import qs.core
 import qs.modules.common
 import QtQuick
 
@@ -16,6 +17,7 @@ Text {
         hintingPreference: Font.PreferDefaultHinting
         family: defaultFont
         pixelSize: Appearance?.font.pixelSize.small ?? 15
+        features: Style.letters(defaultFont, shouldUseNumberFont)
         variableAxes: shouldUseNumberFont ? ({}) : Appearance.font.variableAxes.main
     }
     color: Appearance?.m3colors.m3onBackground ?? "black"

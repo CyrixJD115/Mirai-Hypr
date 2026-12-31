@@ -27,69 +27,20 @@ Item {
     property bool isLeft: isTopLeft || isBottomLeft
     property bool isRight: isTopRight || isBottomRight
 
-    Shape { // a cut corner
+    Shape { // from a round corner to a cut one: the curve becomes straight
+        id: shape
         anchors.fill: parent
-        visible: Settings.o.hologram
         preferredRendererType: Shape.CurveRenderer
+        readonly property real n: root.implicitSize
+        readonly property real bend: 0.5523 * n * Style.between(0, 1)
+        // Drawn as the upper left one, and turned over for the others.
+        transform: Scale { origin { x: shape.n / 2; y: shape.n / 2 } xScale: root.isLeft ? 1 : -1; yScale: root.isTop ? 1 : -1 }
         ShapePath {
             strokeWidth: 0; fillColor: root.color
-            PathPolyline {
-                readonly property real n: root.implicitSize
-                path: root.isTopLeft ? [Qt.point(0, 0), Qt.point(n, 0), Qt.point(0, n), Qt.point(0, 0)] : root.isTopRight ? [Qt.point(n, 0), Qt.point(n, n), Qt.point(0, 0), Qt.point(n, 0)]
-                    : root.isBottomLeft ? [Qt.point(0, n), Qt.point(0, 0), Qt.point(n, n), Qt.point(0, n)] : [Qt.point(n, n), Qt.point(0, n), Qt.point(n, 0), Qt.point(n, n)]
-            }
+            startX: 0; startY: 0
+            PathLine { x: shape.n; y: 0 }
+            PathCubic { x: 0; y: shape.n; control1X: shape.n - shape.bend; control1Y: 0; control2X: 0; control2Y: shape.n - shape.bend }
+            PathLine { x: 0; y: 0 }
         }
     }
-    Shape {
-        id: shape
-        visible: !Settings.o.hologram
-        anchors {
-            top: root.isTop ? parent.top : undefined
-            bottom: root.isBottom ? parent.bottom : undefined
-            left: root.isLeft ? parent.left : undefined
-            right: root.isRight ? parent.right : undefined
-        }
-        layer.enabled: true
-        layer.smooth: true
-        preferredRendererType: Shape.CurveRenderer
-
-        ShapePath {
-            id: shapePath
-            strokeWidth: 0
-            fillColor: root.color
-            pathHints: ShapePath.PathSolid & ShapePath.PathNonIntersecting
-
-            startX: switch (root.corner) {
-                case RoundCorner.CornerEnum.TopLeft:
-                case RoundCorner.CornerEnum.BottomLeft: return 0;
-                case RoundCorner.CornerEnum.TopRight:
-                case RoundCorner.CornerEnum.BottomRight: return root.implicitSize;
-            }
-            startY: switch (root.corner) {
-                case RoundCorner.CornerEnum.TopLeft:
-                case RoundCorner.CornerEnum.TopRight: return 0;
-                case RoundCorner.CornerEnum.BottomLeft:
-                case RoundCorner.CornerEnum.BottomRight: return root.implicitSize;
-            }
-            PathAngleArc {
-                moveToStart: false
-                centerX: root.implicitSize - shapePath.startX
-                centerY: root.implicitSize - shapePath.startY
-                radiusX: root.implicitSize
-                radiusY: root.implicitSize
-                startAngle: switch (root.corner) {
-                    case RoundCorner.CornerEnum.TopLeft: return 180;
-                    case RoundCorner.CornerEnum.TopRight: return -90;
-                    case RoundCorner.CornerEnum.BottomLeft: return 90;
-                    case RoundCorner.CornerEnum.BottomRight: return 0;
-                }
-                sweepAngle: 90
-            }
-            PathLine {
-                x: shapePath.startX
-                y: shapePath.startY
-            }
-        }
-    }
-
 }

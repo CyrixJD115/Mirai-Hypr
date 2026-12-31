@@ -1,4 +1,5 @@
 import QtQuick
+import qs.modules.common
 import qs.core
 import qs.parts
 import qs.widgets
@@ -27,7 +28,7 @@ Base {
             g.lineWidth = 1; g.beginPath(); for (let i = 0; i < 72; ++i) { const a = i / 72 * 6.2832, k = i % 6 ? 0.965 : 0.92; g.moveTo(m + R * k * Math.cos(a), m + R * k * Math.sin(a)); g.lineTo(m + R * Math.cos(a), m + R * Math.sin(a)) } g.stroke()
             for (let i = 0; i < 26; ++i) { g.fillStyle = Qt.alpha(root.tone, 0.16 * (1 - i / 26)); g.beginPath(); g.moveTo(m, m); g.arc(m, m, R, root.sweep - (i + 1) * 0.035, root.sweep - i * 0.035); g.closePath(); g.fill() }
             const told = {}
-            g.font = "9px '" + Theme.font + "'"
+            g.font = "9px '" + Appearance.font.family.label + "'"
             for (const l of root.links) {
                 const a = root.hash(l.to) * 6.2832, r = R * (0.22 + 0.7 * root.hash(l.to + l.what)), x = m + r * Math.cos(a), y = m + r * Math.sin(a)
                 const since = ((root.sweep - a) % 6.2832 + 6.2832) % 6.2832, lit = Math.max(0.3, 1 - since / 4), age = t - (root.first[l.to + l.what] ?? -99)
@@ -37,5 +38,5 @@ Base {
             }
         }
     }
-    Label { anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter } text: root.links.length + " CONNECTIONS · " + new Set(root.links.map(l => l.to)).size + " COMPUTERS"; font.pixelSize: 9; track: 1.4; color: root.tone }
+    Label { anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter } sign: true; text: root.links.length + " connections · " + new Set(root.links.map(l => l.to)).size + " computers"; px: 9; track: 1.4; color: root.tone }
 }

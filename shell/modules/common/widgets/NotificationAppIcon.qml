@@ -1,3 +1,4 @@
+import qs.core
 import qs.modules.common
 import qs.modules.common.functions
 import Qt5Compat.GraphicalEffects
@@ -30,6 +31,7 @@ Item { // App icon
     Rectangle {
         anchors.fill: parent
         visible: root.tile
+        radius: Style.between(0, 10)
         color: Qt.alpha(root.accent, 0.12)
         border.color: Qt.alpha(root.accent, 0.48)
     }

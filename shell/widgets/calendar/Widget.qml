@@ -14,10 +14,10 @@ Base {
     Column {
         id: col
         spacing: 10
-        Label { text: Qt.formatDate(root.first, "MMMM yyyy").toUpperCase(); track: 3; font.pixelSize: 13; color: root.tone }
+        Label { sign: true; text: Qt.formatDate(root.first, "MMMM yyyy"); track: 3; px: 13; color: root.tone }
         Grid {
             columns: 7
-            Repeater { model: 7; Label { required property int index; width: 38; height: 24; horizontalAlignment: Text.AlignHCenter; text: "SMTWTFS"[(index + root.shift) % 7]; font.pixelSize: 10 } }
+            Repeater { model: 7; Label { required property int index; width: 38; height: 24; horizontalAlignment: Text.AlignHCenter; text: "SMTWTFS"[(index + root.shift) % 7]; px: 10 } }
             Repeater {
                 model: root.lead + root.days
                 Item {
@@ -26,7 +26,7 @@ Base {
                     readonly property bool today: day === Clock.now.getDate()
                     width: 38; height: 32
                     Rectangle { visible: parent.today; anchors.centerIn: parent; width: 28; height: 28; radius: 14; color: Qt.alpha(root.tone, 0.2); border { width: 1; color: root.tone } }
-                    Label { anchors.centerIn: parent; text: parent.day > 0 ? parent.day : ""; track: 0; font.pixelSize: 13; color: parent.today ? root.tone : Theme.fg }
+                    Label { anchors.centerIn: parent; text: parent.day > 0 ? parent.day : ""; track: 0; px: 13; color: parent.today ? root.tone : Theme.fg }
                 }
             }
         }

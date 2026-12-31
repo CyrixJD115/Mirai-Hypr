@@ -33,17 +33,19 @@ Base {
         readonly property bool won: root.goal > 0 && points >= root.goal
         width: (root.width - 20) / 2; height: root.height
         Label {
-            width: parent.width; height: 20; font.capitalization: Font.AllUppercase
+            width: parent.width; height: 20; sign: true
             color: team.ink; text: team.name; horizontalAlignment: Text.AlignHCenter
         }
         Label {
             width: parent.width; y: 20; height: 48; horizontalAlignment: Text.AlignHCenter
-            font.pixelSize: 36; font.weight: Font.Light; color: team.won ? Theme.amber : Theme.fg
+            px: 36; font.weight: Font.Light; color: team.won ? Theme.amber : Theme.fg
             text: team.points
         }
         Rectangle {
+            radius: Style.between(0, 1)
             width: parent.width; y: 70; height: 2; color: Qt.alpha(team.ink, 0.16)
             Rectangle {
+                radius: Style.between(0, 1)
                 height: parent.height; width: parent.width * (root.goal ? Math.min(1, team.points / root.goal) : 1)
                 color: team.won ? Theme.amber : team.ink
             }
@@ -57,7 +59,7 @@ Base {
 
     Team { key: "a"; name: root.opt("home") ?? ""; ink: root.tone }
     Team { anchors.right: parent.right; key: "b"; name: root.opt("guest") ?? ""; ink: Theme.peri }
-    Label { anchors.horizontalCenter: parent.horizontalCenter; y: 31; text: "∶"; font.pixelSize: 20; track: 0 }
+    Label { anchors.horizontalCenter: parent.horizontalCenter; y: 31; text: "∶"; px: 20; track: 0 }
     Glyph {
         visible: !root.passive; size: 16; anchors.horizontalCenter: parent.horizontalCenter; y: 86
         symbol: "replay"; enabled: !!(root.opt("a") || root.opt("b"))

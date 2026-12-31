@@ -18,6 +18,6 @@ Item {
     visible: opacity > 0
     scale: 0.7 + 0.3 * opacity
     Behavior on opacity { NumberAnimation { duration: Theme.fast } }
-    Rectangle { anchors.fill: parent; radius: Settings.o.hologram ? 0 : 5; color: Qt.alpha(Theme.ink, 0.8); border { width: 1; color: root.tone } }
+    Rectangle { anchors.fill: parent; radius: Style.between(0, 5); color: Qt.alpha(Theme.ink, 0.8); border { width: 1; color: root.tone } }
     Mirai.HoloIcon { anchors.centerIn: parent; implicitSize: Math.round(root.size * 0.7); width: implicitSize; height: implicitSize; source: root.icon; lit: 1 }
 }

@@ -13,17 +13,9 @@ Item {
     readonly property color edge: selected ? accent : highlighted ? Theme.fg : Theme.steel
     Holo {
         anchors.fill: parent
-        visible: Settings.o.hologram
-        cut: Math.min(tile.radius, 10); grid: 0; body: 0.98
-        tone: tile.edge; ink: tile.ink
+        cut: Math.min(tile.radius, 10); radius: tile.radius; raised: false; grid: 0; body: 0.98
+        tone: tile.edge; ink: tile.ink; soft: tile.ink
         lit: tile.selected ? 1 : tile.highlighted ? 0.84 : 0
         glow: tile.selected ? 0.55 : 0.3
-    }
-    Rectangle {
-        anchors.fill: parent
-        visible: !Settings.o.hologram
-        radius: tile.radius; color: tile.ink
-        border.width: tile.selected || tile.highlighted ? 2 : 1
-        border.color: Qt.alpha(tile.edge, tile.selected || tile.highlighted ? 1 : 0.7)
     }
 }

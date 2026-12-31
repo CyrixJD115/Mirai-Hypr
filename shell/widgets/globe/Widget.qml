@@ -70,8 +70,8 @@ Base {
             Rectangle { anchors.centerIn: parent; width: 7; height: 7; rotation: 45; color: "transparent"; border { width: 1.5; color: Theme.rose } }
             // Places that lie close together step aside, one below the other.
             readonly property int row: { let n = 0; for (let i = 0; i < index; ++i) { const o = root.project(root.places[i].lon, root.places[i].lat); if (Math.hypot(o[0] - at[0], o[1] - at[1]) < 26) ++n } return n }
-            Label { visible: root.opt("words"); x: 12; y: -7 + parent.row * 13; text: parent.modelData.name + "  " + parent.modelData.temp; font.pixelSize: 10; track: 0.4; color: Theme.fg }
+            Label { visible: root.opt("words"); x: 12; y: -7 + parent.row * 13; text: parent.modelData.name + "  " + parent.modelData.temp; px: 10; track: 0.4; color: Theme.fg }
         }
     }
-    Label { visible: root.opt("words"); anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter } text: "↓ " + Readings.show("down") + "   ↑ " + Readings.show("up") + "   " + (Readings.r.links?.length ?? 0) + " LINKS"; font.pixelSize: 10; track: 1.2; color: root.tone }
+    Label { visible: root.opt("words"); anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter } text: "↓ " + Readings.show("down") + "   ↑ " + Readings.show("up") + "   " + (Readings.r.links?.length ?? 0) + " LINKS"; px: 10; track: 1.2; color: root.tone }
 }

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Widgets
+import qs.modules.common
 import qs.core
 import qs.parts
 
@@ -73,7 +74,7 @@ LazyLoader {
                 anchors { left: ring.right; leftMargin: 22; right: modes.left; rightMargin: 12; verticalCenter: ring.verticalCenter }
                 height: 40; focus: true; clip: true
                 color: Theme.fg; selectionColor: Theme.steel
-                font.family: Theme.font; font.pixelSize: 18; font.letterSpacing: 1
+                font.family: Appearance.font.family.main; font.pixelSize: 18; font.letterSpacing: 1
                 verticalAlignment: TextInput.AlignVCenter
                 Label { anchors.fill: parent; visible: !input.text; text: "what are we hunting…"; font: input.font }
                 Keys.onPressed: e => {
@@ -120,8 +121,8 @@ LazyLoader {
                     HoloIcon { id: small; lit: row.chosen ? 1 : 0; anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter } implicitSize: 26; source: row.modelData.icon ? Quickshell.iconPath(row.modelData.icon, "application-x-executable") : "" }
                     Column {
                         anchors { left: small.right; right: parent.right; leftMargin: 14; rightMargin: 12; verticalCenter: parent.verticalCenter }
-                        Label { width: parent.width; text: row.modelData.name; font.pixelSize: 13; color: row.chosen ? Theme.neon : Theme.fg }
-                        Label { width: parent.width; text: row.modelData.note; font.pixelSize: 10; visible: text !== "" }
+                        Label { width: parent.width; text: row.modelData.name; px: 13; color: row.chosen ? Theme.neon : Theme.fg }
+                        Label { width: parent.width; text: row.modelData.note; px: 10; visible: text !== "" }
                     }
                     MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onPositionChanged: root.index = row.index; onClicked: root.pounce(row.modelData) }
                 }
@@ -143,18 +144,18 @@ LazyLoader {
                     Column {
                         anchors.centerIn: parent; spacing: 9; width: parent.width - 20
                         HoloIcon { anchors.horizontalCenter: parent.horizontalCenter; implicitSize: 46; lit: cell.chosen ? 1 : 0; source: cell.modelData.icon ? Quickshell.iconPath(cell.modelData.icon, "application-x-executable") : ""; scale: cell.chosen ? 1.1 : 1; Behavior on scale { NumberAnimation { duration: Theme.fast } } }
-                        Label { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: cell.modelData.name; font.pixelSize: 11; track: 0; color: cell.chosen ? Theme.neon : Theme.fg }
+                        Label { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: cell.modelData.name; px: 11; track: 0; color: cell.chosen ? Theme.neon : Theme.fg }
                     }
                     MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onPositionChanged: root.index = cell.index; onClicked: root.pounce(cell.modelData) }
                 }
             }
-            Label { anchors.centerIn: parent; visible: root.query !== "" && !root.results.length; text: "nothing in the den by that name"; font.pixelSize: 13 }
+            Label { anchors.centerIn: parent; visible: root.query !== "" && !root.results.length; text: "nothing in the den by that name"; px: 13 }
         }
         Item {
             id: foot
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 24; rightMargin: 14; bottomMargin: 12 }
             height: 28
-            Label { anchors.verticalCenter: parent.verticalCenter; text: "tab  list / grid     =  sums     >  command"; font.pixelSize: 10; color: Theme.steel }
+            Label { anchors.verticalCenter: parent.verticalCenter; text: "tab  list / grid     =  sums     >  command"; px: 10; color: Theme.steel }
             TextButton { anchors.right: parent.right; text: "Pounce  ›"; on: true; enabled: !!root.current; onClicked: root.pounce(root.current) }
         }
     }

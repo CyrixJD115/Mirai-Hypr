@@ -7,6 +7,7 @@ mod light;
 mod nav;
 mod pages;
 mod panels;
+mod scale;
 
 use den::Den;
 use rt::{App, Handle, Result, Task};
@@ -121,7 +122,7 @@ fn save(shared: &Shared, touched: &mpsc::Receiver<()>) {
         while touched.recv_timeout(Duration::from_millis(160)).is_ok() {
             let mut den = shared.lock();
             if den.store.is_light() && written.elapsed() > Duration::from_millis(110) {
-                den.store.flush();
+                den.store.flush_light();
                 written = Instant::now();
             }
         }
@@ -145,6 +146,7 @@ fn main() -> ExitCode {
     let mut here = false;
 
     let (app, all) = pages::add(App::new(ID, NAME), &s);
+    let app = scale::add(app, &s);
     let old = |name: &str| all.iter().any(|(n, p)| *n == name && !p.ready());
     app.icon("art/mirai.svg")
         .state("title", NAME)

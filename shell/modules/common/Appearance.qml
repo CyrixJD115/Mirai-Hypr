@@ -194,26 +194,34 @@ Singleton {
     rounding: QtObject {
         property int unsharpen: 2
         property int unsharpenmore: 6
-        property int verysmall: Settings.o.hologram ? 3 : 8
-        property int small: Settings.o.hologram ? 4 : 12
-        property int normal: Settings.o.hologram ? 5 : 17
-        property int large: Settings.o.hologram ? 6 : 23
-        property int verylarge: Settings.o.hologram ? 8 : 30
-        property int full: Settings.o.hologram ? 5 : 9999
+        property int verysmall: Math.round(Style.between(3, 8))
+        property int small: Math.round(Style.between(4, 12))
+        property int normal: Math.round(Style.between(5, 17))
+        property int large: Math.round(Style.between(6, 23))
+        property int verylarge: Math.round(Style.between(8, 30))
+        property int full: Style.pill
         property int screenRounding: 23
-        property int windowRounding: Settings.o.hologram ? 6 : 18
+        property int windowRounding: Math.round(Style.between(6, 18))
     }
 
     font: QtObject {
         property QtObject family: QtObject {
-            property string main: Config.options.appearance.fonts.main
-            property string numbers: Config.options.appearance.fonts.numbers
-            property string title: Config.options.appearance.fonts.title
+            // Chosen in Den under Letters, or what belongs to the place between modern
+            // and futuristic. Older profiles have the one font of before written out,
+            // which nobody chose.
+            function chosen(name, use) {
+                const own = Config.options.appearance.fonts[name]
+                return own && own !== Style.fonts.mono ? own : Style.fonts[use]
+            }
+            property string main: chosen("main", "main")
+            property string numbers: chosen("numbers", "numbers")
+            property string title: chosen("title", "title")
+            property string label: chosen("main", "label")
             property string iconMaterial: "Material Symbols Rounded"
             property string iconNerd: Config.options.appearance.fonts.iconNerd
-            property string monospace: Config.options.appearance.fonts.monospace
-            property string reading: Config.options.appearance.fonts.reading
-            property string expressive: Config.options.appearance.fonts.expressive
+            property string monospace: chosen("monospace", "mono")
+            property string reading: chosen("reading", "reading")
+            property string expressive: chosen("expressive", "title")
         }
         property QtObject variableAxes: QtObject {
             property var main: ({
@@ -228,13 +236,13 @@ Singleton {
             })
         }
         property QtObject pixelSize: QtObject {
-            property int smallest: 10
-            property int smaller: 12
-            property int smallie: 13
-            property int small: 15
-            property int normal: 16
-            property int large: 17
-            property int larger: 19
+            property int smallest: Style.fit(root.font.family.main, 10)
+            property int smaller: Style.fit(root.font.family.main, 12)
+            property int smallie: Style.fit(root.font.family.main, 13)
+            property int small: Style.fit(root.font.family.main, 15)
+            property int normal: Style.fit(root.font.family.main, 16)
+            property int large: Style.fit(root.font.family.main, 17)
+            property int larger: Style.fit(root.font.family.main, 19)
             property int huge: 22
             property int hugeass: 23
             property int title: huge
