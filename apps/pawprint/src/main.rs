@@ -1,7 +1,6 @@
 //! Pawprint: take a picture of the screen, mark it up, frame it.
 
 mod app;
-mod paint;
 
 use image::RgbaImage;
 use std::io::Write;

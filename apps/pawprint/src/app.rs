@@ -1,7 +1,7 @@
 //! The window: the picture in the middle, tools above it.
 
 use fur_ui::holo::Panel;
-use crate::paint::{self, At, Frame, Ink, Mark, TOOLS, Tool};
+use paw_core::paint::{self, At, Frame, Ink, Mark, TOOLS, Tool};
 use ab_glyph::FontVec;
 use fur_ui::widgets::{El, Tone, caps, icon, input_style, label, press, slide, toggle};
 use fur_ui::{FONT, Skin, fade, hex};

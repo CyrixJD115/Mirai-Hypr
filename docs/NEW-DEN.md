@@ -116,6 +116,48 @@ cannot be met, say so with the number. Do not hide it.
 - Keep the page names, so that `den legacy NAME` and `mirai-den NAME` lead to the same page. Search finds what is on the new pages.
 - Match the code around you: small files, few comments that say why, plain words in the interface.
 
+## How a page is made
+
+Since 2026-12-31 every page has files of its own, so that several can be made at once. For Shortcuts these are
+`src/pages/keys.rs`, `qml/pages/Shortcuts.qml` and `tests/pages/keys.py`. `nav.rs`, `main.rs`, `den.rs` and
+`Main.qml` know them already and need no change.
+
+**Rust.** `add` registers the commands, named `keys.add`, `keys.remove`…, and pushes the page. Its type implements
+`Page` (`src/pages/mod.rs`): `open` puts what is known into the state, `show` brings the state up to date after every change of
+the settings, `left` lets go of things, `follow` names more files to watch. `ready` is true by itself; the page
+stops being shown as one of the old Den once it no longer uses `Later`.
+
+- `s.on(app, "keys.remove", |den, id: String| …)` changes settings: in order, saved, shown, and one step to undo.
+- `s.slow(app, "walls.search", |s, task, words: String| …)` is for the network, programs and disks. `s.lock()` only for a
+  moment. Look at `task.is_cancelled()`; a page that reads something every second waits with `task.wait_cancelled(…)`.
+- What a page knows between commands is behind its own lock. Take the settings' lock first, then the page's, never the other way.
+- State has the page's name (`rt.set("keys", …)`), long lists go through `rt.list` and `rt.edit_list`.
+- Refuse with words for people: `Err("Hyprland does not answer".into())` becomes a message at the bottom of the window.
+
+**QML.** The file begins with `import QtQuick`, `import Rt`, `import ".."` and is a `Page { id: root; … }`. `root.win` is the window:
+
+| | |
+| --- | --- |
+| `win.part(i)` | how far the i-th thing on the page has arrived: give it to `a` of every `Frame` and `Card` |
+| `win.ask(name, args)` | a command; what it refuses is said |
+| `win.latest(key, () => …)` | the same while something is dragged: only the last one counts |
+| `win.set(id, value)`, `win.step(true)`, `win.go("Themes")` | a setting, undo, another page |
+| `win.say(words, bad, undo)` | the message at the bottom, with Undo |
+| `win.confirm({ title, text, yes, danger })` | a question; promises true or false |
+| `win.choose({ title, filters, many, dir, save })` | the desktop's file dialog; promises paths |
+| `win.active` | whether anyone is looking: nothing is read or drawn when not |
+
+`Card` is a frame with a name, `Field` a line with a control on the right, `Line` a setting, `Sections { win: root.win; from: 4 }` the
+catalogue's rows of this page (name them in `rows: [ … ]` of the page, for the search), `Note` words where nothing is, `Thumb` a picture,
+`Fold` what comes and goes. `Words` writes; `mono: true` is for numbers, codes, paths and keys, `caps: true` for labels.
+`Glyph` draws signs. Name no font, colour, radius or duration: `Look` has them, and they change with
+[the style](THEMING.md). Do not ask `Look.hologram` for a shape; `Look.round(12)` knows.
+Things that a test or a person needs to find have an `objectName`.
+
+**Tests.** `tests/pages/keys.py` has `SHOTS` for `look.py` and `test(t)` for `window.py`; both take page names to run only those:
+`python3 -I apps/mirai/tests/window.py apps/target/debug/mirai-den build/t-window keys`. `t.Desk` is a made-up desktop: `d.answers["j/clients"] = […]`
+is what Hyprland says, `d.heard` what it was asked, `d.tool("nmcli", "echo …")` a stand-in for a program and `d.asked("nmcli")` what that was asked.
+
 ## Stages
 
 Do one stage at a time and tick it here. Then stop and let me try it.

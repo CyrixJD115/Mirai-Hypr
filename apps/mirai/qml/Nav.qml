@@ -64,7 +64,7 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     // What only the old Den has is a little quieter.
                     opacity: one.row.old && !one.hot && !one.on ? 0.62 : 1
-                    Words { width: 20; text: one.row.glyph ?? ""; font.pixelSize: 16; color: name.color }
+                    Glyph { width: 20; text: one.row.glyph ?? ""; color: name.color }
                     Words { id: name; text: one.row.name; color: one.on ? Look.accent : one.hot ? Look.fg : Look.dim; Behavior on color { ColorAnimation { duration: Look.quick } } }
                 }
             }

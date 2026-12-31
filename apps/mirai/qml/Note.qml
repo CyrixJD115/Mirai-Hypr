@@ -12,7 +12,7 @@ Column {
     spacing: 8
     Row {
         spacing: 10
-        Words { visible: root.glyph; text: root.glyph; color: Look.dim; font.pixelSize: 16; anchors.verticalCenter: parent.verticalCenter }
+        Glyph { visible: root.glyph; text: root.glyph; color: Look.dim; size: 16; anchors.verticalCenter: parent.verticalCenter }
         Words {
             text: root.text; color: Look.dim; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter
             SequentialAnimation on opacity {

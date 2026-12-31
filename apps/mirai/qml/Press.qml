@@ -24,7 +24,7 @@ Tap {
         id: inside
         anchors.centerIn: parent
         spacing: 9
-        Words { visible: root.glyph; anchors.verticalCenter: parent.verticalCenter; text: root.glyph; color: root.ink; font.pixelSize: 15 }
+        Glyph { visible: root.glyph; anchors.verticalCenter: parent.verticalCenter; text: root.glyph; color: root.ink; size: 15 }
         Text { visible: root.symbol; anchors.verticalCenter: parent.verticalCenter; text: root.symbol; color: root.ink; font { family: Look.symbols; pixelSize: 17 } }
         Words { visible: root.words; anchors.verticalCenter: parent.verticalCenter; text: root.words; caps: true; color: root.ink }
     }

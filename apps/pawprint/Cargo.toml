@@ -7,6 +7,7 @@ license.workspace = true
 
 [dependencies]
 den-core.workspace = true
+paw-core.workspace = true
 fur-ui.workspace = true
 iced.workspace = true
 image.workspace = true

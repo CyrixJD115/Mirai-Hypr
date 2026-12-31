@@ -1,0 +1,45 @@
+{
+  "about": "From modern to futuristic: what a position from 0 to 100 looks like. The shell reads this file (core/Style.qml), and so do the programs (den-core/src/style.rs). Between two points numbers go in a straight line, and words keep what the last point said. For another look change it here, nowhere else.",
+  "names": [
+    { "at": 0, "name": "Modern", "help": "Round and soft, a font to read, nothing that glows" },
+    { "at": 12, "name": "Heavy modern, mini futuristic", "help": "Round glass with a fine lit edge" },
+    { "at": 25, "name": "Modern, some futuristic", "help": "Smaller corners, labels like instruments, a first trace of the grid" },
+    { "at": 38, "name": "Some futuristic, light modern", "help": "Tight corners and lit lines, still easy to read" },
+    { "at": 50, "name": "Half future, half modern", "help": "Two corners cut, two round, light and glass in balance" },
+    { "at": 62, "name": "Light futuristic, some modern", "help": "Cut frames that unfold, words still in the reading font" },
+    { "at": 75, "name": "Futuristic, some modern", "help": "Grid, glow and cuts, long texts stay easy to read" },
+    { "at": 88, "name": "Heavy futuristic, mini modern", "help": "Nearly all hologram, with a little of the glass left" },
+    { "at": 100, "name": "Futuristic", "help": "The whole hologram: cut frames of light, the fine grid, one font for all" }
+  ],
+  "parts": {
+    "shape": { "name": "Corners", "help": "From round to cut", "has": ["radius", "cut"] },
+    "light": { "name": "Light", "help": "Lines, glow and the edges of icons", "has": ["line", "glow", "icon"] },
+    "grid": { "name": "Grid", "help": "How clear the fine grid is", "has": ["grid"] },
+    "glass": { "name": "Surfaces", "help": "From soft and raised to dark and flat", "has": ["body", "shade", "shadow"] },
+    "motion": { "name": "Movement", "help": "How frames open, and how long they take", "has": ["reveal", "duration"] },
+    "type": { "name": "Letters", "help": "From a reading font to one for instruments", "has": ["reading", "main", "title", "numbers", "label", "track", "caps"] }
+  },
+  "numbers": {
+    "radius": [[0, 24], [12, 18], [25, 13], [38, 9], [50, 6], [62, 3.5], [75, 2.5], [100, 2.5]],
+    "cut": [[0, 0], [38, 0], [50, 7], [62, 10], [75, 12], [88, 13], [100, 14]],
+    "line": [[0, 0], [12, 0.25], [25, 0.45], [50, 0.7], [75, 0.9], [100, 1]],
+    "glow": [[0, 0], [12, 0.1], [25, 0.2], [50, 0.5], [75, 0.8], [100, 1]],
+    "icon": [[0, 0], [25, 0.2], [50, 0.5], [75, 0.8], [100, 1]],
+    "grid": [[0, 0], [12, 0], [25, 0.2], [50, 0.5], [75, 0.8], [100, 1]],
+    "body": [[0, 0.9], [50, 0.92], [100, 0.94]],
+    "shade": [[0, 1], [25, 0.75], [50, 0.4], [75, 0.12], [88, 0.05], [100, 0]],
+    "shadow": [[0, 1], [25, 0.8], [50, 0.45], [75, 0.15], [100, 0]],
+    "duration": [[0, 180], [25, 260], [50, 360], [75, 450], [100, 520]],
+    "track": [[0, 0.2], [25, 0.7], [50, 1], [75, 1.25], [100, 1.4]]
+  },
+  "words": {
+    "reveal": [[0, "fade"], [25, "sweep"], [57, "unfold"]],
+    "reading": [[0, "sans"], [94, "mono"]],
+    "main": [[0, "sans"], [69, "mono"]],
+    "title": [[0, "sans"], [57, "mono"]],
+    "numbers": [[0, "sans"], [18, "mono"]],
+    "label": [[0, "sans"], [18, "mono"]],
+    "caps": [[0, false], [18, true]]
+  },
+  "fonts": { "sans": "Space Grotesk", "mono": "JetBrainsMono Nerd Font" }
+}

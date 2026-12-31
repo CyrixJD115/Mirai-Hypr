@@ -1,0 +1,13 @@
+[package]
+name = "paw-core"
+description = "Pawprint without a window: pictures and films of the screen, the words in them, and marks"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ab_glyph = "0.2"
+den-core.workspace = true
+image.workspace = true
+serde.workspace = true
+serde_json.workspace = true

@@ -14,6 +14,7 @@ license = "GPL-3.0-or-later"
 [workspace.dependencies]
 den-core = { path = "crates/den-core" }
 lupus-core = { path = "crates/lupus-core" }
+paw-core = { path = "crates/paw-core" }
 rt = { path = "rt" }
 rt-build = { path = "rt/rt-build" }
 serde = { version = "1", features = ["derive"] }
