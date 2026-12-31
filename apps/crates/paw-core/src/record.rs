@@ -277,6 +277,32 @@ mod tests {
     }
 
     #[test]
+    fn films_are_cut_and_turned_into_others() {
+        let dir = std::env::temp_dir().join(format!("paw-cut-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let film = dir.join("it's a film.mp4");
+        let made = Command::new("ffmpeg").args(["-nostdin", "-v", "error", "-f", "lavfi", "-i", "testsrc=size=160x91:rate=20:duration=3", "-f", "lavfi", "-i", "sine=duration=3", "-pix_fmt", "yuv444p"]).arg(&film).status();
+        // Without ffmpeg there are no films to be cut.
+        if made.is_ok_and(|s| s.success()) {
+            let long = |f: &Path| length(f).unwrap().as_secs_f64();
+            let part = cut(&film, 0.5, 1.5).unwrap();
+            assert!(part.ends_with("it's a film_cut.mp4") && (long(&part) - 1.0).abs() < 0.15, "{}", long(&part));
+            assert!(cut(&film, 0.5, 9.0).unwrap().ends_with("it's a film_cut_2.mp4"), "never over another");
+            assert!(cut(&film, 5.0, 9.0).is_err());
+            let mut seen = vec![];
+            for kind in ["webm", "gif", "webp"] {
+                let other = turning(&film, kind, &mut |d| seen.push(d)).unwrap();
+                assert!(other.ends_with(format!("it's a film.{kind}")) && other.metadata().unwrap().len() > 1000);
+            }
+            assert!((long(&dir.join("it's a film.gif")) - 3.0).abs() < 0.2 && seen.iter().all(|d| (0.0..=1.0).contains(d)) && !seen.is_empty());
+            assert_eq!(still(&film, 1.0).unwrap().dimensions(), (160, 91));
+            assert!(turn_into(&film, "mp4").is_err() && turn_into(&film, "txt").is_err() && still(&dir, 0.0).is_err());
+            assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 6, "no halves are left");
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
     fn a_note_of_the_dead_is_not_believed() {
         let _one = crate::tests::own_runtime_dir();
         std::fs::create_dir_all(crate::runtime_dir()).unwrap();
