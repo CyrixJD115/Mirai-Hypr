@@ -1,8 +1,7 @@
-# What each page of the old Den can do
+# What each page of Mirai Den does
 
-The list for [the new Den](NEW-DEN.md). A page is done when all of this works
-there too, and it is ticked here. Read the page's code in `apps/den/src` again
-before you build it: this list says what, not how.
+The list for [Mirai Den](NEW-DEN.md), made from everything the window before it could do. It is there
+to test by: what is ticked works and has a test. “New” is what the old one had not.
 
 ## The window
 
