@@ -8,15 +8,9 @@ if [[ -z ${INNER:-} ]]; then
     test ! -e "$out"
     test -x apps/target/release/den
     command -v magick >/dev/null
-    # Built, Fyzen's have more in them, for macOS and Windows. Its repository has yet to
-    # take the frame that draws the whole scale: until then the one from before is right too.
-    for file in holo.frag icon.frag; do
-        theirs="apps/fyzen-explorer/assets/shaders/$file"
-        case $(sha256sum < "$theirs") in
-            d0c939935865ec59*|a19ef938c5e21482*) echo "Fyzen still has $file from before the scale" ;;
-            *) cmp "shell/shaders/$file" "$theirs" ;;
-        esac
-    done
+    # Built, Fyzen's have more in them, for macOS and Windows.
+    for file in holo.frag icon.frag; do cmp "shell/shaders/$file" "apps/fyzen-explorer/assets/shaders/$file"; done
+    cmp shell/core/style.json apps/fyzen-explorer/assets/style.json
     export HOME="$out/profile"
     mkdir -p "$HOME"/{.config,.cache,.local/state}
     unset XDG_CONFIG_HOME XDG_STATE_HOME XDG_DATA_HOME XDG_CACHE_HOME AUDIO

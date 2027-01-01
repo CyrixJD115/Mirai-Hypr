@@ -6,7 +6,7 @@ hl.env("PATH", home .. "/.local/bin:" .. os.getenv("PATH"))
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
 hl.config({
     general = { gaps_in = 5, gaps_out = 10, border_size = 2,
-        col = { active_border = "rgba(7bf4dbee)", inactive_border = "rgba(344464aa)" } },
+        col = { active_border = "rgba(62f5d6ee)", inactive_border = "rgba(3d5173aa)" } },
     decoration = { rounding = 10, blur = { enabled = true } },
     misc = { disable_hyprland_logo = true }
 })

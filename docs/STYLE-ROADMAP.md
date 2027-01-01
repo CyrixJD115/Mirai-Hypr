@@ -33,40 +33,13 @@ steps, more modern where wished, and still futuristic where wished.
 4. **Corner brackets** (`desktop:holoFrame ticks`) are a third shape beside round and cut, at
    every place. Before the scale there were only fine and heavy.
 
+5. **The default pack** went half the way to `#0A1020`, tried on First Light and Tide at 0, 50 and 100: all the
+   way, the panels are black slabs over the pastel hills of Tide. Half the way stays navy, and a stronger
+   mint suits it. Fyzen carries the same palette; a test in den-core holds both files to be equal.
+6. **Fyzen Explorer** has copies of the table and the two shaders, so that it works alone, and a slider of its own for
+   desktops without Mirai. `tests/theme-style.sh` compares the copies.
+
 ## What is left
-
-### Fyzen's own copies
-
-[Fyzen's repository](https://github.com/CyrixJD115/Fyzen-Explorer) has the shaders from before
-the scale and knows on and off. It works as it did, and stands at one of the two ends. To take part it needs
-
-- `holo.frag` and `icon.frag` with their `.qsb` files, as [the guide](THEMING.md#rebuild-qt-effects) says;
-- in `DenFrame.qml` the new uniforms `radius`, `shade`, `shadow`, `ticks` and `steel`, in `Icone.qml` `amount`;
-- the place itself: `holoStyle` and the `style…` keys of `hypr-shell.json`, read with the same table;
-- the two fonts by use.
-
-Until then `tests/theme-style.sh` accepts exactly the two old files there. Take the exception
-out of the test once they are replaced.
-
-### The default pack's colours
-
-Tried on First Light and Tide, at 0, 50 and 100. All the way to `#0A1020` the panels are black
-slabs over the pastel hills of Tide. Half the way stays navy, and a stronger mint suits it:
-
-| | Now | Chosen |
-| --- | --- | --- |
-| `accent` | `#7BF4DB` | `#62F5D6` |
-| `background` | `#0D162C` | `#0B1325` |
-| `dark_background` | `#0A1123` | `#080E1D` |
-| `darker_background` | `#060B19` | `#050914` |
-| `lighter_background` | `#172846` | `#15243F` |
-| `selection` | `#204055` | `#1B3F52` |
-| `muted` | `#405477` | `#3D5173` |
-
-Not changed yet, because Fyzen carries this palette inside itself: its windows would keep the old
-navy beside the new one, and a test in den-core holds both files to be the same. Change
-`themes/mirai/colors.toml` and Fyzen's `assets/themes/mirai/colors.toml` together, with the
-accent in the test of its `settings.rs`.
 
 ### Smaller things
 

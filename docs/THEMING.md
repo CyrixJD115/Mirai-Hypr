@@ -167,13 +167,14 @@ for effect in holo icon; do
     /usr/lib/qt6/bin/qsb --glsl "100 es,120,150,300 es" -o "$src.qsb" "$src"
     cp "$src" apps/fyzen-explorer/assets/shaders/
 done
+cp shell/core/style.json apps/fyzen-explorer/assets/ # its copy of the scale
 apps/fyzen-explorer/packaging/make-shaders.sh # also for macOS and Windows
 ```
 
 Fyzen has effects of its own beside those copies: `digital` writes files in and
 breaks them up, `corredor` and `rack` draw the hall and the racks of its Racks
-view. Edit them in its repository and build them with `packaging/make-shaders.sh`. Each has a plain counterpart in QML for Hologram off and
-for drawing without a GPU.
+view. Edit them in its repository and build them with `packaging/make-shaders.sh`. Each follows
+the scale too, and has a plain counterpart in QML for drawing without a GPU.
 
 Use the `qsb` from your Qt 6 installation. Keep the uniform names and types
 in both QML consumers aligned with the shader. The Rust scene uses WGSL
