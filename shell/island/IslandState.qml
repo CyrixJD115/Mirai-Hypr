@@ -21,6 +21,8 @@ Singleton {
     readonly property bool clipboard: !!prefix.clipboard && query.startsWith(prefix.clipboard)
     readonly property string tab: emojis ? "emoji" : clipboard ? "clipboard" : query ? "search" : page
     signal refocus()
+    // Where the pill on each screen is, by its name. Its window is far larger than what is seen of it.
+    readonly property var pills: ({})
 
     function show(where, large, screen = "") {
         if (GlobalStates.screenLocked) return

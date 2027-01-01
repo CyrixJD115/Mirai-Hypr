@@ -3,7 +3,7 @@
 screen. usage: tests/window.py PROGRAM OUT [PAGE…]
 Without a page: the window itself and all pages. `window` is the window alone;
 the others are the files in tests/pages, each with a `test(t)`."""
-import importlib, json, os, pathlib, shutil, subprocess, sys, time
+import importlib, json, os, pathlib, re, shutil, subprocess, sys, time
 from types import SimpleNamespace
 sys.path.insert(0, os.path.dirname(__file__))
 from desk import Desk
@@ -11,7 +11,7 @@ from desk import Desk
 out = pathlib.Path(sys.argv[2]).resolve(); out.mkdir(parents=True, exist_ok=True)
 bin_ = out / "bin"; shutil.rmtree(bin_, ignore_errors=True); bin_.mkdir()
 program = bin_ / "mirai-den"; shutil.copy(sys.argv[1], program)
-# The old Den, which only notes what it was asked.
+# `den`, which only notes what it was asked.
 (bin_ / "den").write_text(f'#!/bin/sh\necho "$*" >>{out}/den.log\n[ "$1" = panel ] && {{ echo "den: the shell does not run" >&2; exit 1; }}\nexit 0\n'); (bin_ / "den").chmod(0o755)
 bad = 0
 def check(what, good, more=""):
@@ -24,6 +24,9 @@ P = "body.item"
 def part(d, id): return next(q for p in d.panels()["panels"] for q in p["parts"] if q["id"] == id)
 def panel(d, id): return next(p for p in d.panels()["panels"] if p["id"] == id)
 def reach(key, inside=0): return f'page.reveal({P}.find("{key}"))', "0"
+
+# Every name in the list on the left.
+PAGES = re.findall(r'\be\("([^"]+)"', (pathlib.Path(__file__).parents[1] / "src/nav.rs").read_text())
 
 def window():
     H = "body.item"
@@ -103,10 +106,9 @@ def window():
         check("opens at a page by its name", "SAID Hologram" in log, log)
         check("a setting changes the window itself", "SAID 2" in log and d.desktop().get("holoGlow") == 2, log)
         check("search leads to the page", "SAID Windows true " in log, log)
-        code, log = d.run(program, ['hand.key("Ctrl+H")', "0", say('inside.item.all[0].name + " " + inside.item.all[0].was + " " + inside.item.all[0].now'), 'hand.key("Escape")', "0", say('"over:" + root.over'), 'const old = Rt.state.nav.reduce((all, g) => all.concat(g.items), []).find(i => i.old); if (old) root.go(old.name); console.warn("SAID old " + old?.name)', "0", "0", 'hand.tap("old")', "0", say("here.kind")], "Windows")
+        code, log = d.run(program, ['hand.key("Ctrl+H")', "0", say('inside.item.all[0].name + " " + inside.item.all[0].was + " " + inside.item.all[0].now'), 'hand.key("Escape")', "0", say('"over:" + root.over'), *(s for page in PAGES for s in (f'root.go("{page}")', "0", "0", say(f'"page {page} " + (here.name === "{page}" && here.kind !== "" && !!body.item)')))], "Windows")
         check("the history says what was and what is", "SAID Glow (The look) as usual 2.0" in log, log)
-        old = log.split("SAID old ")[1].split("\n")[0]
-        check("pages of the old Den open there", old == "undefined" or f"legacy {old}" in (out / "den.log").read_text(), log)
+        check("every page is here", all(f"SAID page {page} true" in log for page in PAGES) and len(PAGES) > 35, log)
         code, log = d.run(program, ["0"], "nowhere")
         code, log2 = d.run(program, [say('root.here.name'), 'hand.tap("filter")', 'hand.type("blur")', "0", say("here.kind + Rt.state.values")], "everything")
         check("a page that is not there is no reason to stop", code == 0 and "SAID Everything" in log2, log + log2)

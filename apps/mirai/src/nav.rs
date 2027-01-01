@@ -99,9 +99,8 @@ pub fn shows(how: How) -> Option<&'static str> {
     }
 }
 
-/// `old` says of a name whether only the old Den has all of it.
-pub fn list(old: impl Fn(&str) -> bool) -> Value {
-    NAV.iter().map(|(name, items)| json!({ "name": name, "items": items.iter().map(|e| json!({ "name": e.name, "glyph": e.glyph, "old": old(e.name) })).collect::<Value>() })).collect()
+pub fn list() -> Value {
+    NAV.iter().map(|(name, items)| json!({ "name": name, "items": items.iter().map(|e| json!({ "name": e.name, "glyph": e.glyph })).collect::<Value>() })).collect()
 }
 
 #[cfg(test)]

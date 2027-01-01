@@ -28,7 +28,6 @@ Window {
     }
     function set(key, value) { latest(key, () => ask("set", [key, value])) }
     function step(back) { ask("step", back).then(words => { if (words) say(words) }) }
-    function old(page) { ask("old", page) }
     /// Something done to the panels. What was only moved a little needs no words.
     function panel(op, quiet) { return ask("panel", op).then(name => { if (name && !quiet && op.do !== "set") say(name + ".", false, op.do === "remove") }) }
     function remove(id) { panel({ do: "remove", id: id }) }

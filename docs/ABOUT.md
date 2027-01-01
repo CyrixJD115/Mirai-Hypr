@@ -34,7 +34,7 @@ Hyprland is the compositor: it places the windows, draws them and moves them. Mi
 | --- | --- |
 | **The shell** | [Panels](PANELS.md), the island, the launcher, sidebars, [widgets](WIDGETS.md) and the lock screen |
 | **Den** | Every setting of the desktop and of Hyprland, in one app and one command, with undo |
-| **Apps** | [Fyzen Explorer](https://github.com/CyrixJD115/Fyzen-Explorer) for files, [Skulk](SKULK.md) for your connections, Pawprint for screenshots, Lupus Guard for two-factor codes |
+| **Apps** | [Fyzen Explorer](https://github.com/CyrixJD115/Fyzen-Explorer) for files, [Skulk](SKULK.md) for your connections, [Pawprint](PAWPRINT.md) for pictures and films of the screen, Lupus Guard for two-factor codes |
 | **Window effects** | Plugins for Hyprland, such as the vortex that windows come out of |
 | **One look** | A [theme](../themes/README.md) dresses all of it at once, down to the terminal and [fastfetch](THEMING.md#fastfetch) |
 

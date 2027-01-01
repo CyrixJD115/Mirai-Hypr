@@ -3,6 +3,7 @@ pragma Singleton
 import qs.modules.common
 import qs.modules.common.models
 import qs.modules.common.functions
+import qs.core as Core
 import QtQuick
 import Qt.labs.folderlistmodel
 import Quickshell
@@ -86,6 +87,10 @@ Singleton {
                 Quickshell.execDetached([Directories.wallpaperSwitchScriptPath, "--mode", "light", "--noswitch"]);
             }
         },
+        // Pawprint, after the launcher is out of the picture.
+        { action: "record", execute: () => { paw.words = ["record", "toggle"]; paw.restart() } },
+        { action: "screenshot", execute: () => { paw.words = []; paw.restart() } },
+        { action: "screentext", execute: () => { paw.words = ["words"]; paw.restart() } },
         {
             action: "superpaste",
             execute: args => {
@@ -119,6 +124,8 @@ Singleton {
             }
         },
     ]
+
+    Timer { id: paw; property var words: []; interval: 400; onTriggered: Core.Paw.run(words) }
 
     // Combined built-in and user actions
     property var allActions: searchActions.concat(userActionScripts)

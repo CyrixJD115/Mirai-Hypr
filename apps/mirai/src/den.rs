@@ -61,11 +61,6 @@ impl Den {
         self.pages.iter().find(|(name, _)| *name == self.page.name).map(|(_, p)| p.clone())
     }
 
-    /// Does only the old Den have all of this page?
-    fn only_old(&self, name: &str) -> bool {
-        self.pages.iter().any(|(n, p)| *n == name && !p.ready())
-    }
-
     pub fn go(&mut self, rt: &Handle, name: &str) -> Result<(), String> {
         let to = nav::find(name).ok_or_else(|| format!("there is no page \u{201C}{name}\u{201D}"))?;
         if to.name != self.page.name && let Some(page) = self.own() {
@@ -137,7 +132,6 @@ impl Den {
         let (mut file, own) = ("", self.own());
         let (large, kind) = match self.page.how {
             How::Rows(_, large) => (large, "rows"),
-            How::Own(_, rows, large) if self.only_old(self.page.name) => (large, if rows.is_empty() { "old" } else { "part" }),
             How::Own(name, _, large) => {
                 file = name;
                 (large, "own")
@@ -242,7 +236,7 @@ impl Den {
 
     pub fn search(&self, words: &str) -> Value {
         let q = words.trim().to_lowercase();
-        let page = |e: &Entry| json!({ "name": e.name, "place": if self.only_old(e.name) { "Page in the old Den" } else { "Page" }, "value": "", "go": e.name, "row": "" });
+        let page = |e: &Entry| json!({ "name": e.name, "place": "Page", "value": "", "go": e.name, "row": "" });
         let pages: Vec<Value> = nav::all().filter(|e| q.is_empty() || e.name.to_lowercase().starts_with(&q)).take(if q.is_empty() { 9 } else { 3 }).map(page).collect();
         if q.is_empty() {
             return pages.into();
@@ -282,11 +276,11 @@ pub fn program() -> PathBuf {
     beside.or_else(|| std::env::split_paths(&path).map(|d| d.join("den")).find(|p| p.is_file())).unwrap_or_else(|| "den".into())
 }
 
-/// `den`, which has the commands and the window from before.
-pub fn old(args: &[&str], wait: bool) -> Result<(), String> {
+/// `den`, which has the commands.
+pub fn call(args: &[&str], wait: bool) -> Result<(), String> {
     let mut c = light::child(program());
     c.args(args).stdin(Stdio::null()).stdout(Stdio::null());
-    let gone = |e: std::io::Error| format!("Mirai Den Legacy does not start: {e}");
+    let gone = |e: std::io::Error| format!("den does not start: {e}");
     if wait {
         let out = c.stderr(Stdio::piped()).output().map_err(gone)?;
         let said = String::from_utf8_lossy(&out.stderr);

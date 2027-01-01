@@ -170,7 +170,7 @@ impl Agents {
         runner::possible(&how)?;
         if t.when.trim().is_empty() {
             // A program of its own: it goes on when this window closes.
-            den::old(&["agent", "run", "--tell", "--with", how.engine.id(), "--trust", runner::trust_word(how.trust), "--", task], false)?;
+            den::call(&["agent", "run", "--tell", "--with", how.engine.id(), "--trust", runner::trust_word(how.trust), "--", task], false)?;
             return Ok(String::new());
         }
         let mut all = den.store.reactions().to_vec();
@@ -193,7 +193,7 @@ impl Agents {
                     return Err("it is at work already".into());
                 }
                 den.store.flush();
-                den::old(&["agent", "now", id], false)?;
+                den::call(&["agent", "now", id], false)?;
                 return Ok(String::new());
             }
             "forget" => {
@@ -257,7 +257,7 @@ pub fn add(mut app: App, s: &Shared, all: &mut Pages) -> App {
     let p = page.clone();
     app = s.slow(app, "agents.connect", move |s, _, (id, on): (String, bool)| {
         let engine = Engine::named(&id)?;
-        den::old(&["agent", if on { "connect" } else { "disconnect" }, engine.id()], true)?;
+        den::call(&["agent", if on { "connect" } else { "disconnect" }, engine.id()], true)?;
         let now = runner::status(engine);
         if let Some(e) = p.seen().engines.iter_mut().flatten().find(|e| e.id == now.id) {
             *e = now;

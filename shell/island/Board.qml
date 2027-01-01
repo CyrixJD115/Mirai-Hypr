@@ -98,8 +98,9 @@ Column {
             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
             TextButton { anchors.right: parent.right; size: 11; on: II.TimerService.pomodoroRunning; text: (on ? "Pause focus  " : "Focus  ") + Live.span(II.TimerService.pomodoroSecondsLeft); onClicked: II.TimerService.togglePomodoro() }
             TextButton { anchors.right: parent.right; size: 11; on: II.TimerService.stopwatchRunning; text: (on ? "Stop  " : "Stopwatch  ") + Live.span(II.TimerService.stopwatchTime / 100); onClicked: II.TimerService.toggleStopwatch() }
-            TextButton { anchors.right: parent.right; size: 11; visible: !!Live.recordingSince; danger: true; text: "Stop recording  " + Live.span(Live.recordingFor); onClicked: Live.stopRecording() }
-            TextButton { anchors.right: parent.right; size: 11; visible: !Live.recordingSince; text: "Screenshot"; onClicked: IslandState.capture("copy") }
+            TextButton { anchors.right: parent.right; size: 11; visible: Paw.film !== null && !Paw.finishing; text: Paw.paused ? "Go on filming" : "Hold the film"; onClicked: Paw.hold() }
+            TextButton { anchors.right: parent.right; size: 11; visible: Paw.left > 0 || (Paw.filming && !Paw.finishing); danger: true; text: Paw.left > 0 ? "Call it off  " + Paw.left : "Stop recording  " + Live.span(Paw.seconds); onClicked: Paw.stop() }
+            TextButton { anchors.right: parent.right; size: 11; visible: !Paw.filming && Paw.left === 0; text: "Screenshot"; onClicked: IslandState.capture("copy") }
         }
     }
 }

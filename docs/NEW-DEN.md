@@ -43,7 +43,8 @@ what is more than a row of settings. Check it again, it may have changed.
 | Login & lock | part | `login.rs` |
 | Displays, Sound, Network, Power, Updates | done | `system.rs` |
 | Backups | part | `system.rs` |
-| Sounds, Screenshots, Lights | part | `extras.rs` |
+| Sounds, Lights | part | `extras.rs` |
+| Screenshots | done | `extras.rs` |
 | Gaming | part | `extras.rs`, `extras/games.rs`, `game.rs` |
 | Dictation, Phone | missing | `extras.rs` |
 | Fyzen Explorer | done; compare | `fyzen.rs` |

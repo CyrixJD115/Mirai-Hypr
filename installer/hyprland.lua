@@ -20,6 +20,8 @@ if not DEN_HAS_BINDS then
     hl.bind("SUPER + Space", hl.dsp.global("furarchy:launcher"))
     hl.bind("SUPER + W", hl.dsp.global("furarchy:themes"))
     hl.bind("SUPER + SHIFT + A", hl.dsp.exec_cmd("lupus-guard"))
+    hl.bind("Print", hl.dsp.exec_cmd("pawprint"))
+    hl.bind("SUPER + SHIFT + R", hl.dsp.exec_cmd("pawprint record toggle"))
     hl.bind("SUPER + Escape", hl.dsp.global("quickshell:sessionToggle"))
     hl.bind("SUPER + Q", hl.dsp.window.close())
     hl.bind("SUPER + SHIFT + M", hl.dsp.exit())

@@ -12,6 +12,7 @@ path = "src/main.rs"
 
 [dependencies]
 den-core.workspace = true
+paw-core.workspace = true
 rfd.workspace = true
 rt.workspace = true
 serde.workspace = true

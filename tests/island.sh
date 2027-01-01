@@ -31,12 +31,13 @@ fi
 [[ ${PART:-} == run && ${FURARCHY_QUIET:-} == 1 && -S "$XDG_RUNTIME_DIR/wl-host" && $SH == "$OUT/shell" ]] || return 2
 click() { "$ROOT/build/mouse/release/mouse" click "$@"; }
 check_selector() {
-    # On a busy computer its first frame takes a while.
-    for _ in {1..60}; do if hyprctl layers | grep -q 'namespace: quickshell:regionSelector'; then break; fi; sleep .1; done
+    # It comes when the picture of the screen is there, which takes longer on a busy computer.
+    for _ in $(seq 80); do hyprctl layers | grep -q 'namespace: quickshell:regionSelector' && break; sleep .1; done
     hyprctl layers | grep -q 'namespace: quickshell:regionSelector'
-    sleep .3
-    wtype -k Escape
     sleep .4
+    wtype -k Escape
+    for _ in $(seq 40); do hyprctl layers | grep -q 'namespace: quickshell:regionSelector' || break; sleep .1; done
+    sleep .3
     [[ ! -e "$OUT/images" ]]
 }
 check_music() {

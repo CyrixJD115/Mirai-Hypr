@@ -195,7 +195,7 @@ pub fn add(mut app: App, s: &Shared, all: &mut Pages) -> App {
     });
     app = s.slow(app, "login.lock", |s, _, _: Value| {
         s.lock().store.flush();
-        den::old(&["lock", "preview"], true)
+        den::call(&["lock", "preview"], true)
     });
     let p = page.clone();
     app = s.slow(app, "login.apply", move |_, _, part: String| p.apply(&part));

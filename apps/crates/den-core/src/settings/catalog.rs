@@ -313,7 +313,26 @@ fn effects(l: &mut List) {
 }
 
 fn shell(l: &mut List) {
-    l.at("shots", "Choosing an area");
+    l.at("shots", "After a picture");
+    l.choice("desktop:pawAfter", "Then", "What Pawprint does with a picture it took",
+        &[(json!("edit"), "Open the editor"), (json!("ask"), "Ask"), (json!("copy"), "Copy it"), (json!("save"), "Save it"), (json!("both"), "Copy and save")]).words("pawprint screenshot editor clipboard copy save");
+    l.at("shots", "How it is taken");
+    l.switch("desktop:pawPointer", "With the pointer", "").words("pawprint screenshot mouse cursor");
+    l.switch("desktop:pawBorder", "Border of a window", "The line Hyprland draws around it").words("pawprint screenshot frame outline");
+    l.switch("desktop:pawShadow", "Shadow of a window", "Room around it, and a soft shadow in it").words("pawprint screenshot drop shadow");
+    l.num("desktop:pawDelay", "Wait before", "Time to open a menu", (0.0, 30.0, 1.0), "s").words("pawprint screenshot delay timer countdown");
+    l.at("shots", "Films");
+    l.choice("desktop:pawFilm", "Kind of film", "GIF and moving WebP are made when the film ends, for short ones",
+        &[(json!("mp4"), "MP4"), (json!("webm"), "WebM"), (json!("gif"), "GIF"), (json!("webp"), "WebP")]).words("pawprint record recording video format h264 vp9");
+    l.choice("desktop:pawFps", "Pictures a second", "", &[(json!(30), "30"), (json!(60), "60"), (json!(0), "As the screen")]).words("pawprint record recording video fps frame rate");
+    l.choice("desktop:pawSound", "Sound", "", &[(json!("none"), "None"), (json!("desktop"), "The desktop"), (json!("microphone"), "Microphone"), (json!("both"), "Both")]).words("pawprint record recording video audio voice mic");
+    l.at("shots", "Where they go");
+    l.text("shell:screenSnip.savePath", "Pictures", "Empty: Pawprint uses this folder, and a quick cut-out is only copied", "~/Pictures/Screenshots").words("folder save snip pawprint screenshot");
+    l.text("shell:screenRecord.savePath", "Films", "", "~/Videos").words("folder save video pawprint recording");
+    l.text("desktop:pawName", "Name of a file", "{date} {time} {app} {size}, or {year} {month} {day} {hour} {minute} {second}", "{date}_{time}").words("pawprint screenshot file name template pattern");
+    l.choice("desktop:pawFormat", "Kind of picture", "", &[(json!("png"), "PNG"), (json!("jpeg"), "JPEG"), (json!("webp"), "WebP")]).words("pawprint screenshot format jpg");
+    l.num("desktop:pawQuality", "Quality of a JPEG", "", (30.0, 100.0, 5.0), "%").deep().words("pawprint screenshot jpg compression");
+    l.at("shots", "Choosing an area with Print");
     l.switch("shell:regionSelector.targetRegions.windows", "Suggest windows", "").words("region select screenshot snip");
     l.switch("shell:regionSelector.targetRegions.content", "Suggest pictures and texts", "").words("region select screenshot snip");
     l.switch("shell:regionSelector.targetRegions.layers", "Suggest panels", "").deep();
@@ -321,9 +340,6 @@ fn shell(l: &mut List) {
     l.switch("shell:search.imageSearch.useCircleSelection", "Draw around it to search", "Instead of a box").words("lens circle to search");
     l.num("shell:regionSelector.circle.strokeWidth", "Width of that line", "", (1.0, 20.0, 1.0), "px").deep();
     l.num("shell:regionSelector.circle.padding", "Room around it", "", (0.0, 100.0, 5.0), "px").deep();
-    l.at("shots", "Where they go");
-    l.text("shell:screenSnip.savePath", "Cut-outs", "Empty: only the clipboard", "~/Pictures/Screenshots").words("folder save snip");
-    l.text("shell:screenRecord.savePath", "Recordings", "", "~/Videos").words("folder save video");
     l.at("general", "Language");
     let of = ["auto=The system's", "en_US=English", "de_DE=Deutsch", "es_MX=Español", "fr_FR=Français", "it_IT=Italiano", "pt_BR=Português", "id_ID=Indonesia", "tr_TR=Türkçe", "vi_VN=Tiếng Việt", "uk_UA=Українська", "ru_RU=Русский", "he_HE=עברית", "ja_JP=日本語", "zh_CN=简体中文"];
     let of = of.iter().filter_map(|l| l.split_once('=')).map(|(v, n)| (json!(v), n)).collect::<Vec<_>>();

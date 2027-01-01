@@ -59,7 +59,7 @@ pub fn add(mut app: App, s: &Shared, all: &mut Pages) -> App {
         })
         .map_err(|e| e.0)?;
         let _ = hypr::request("reload");
-        let shell = den::old(&["shell", "restart"], true);
+        let shell = den::call(&["shell", "restart"], true);
         shell.map(|()| "Your desktop is back as it was then. What was there a moment ago is a backup too.").map_err(|e| format!("Your desktop is back as it was then, but {e}"))
     });
     all.push(("Backups", page));

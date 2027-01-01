@@ -42,10 +42,17 @@ Variants {
         property bool fresh: true // something is new
         readonly property bool tucked: !inBar && cfg.tuck && mode === "small" && !fresh && !bare && !pointer.hovered
         // What makes it show itself again.
-        readonly property string news: [Live.player?.trackTitle, Live.playing, Live.power, !!Live.recordingSince, small.timer, small.watch, small.tasks.length, Live.listening, Live.writing, II.SongRec.running].join()
+        readonly property string news: [Live.player?.trackTitle, Live.playing, Live.power, Paw.filming, Paw.paused, Paw.finishing, Paw.left > 0, small.timer, small.watch, small.tasks.length, Live.listening, Live.writing, II.SongRec.running].join()
         onNewsChanged: { fresh = true; calm.restart() }
         Timer { id: calm; interval: root.cfg.tuckAfter * 1000; running: true; onTriggered: root.fresh = false }
         readonly property string mode: open ? "search" : cfg.enable && !IslandState.open && here && Live.note ? "note" : "small"
+
+        function place() {
+            const seen = visible && pill.visible, s = modelData
+            return { x: Math.round(s.x + (s.width - width) / 2 + pill.x), y: Math.round(s.y + (low ? s.height - height : 0) + pill.y), width: seen ? Math.round(pill.width) : 0, height: Math.round(pill.height) }
+        }
+        Component.onCompleted: IslandState.pills[modelData.name] = root
+        Component.onDestruction: if (IslandState.pills[modelData.name] === root) delete IslandState.pills[modelData.name]
 
         screen: modelData
         // Above the bar, whichever of them came first; so it has to make room

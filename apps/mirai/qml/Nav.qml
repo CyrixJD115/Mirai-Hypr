@@ -13,7 +13,7 @@ Rectangle {
         const all = []; let y = 0;
         for (const group of Rt.state.nav) {
             if (group.name) { all.push({ y: y, name: group.name, head: true }); y += 29 }
-            for (const one of group.items) { all.push({ y: y, name: one.name, glyph: one.glyph, old: one.old, head: false }); y += 33 }
+            for (const one of group.items) { all.push({ y: y, name: one.name, glyph: one.glyph, head: false }); y += 33 }
         }
         return all;
     }
@@ -62,8 +62,6 @@ Rectangle {
                     visible: !one.row.head
                     x: 14; spacing: 11
                     anchors.verticalCenter: parent.verticalCenter
-                    // What only the old Den has is a little quieter.
-                    opacity: one.row.old && !one.hot && !one.on ? 0.62 : 1
                     Glyph { width: 20; text: one.row.glyph ?? ""; color: name.color }
                     Words { id: name; text: one.row.name; color: one.on ? Look.accent : one.hot ? Look.fg : Look.dim; Behavior on color { ColorAnimation { duration: Look.quick } } }
                 }

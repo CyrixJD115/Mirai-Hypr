@@ -3,6 +3,7 @@ pragma Singleton
 import qs.modules.common
 import qs.modules.common.functions
 import qs.services
+import qs.core
 import Quickshell
 
 Singleton {
@@ -12,9 +13,7 @@ Singleton {
         Copy,
         Edit,
         Search,
-        CharRecognition,
-        Record,
-        RecordWithSound
+        CharRecognition
     }
 
     // Local images go straight to the chosen provider. A URL-only engine
@@ -53,7 +52,6 @@ Singleton {
         const rw = Math.round(width);
         const rh = Math.round(height);
         const geometry = `${rw}x${rh}+${rx}+${ry}`
-        const slurpRegion = `${rx},${ry} ${rw}x${rh}`
         // Keep only an open descriptor for the full screen. Unlink it before
         // running any tools so cancellation or failure leaves no frame behind.
         const withFrame = (command, ...args) => [
@@ -67,10 +65,12 @@ Singleton {
                 return withFrame(`mkdir -p -- "$3"
                     ${crop} | tee >(wl-copy) > "$3/screenshot-$(date '+%Y-%m-%d_%H.%M.%S').png"`, saveDir)
             case ScreenshotAction.Action.Edit:
+                if (Paw.able) return withFrame(crop + " | pawprint open -")
                 return withFrame(crop + ' | "$3" -f -', Config.options.regionSelector.annotation.useSatty ? "satty" : "swappy")
             case ScreenshotAction.Action.Search:
                 return withFrame('exec bash "$3" --provider "$4" --region "$2"', root.lensSearchScriptPath, root.provider)
             case ScreenshotAction.Action.CharRecognition:
+                if (Paw.able) return withFrame(crop + " | pawprint words -")
                 return withFrame(`
                     languages=$(tesseract --list-langs | awk 'NR>1 && $1 != "osd" && $1 != "equ" {print $1}' | paste -sd+) || {
                         notify-send 'Text recognition' 'Install Tesseract and a language pack.'
@@ -82,12 +82,6 @@ Singleton {
                     }
                     printf '%s' "$text" | wl-copy
                 `)
-            case ScreenshotAction.Action.Record:
-                return ["bash", "-c", `${Directories.recordScriptPath} --region '${slurpRegion}'`]
-                break;
-            case ScreenshotAction.Action.RecordWithSound:
-                return ["bash", "-c", `${Directories.recordScriptPath} --region '${slurpRegion}' --sound`]
-                break;
             default:
                 console.warn("[Region Selector] Unknown snip action, skipping snip.");
                 return;

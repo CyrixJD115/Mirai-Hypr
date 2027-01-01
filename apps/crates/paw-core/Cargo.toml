@@ -7,7 +7,16 @@ license.workspace = true
 
 [dependencies]
 ab_glyph = "0.2"
+ab_glyph_rasterizer = "0.1"
 den-core.workspace = true
 image.workspace = true
+libc = "0.2"
+# QR codes, in Rust alone: three small crates. zbarimg reads bar codes when it is there.
+rqrr = { version = "0.12", default-features = false }
 serde.workspace = true
 serde_json.workspace = true
+
+# It has to start itself, which the usual way of tests does not allow.
+[[test]]
+name = "film"
+harness = false

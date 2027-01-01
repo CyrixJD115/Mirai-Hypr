@@ -1,16 +1,19 @@
 [package]
 name = "pawprint"
-description = "Pawprint: take a picture of the screen, mark it up, frame it"
+description = "Pawprint: pictures and films of the screen, the words in them, and marks on them"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
 den-core.workspace = true
 paw-core.workspace = true
-fur-ui.workspace = true
-iced.workspace = true
 image.workspace = true
+rfd.workspace = true
+rt.workspace = true
+serde.workspace = true
 serde_json.workspace = true
-ab_glyph = "0.2"
-tokio = { version = "1", features = ["rt"] }
+
+[build-dependencies]
+rt-build.workspace = true

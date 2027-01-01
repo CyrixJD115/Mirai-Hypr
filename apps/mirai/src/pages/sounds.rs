@@ -3,7 +3,7 @@
 
 use super::{Page, Pages};
 use crate::Shared;
-use crate::den::{Den, old};
+use crate::den::{Den, call};
 use den_core::{extras, shell};
 use rt::{App, Handle};
 use serde_json::{Map, Value, json};
@@ -54,7 +54,7 @@ pub fn add(mut app: App, s: &Shared, all: &mut Pages) -> App {
         s.lock().store.flush();
         page.show(&s.lock(), rt);
         // It builds it for the Hyprland that runs, and switches it on.
-        let done = old(&["plugin", "on", PLUGIN], true);
+        let done = call(&["plugin", "on", PLUGIN], true);
         page.building.store(false, Ordering::Relaxed);
         s.act(rt, |den| {
             den.store.read_again();

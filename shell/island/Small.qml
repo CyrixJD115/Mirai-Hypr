@@ -14,7 +14,7 @@ Row {
     readonly property bool acting: island.cfg.activities
     readonly property bool timer: acting && II.TimerService.pomodoroRunning
     readonly property bool watch: acting && II.TimerService.stopwatchRunning
-    readonly property bool busy: Live.hasSong || Live.power || (acting && !!Live.recordingSince) || timer || watch || tasks.length > 0 || Live.listening || Live.writing || II.SongRec.running
+    readonly property bool busy: Live.hasSong || Live.power || (acting && (Paw.filming || Paw.left > 0)) || timer || watch || tasks.length > 0 || Live.listening || Live.writing || II.SongRec.running
     readonly property var tasks: acting ? Live.tasks : []
     spacing: 14
     height: 32
@@ -47,9 +47,17 @@ Row {
         }
     }
     Part {
-        visible: root.acting && !!Live.recordingSince
-        Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 9; height: 9; radius: 5; color: Theme.rose; opacity: 0.625 + 0.375 * Math.cos(blink.t * Math.PI / 0.7); Pulse { id: blink; wanted: Live.recordingSince > 0 } }
-        Words { text: Live.span(Live.recordingFor); color: Theme.rose }
+        visible: root.acting && Paw.left > 0
+        Sign { text: "timer"; color: Theme.rose }
+        Words { text: "In " + Paw.left; color: Theme.rose }
+    }
+    Part {
+        visible: root.acting && Paw.filming
+        readonly property bool rolls: !Paw.paused && !Paw.finishing
+        Rectangle { visible: parent.rolls; anchors.verticalCenter: parent.verticalCenter; width: 9; height: 9; radius: 5; color: Theme.rose; opacity: 0.625 + 0.375 * Math.cos(blink.t * Math.PI / 0.7); Pulse { id: blink; wanted: Paw.filming && !Paw.paused && !Paw.finishing } }
+        Sign { visible: Paw.paused && !Paw.finishing; text: "pause"; color: Theme.dim }
+        Ring { visible: Paw.finishing; anchors.verticalCenter: parent.verticalCenter; width: 20; height: 20; thickness: 3; value: Paw.done }
+        Words { text: Paw.finishing ? "Making the film" : Live.span(Paw.seconds); color: parent.rolls ? Theme.rose : Theme.dim }
     }
     Part {
         visible: Live.listening || Live.writing

@@ -31,7 +31,6 @@ pub fn ready() -> Vec<Bind> {
         panel("Tools", "Clipboard", "quickshell:overviewClipboardToggle"),
         panel("Tools", "Emoji", "furarchy:emoji"),
         panel("Tools", "Screenshot", "quickshell:regionScreenshot"),
-        panel("Tools", "Record an area", "quickshell:regionRecord"),
         window("Close", Act::Close),
         window("Float", Act::Float),
         window("Fullscreen", Act::Fullscreen),
@@ -58,6 +57,7 @@ pub fn ready() -> Vec<Bind> {
         run("Session", "Restart the shell", "den shell restart"),
         one("Session", "Log out", Act::LogOut),
     ]);
+    all.extend(crate::paw::WAYS.iter().map(|w| run("Pawprint", w.name, w.command)));
     all.extend(media().map(|b| Bind { keys: String::new(), ..b }));
     all
 }

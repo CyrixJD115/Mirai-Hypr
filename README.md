@@ -69,7 +69,7 @@ And five apps that follow the theme:
 | **[Fyzen Explorer](https://github.com/CyrixJD115/Fyzen-Explorer)** | Files in stacks, lists, grids or server racks, with a terminal and an admin mode |
 | **Den** | The control centre |
 | **[Skulk](docs/SKULK.md)** | Your connections on a globe that zooms down to the streets |
-| **Pawprint** | Takes screenshots, marks them up and frames them |
+| **[Pawprint](docs/PAWPRINT.md)** | Pictures and films of the screen: marks them up, frames them, and reads the words in them |
 | **Lupus Guard** | Two-factor codes |
 
 ## Panels of your own
@@ -125,6 +125,7 @@ choose one. **Theme Studio** makes new ones, from a picture or [with an AI of yo
 | **Super+E** | Files | **Super+A** | Left sidebar |
 | **Super+Return** | Terminal | **Super+Tab** | Workspaces |
 | **Super+.** | Island | **Super+/** | All shortcuts |
+| **Print** | Copy an area of the screen | **Super+Shift+R** | Record it, and end the film |
 
 Change them in **Den → Shortcuts**. An existing Hyprland setup keeps its own.
 

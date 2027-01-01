@@ -3,13 +3,13 @@
 
 mod den;
 mod home;
-mod light;
 mod nav;
 mod pages;
 mod panels;
 mod scale;
 
 use den::Den;
+use den_core::light;
 use rt::{App, Handle, Result, Task};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
@@ -151,10 +151,9 @@ fn main() -> ExitCode {
 
     let (app, all) = pages::add(App::new(ID, NAME), &s);
     let app = scale::add(app, &s);
-    let old = |name: &str| all.iter().any(|(n, p)| *n == name && !p.ready());
     app.icon("art/mirai.svg")
         .state("title", NAME)
-        .state("nav", nav::list(old))
+        .state("nav", nav::list())
         // Pages that watch something take a worker for as long as they are open.
         .background_limits(8, 64)
         .begin(move |rt| {
@@ -271,21 +270,15 @@ fn main() -> ExitCode {
             s.act(rt, Den::adopt)?;
             Ok(Value::Null)
         }))
-        // The old Den, at a page this one does not have yet.
-        .on("old", with(|s, _, page| {
-            s.lock().store.flush();
-            den::old(&["legacy", page.as_str().unwrap_or_default()], false)?;
-            Ok(Value::Null)
-        }))
         // The shell goes to it, and keeps which one it is.
         .on("profile", with(|s, _, name| {
             s.lock().store.flush();
-            den::old(&["panel", "profile", name.as_str().unwrap_or_default()], true)?;
+            den::call(&["panel", "profile", name.as_str().unwrap_or_default()], true)?;
             Ok(Value::Null)
         }))
         .on("edit", with(|s, _, _| {
             s.lock().store.flush();
-            den::old(&["panel", "edit"], true)?;
+            den::call(&["panel", "edit"], true)?;
             Ok(Value::Null)
         }))
         .run(rt::qml!())

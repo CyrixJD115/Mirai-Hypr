@@ -4,6 +4,7 @@ import qs.modules.common.utils
 import qs.modules.common.functions
 import qs.modules.common.widgets
 import qs.services
+import qs.core
 import QtQuick
 import QtQuick.Controls
 import Quickshell
@@ -216,15 +217,23 @@ PanelWindow {
         running: isRecording
         command: ["pidof", "wf-recorder"]
         onExited: (exitCode, exitStatus) => {
+            root.recordingShouldStop = exitCode === 0 || Paw.filming
             root.preparationDone = !screenshotProc.running
-            root.recordingShouldStop = (exitCode === 0);
         }
+    }
+    // The frame around what is filmed goes when the film ends.
+    property bool filmed: false
+    Connections {
+        target: Paw
+        enabled: root.phase === RegionSelection.Phase.Post
+        function onFilmingChanged() { if (Paw.filming) root.filmed = true; else if (root.filmed) root.dismiss() }
+        function onFinishingChanged() { if (Paw.finishing) root.dismiss() }
     }
     property bool preparationDone: false
     onPreparationDoneChanged: {
         if (!preparationDone) return;
         if (root.isRecording && root.recordingShouldStop) {
-            Quickshell.execDetached([Directories.recordScriptPath]);
+            Paw.stop();
             root.dismiss();
             return;
         }
@@ -259,10 +268,6 @@ PanelWindow {
                 return ScreenshotAction.Action.Search;
             case RegionSelection.SnipAction.CharRecognition:
                 return ScreenshotAction.Action.CharRecognition;
-            case RegionSelection.SnipAction.Record:
-                return ScreenshotAction.Action.Record;
-            case RegionSelection.SnipAction.RecordWithSound:
-                return ScreenshotAction.Action.RecordWithSound;
             default:
                 console.warn("[Region Selector] Unknown snip action, skipping snip.");
                 root.dismiss();
@@ -291,23 +296,23 @@ PanelWindow {
             root.action = root.mouseButton === Qt.RightButton ? RegionSelection.SnipAction.Edit : RegionSelection.SnipAction.Copy;
         }
         
-        const screenshotDir = Config.options.screenSnip.savePath !== "" ? //
-            Config.options.screenSnip.savePath : "";
-        var screenshotAction = root.getScreenshotAction();
+        if (root.isRecording) {
+            const at = [root.regionX + root.monitorOffsetX, root.regionY + root.monitorOffsetY, root.regionWidth, root.regionHeight].map(Math.round)
+            root.phase = RegionSelection.Phase.Post
+            root.selectionMode = RegionSelection.SelectionMode.RectCorners
+            Paw.record(["area", `${at[0]},${at[1]} ${at[2]}x${at[3]}`], root.action === RegionSelection.SnipAction.RecordWithSound)
+            return
+        }
+        const screenshotDir = Config.options.screenSnip.savePath.trim().replace(/^~(?=\/|$)/, Quickshell.env("HOME"))
         const x = Math.round(root.regionX * root.pixelScaleX)
         const y = Math.round(root.regionY * root.pixelScaleY)
         const command = ScreenshotAction.getCommand(
             x, y, Math.round(right * root.pixelScaleX) - x, Math.round(bottom * root.pixelScaleY) - y,
-            root.screenshotPath, screenshotAction, screenshotDir
+            root.screenshotPath, root.getScreenshotAction(), screenshotDir
         )
-        root.handedOff = !root.isRecording
+        root.handedOff = true
         Quickshell.execDetached(command);
-        if (root.action == RegionSelection.SnipAction.Record || root.action == RegionSelection.SnipAction.RecordWithSound) {
-            root.phase = RegionSelection.Phase.Post
-            root.selectionMode = RegionSelection.SelectionMode.RectCorners
-        } else {
-            root.dismiss();
-        }
+        root.dismiss();
     }
 
     // Only clickable in Selection phase

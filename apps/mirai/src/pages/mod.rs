@@ -38,10 +38,6 @@ mod widgets;
 /// What a page knows between two commands lives in the type that implements this,
 /// behind a lock of its own; its commands hold the same `Arc`.
 pub trait Page: Send + Sync {
-    /// Can it do all that the old Den's page can? Until then the way there is shown.
-    fn ready(&self) -> bool {
-        true
-    }
     /// It is opened: put what is already known into the state, quickly. What takes
     /// longer the page asks for itself, with a `.background` command.
     fn open(&self, _den: &mut Den, _rt: &Handle) {}
@@ -94,15 +90,6 @@ pub fn add(mut app: App, s: &Shared) -> (App, Pages) {
     app = phone::add(app, s, &mut all);
     app = cards::add(app, s);
     (app, all)
-}
-
-/// A page that is still to be made.
-struct Later;
-
-impl Page for Later {
-    fn ready(&self) -> bool {
-        false
-    }
 }
 
 #[cfg(test)]

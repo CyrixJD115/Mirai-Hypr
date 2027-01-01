@@ -24,7 +24,7 @@ Singleton {
     // Taking pictures: the bar gets out of the picture first.
     property bool whole: false
     function shoot(all) { whole = all; GlobalStates.overlayOpen = false; later.restart() }
-    function record() { if (Core.Live.recordingSince) Core.Live.stopRecording(); else Quickshell.execDetached([Directories.recordScriptPath, "--fullscreen", "--sound"]) }
+    function record() { if (Core.Paw.filming) Core.Paw.stop(); else Core.Paw.record("screen", true) }
     function recordPart() { GlobalStates.overlayOpen = false; Quickshell.execDetached(["qs", "-p", Quickshell.shellPath(""), "ipc", "call", "region", "recordWithSound"]) }
     Timer { id: later; interval: Math.max(350, Core.Motion.panelMs / 2 + 90); onTriggered: { if (root.whole) Quickshell.execDetached(["sh", "-c", "grim - | wl-copy"]); else GlobalStates.regionSelectorOpen = true } }
     // One of end-4's tools, over the game or not.

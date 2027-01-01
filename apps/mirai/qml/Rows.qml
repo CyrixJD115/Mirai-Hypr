@@ -20,17 +20,4 @@ Column {
     }
     Sections { id: cards; win: root.win; small: root.page.kind === "everything"; from: scale.active ? 5 : 2; but: scale.active ? ["Style"] : [] }
     Loader { active: root.page.name === "Hologram"; visible: active; width: parent.width; sourceComponent: Speech { win: root.win; a: root.win.part(cards.from + cards.count * 2) } }
-    Frame {
-        visible: root.page.kind === "old" || root.page.kind === "part"
-        a: root.win.part(2 + cards.count * 2)
-        width: parent.width; height: Math.max(words.height, 40) + 36
-        Column {
-            id: words
-            x: 20; anchors.verticalCenter: parent.verticalCenter; spacing: 5
-            width: parent.width - open.width - 60
-            Words { text: root.page.kind === "old" ? "This page is not here yet" : "There is more to this page"; size: 14 }
-            Words { width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.2; color: Look.dim; size: 11; text: root.page.kind === "old" ? "Mirai Den Legacy still has it. What you change there shows here as well." : "What is more than a row of settings is still in Mirai Den Legacy." }
-        }
-        Press { id: open; objectName: "old"; anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter } words: "Open Legacy"; tone: "main"; onClicked: root.win.old(root.page.name) }
-    }
 }

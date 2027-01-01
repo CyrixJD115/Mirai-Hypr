@@ -283,7 +283,7 @@ pub fn add(mut app: App, s: &Shared, all: &mut Pages) -> App {
         });
         if done.is_ok() {
             s.lock().store.learn_plugins();
-            let _ = den::old(&["addon", "reload"], true);
+            let _ = den::call(&["addon", "reload"], true);
         }
         p.look(s);
         p.end(done.map(|(what, name)| match what {
@@ -315,7 +315,7 @@ pub fn add(mut app: App, s: &Shared, all: &mut Pages) -> App {
     let p = page.clone();
     app = s.slow(app, "plugins.make", move |s, _, (sort, name): (String, String)| {
         let dir = if sort == "addon" { addons::create(&name)? } else { plugins::create(&name)? };
-        let _ = den::old(&["addon", "reload"], true);
+        let _ = den::call(&["addon", "reload"], true);
         p.look(s);
         open(&dir)?;
         Ok(format!("It is in {}", dir.display()))

@@ -209,6 +209,7 @@ fn shell_default(id: &str) -> Value {
         s if s.starts_with("desktop:sounds") => json!(true),
         "desktop:terminal" => json!("kitty"),
         s if s.starts_with("desktop:kitty") => crate::kitty::default(s),
+        s if s.starts_with("desktop:paw") => crate::paw::default(s),
         "desktop:fyzenTheme" => json!("desktop"),
         "desktop:fyzenMotion" => json!("full"),
         "desktop:fyzenSpeed" | "desktop:fyzenScrollSpeed" => json!(1.0),
@@ -516,7 +517,7 @@ impl Store {
         match id {
             "desktop:holoStyle" => self.get(id) != 100,
             _ if id.starts_with("hypr:") => !self.chosen(id).is_null(),
-            _ => ["fyzen", "game", "holo", "style"].iter().any(|k| id.strip_prefix("desktop:").is_some_and(|i| i.starts_with(k))) && !same(&self.get(id), &shell_default(id)),
+            _ => ["fyzen", "game", "holo", "paw", "style"].iter().any(|k| id.strip_prefix("desktop:").is_some_and(|i| i.starts_with(k))) && !same(&self.get(id), &shell_default(id)),
         }
     }
 

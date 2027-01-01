@@ -21,7 +21,7 @@ BitPart {
     function about(name) {
         switch (name) {
         case "snip": return ["screenshot_region", "Picture of a part of the screen"];
-        case "record": return ["videocam", "Record a part of the screen"];
+        case "record": return Paw.filming ? ["stop_circle", "End the film", true, true] : ["videocam", "Record a part of the screen"];
         case "picker": return ["colorize", "Pick a colour"];
         case "keyboard": return ["keyboard", "Keyboard on the screen", GlobalStates.oskOpen];
         case "mic": return [muted ? "mic_off" : "mic", muted ? "Microphone is off" : "Microphone is on", false, muted];
@@ -33,7 +33,7 @@ BitPart {
     function act(name) {
         switch (name) {
         case "snip": Quickshell.execDetached(["qs", "-p", Quickshell.shellPath(""), "ipc", "call", "region", "screenshot"]); break;
-        case "record": Quickshell.execDetached([Directories.recordScriptPath]); break;
+        case "record": if (Paw.filming) Paw.stop(); else Paw.record(null, false); break;
         case "picker": Quickshell.execDetached(["hyprpicker", "-a"]); break;
         case "keyboard": GlobalStates.oskOpen = !GlobalStates.oskOpen; break;
         case "mic": Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_SOURCE@", "toggle"]); break;

@@ -1,7 +1,7 @@
 //! What two pages of settings have beside their rows: a way to hear the desktop
 //! on Hologram, and Fyzen Explorer itself on its page.
 
-use crate::den::old;
+use crate::den::call;
 use crate::{Shared, light};
 use den_core::{fyzen, voice};
 use rt::App;
@@ -19,11 +19,11 @@ pub fn add(mut app: App, s: &Shared) -> App {
     // Both take as long as they last.
     app = s.slow(app, "voice.say", |s, _, _: Value| {
         s.lock().store.flush();
-        old(&["voice", "say", "Good evening. All systems are ready."], true)
+        call(&["voice", "say", "Good evening. All systems are ready."], true)
     });
     app = s.slow(app, "voice.startup", |s, _, _: Value| {
         s.lock().store.flush();
-        old(&["startup"], true)
+        call(&["startup"], true)
     });
     app = s.slow(app, "fyzen.look", |_, _, _: Value| Ok(fyzen::find().map(|f| f.title)));
     s.slow(app, "fyzen.open", |s, _, settings: bool| {

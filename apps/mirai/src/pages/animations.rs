@@ -230,7 +230,7 @@ pub fn add(app: App, s: &Shared, all: &mut Pages) -> App {
     // A real window, which comes and goes by itself.
     s.slow(app, "animations.preview", |s, _, _: Value| {
         s.lock().store.flush();
-        den::old(&["preview"], true)
+        den::call(&["preview"], true)
     })
 }
 
