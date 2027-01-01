@@ -221,14 +221,6 @@ PanelWindow {
             root.preparationDone = !screenshotProc.running
         }
     }
-    // The frame around what is filmed goes when the film ends.
-    property bool filmed: false
-    Connections {
-        target: Paw
-        enabled: root.phase === RegionSelection.Phase.Post
-        function onFilmingChanged() { if (Paw.filming) root.filmed = true; else if (root.filmed) root.dismiss() }
-        function onFinishingChanged() { if (Paw.finishing) root.dismiss() }
-    }
     property bool preparationDone: false
     onPreparationDoneChanged: {
         if (!preparationDone) return;
@@ -298,9 +290,9 @@ PanelWindow {
         
         if (root.isRecording) {
             const at = [root.regionX + root.monitorOffsetX, root.regionY + root.monitorOffsetY, root.regionWidth, root.regionHeight].map(Math.round)
-            root.phase = RegionSelection.Phase.Post
-            root.selectionMode = RegionSelection.SelectionMode.RectCorners
             Paw.record(["area", `${at[0]},${at[1]} ${at[2]}x${at[3]}`], root.action === RegionSelection.SnipAction.RecordWithSound)
+            // Pawprint draws a frame around it. Ours would keep the other screens waiting for an area.
+            root.dismiss()
             return
         }
         const screenshotDir = Config.options.screenSnip.savePath.trim().replace(/^~(?=\/|$)/, Quickshell.env("HOME"))

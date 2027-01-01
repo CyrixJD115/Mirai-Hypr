@@ -125,7 +125,7 @@ Singleton {
         },
     ]
 
-    Timer { id: paw; property var words: []; interval: 400; onTriggered: Core.Paw.run(words) }
+    Timer { id: paw; property var words: []; interval: 400; onTriggered: words[0] === "record" ? Core.Paw.record() : Core.Paw.run(words) }
 
     // Combined built-in and user actions
     property var allActions: searchActions.concat(userActionScripts)

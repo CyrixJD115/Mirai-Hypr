@@ -38,7 +38,8 @@ Singleton {
         onLoaded: now = root.read(this)
         onLoadFailed: now = null
     }
-    Note { id: filmNote; path: root.folder + "film.json"; onNowChanged: root.film = now }
+    Note { id: filmNote; path: root.folder + "film.json"; onNowChanged: root.film = now && now.keeper !== root.dead ? now : null }
+    property int dead: 0 // who kept a film and was killed: the note stays until the next one
     Note { id: waitNote; path: root.folder + "wait.json"; onNowChanged: { root.until = now?.until ?? 0; root.count() } }
 
     property bool watched: false // by the island and whoever else shows it
@@ -58,11 +59,11 @@ Singleton {
     Process {
         id: look
         // A note whose keeper is gone means nothing.
-        command: root.film ? ["test", "-d", "/proc/" + root.film.keeper] : ["pidof", "-q", "wf-recorder", "gpu-screen-recorder"]
+        command: root.film ? ["test", "-d", "/proc/" + root.film.keeper] : ["pidof", "-q", "wf-recorder"]
         property bool ours: false
         onStarted: ours = root.film !== null
         onExited: code => {
-            if (ours) { if (code !== 0) root.film = null }
+            if (ours) { if (code !== 0) { root.dead = root.film?.keeper ?? 0; root.film = null } }
             else root.other = code !== 0 || root.film ? 0 : root.other || Date.now()
         }
     }
@@ -74,17 +75,17 @@ Singleton {
     }
 
     function run(words) { Quickshell.execDetached(["pawprint", ...words]) }
-    /// "screen", or ["area", "10,20 300x200"]; nothing lets the user choose.
+    /// "screen", or ["area", "10,20 300x200"]; nothing lets the user choose. The sound is as it was chosen, unless told.
     function record(what, sound) {
         const words = [].concat(what ?? [])
-        if (able) return run(["record", "toggle", ...words, "--sound", sound ? "desktop" : "none"])
+        if (able) return run(["record", "toggle", ...words, ...(sound === undefined ? [] : ["--sound", sound ? "desktop" : "none"])])
         ask.running = true // perhaps it was installed since
         Quickshell.execDetached([Directories.recordScriptPath, ...(words[0] === "screen" ? ["--fullscreen"] : words[1] ? ["--region", words[1]] : []), ...(sound ? ["--sound"] : [])])
     }
     function stop() {
         if (left > 0) run(["cancel"])
         else if (film) run(["record", "stop"])
-        else Quickshell.execDetached(["pkill", "-INT", "-x", "wf-recorder|gpu-screen-reco.*"])
+        else Quickshell.execDetached(["pkill", "-INT", "-x", "wf-recorder"])
     }
     function hold() { if (film) run(["record", "pause"]) }
 }

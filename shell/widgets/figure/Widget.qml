@@ -31,7 +31,12 @@ Base {
         anchors { bottom: parent.bottom; left: parent.left; right: parent.right }
         height: 34
         readonly property real part: Math.min(1, wire.built)
-        Label { anchors.horizontalCenter: parent.horizontalCenter; sign: true; text: root.shape === "pyramid" ? "Processor " + Readings.show("cpu") : (root.key === "battery" ? "Power level " : (Readings.names[root.key] ?? "") + " ") + (wire.built < 1 ? Math.round(Readings.level(root.key) * words.part * 100) + "%" : Readings.show(root.key)); px: 13; track: 3; color: Theme.fg }
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: 10
+            Label { sign: true; text: root.shape === "pyramid" ? "Processor" : root.key === "battery" ? "Power level" : Readings.names[root.key] ?? ""; px: 13; track: 3; color: Theme.fg }
+            Label { text: root.shape === "pyramid" ? Readings.show("cpu") : wire.built < 1 ? Math.round(Readings.level(root.key) * words.part * 100) + "%" : Readings.show(root.key); px: 13; track: 3; color: Theme.fg }
+        }
         Row {
             anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
             spacing: 3

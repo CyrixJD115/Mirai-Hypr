@@ -51,8 +51,9 @@ Variants {
             const seen = visible && pill.visible, s = modelData
             return { x: Math.round(s.x + (s.width - width) / 2 + pill.x), y: Math.round(s.y + (low ? s.height - height : 0) + pill.y), width: seen ? Math.round(pill.width) : 0, height: Math.round(pill.height) }
         }
-        Component.onCompleted: IslandState.pills[modelData.name] = root
-        Component.onDestruction: if (IslandState.pills[modelData.name] === root) delete IslandState.pills[modelData.name]
+        property string on // the screen's name, also when the screen is gone already
+        Component.onCompleted: { on = modelData.name; IslandState.pills[on] = root }
+        Component.onDestruction: if (IslandState.pills[on] === root) delete IslandState.pills[on]
 
         screen: modelData
         // Above the bar, whichever of them came first; so it has to make room

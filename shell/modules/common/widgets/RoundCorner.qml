@@ -34,7 +34,11 @@ Item {
         readonly property real n: root.implicitSize
         readonly property real bend: 0.5523 * n * Style.between(0, 1)
         // Drawn as the upper left one, and turned over for the others.
-        transform: Scale { origin { x: shape.n / 2; y: shape.n / 2 } xScale: root.isLeft ? 1 : -1; yScale: root.isTop ? 1 : -1 }
+        // The item may be larger than the corner, which stands in its own corner of it.
+        transform: [
+            Scale { origin { x: shape.n / 2; y: shape.n / 2 } xScale: root.isLeft ? 1 : -1; yScale: root.isTop ? 1 : -1 },
+            Translate { x: root.isLeft ? 0 : root.width - shape.n; y: root.isTop ? 0 : root.height - shape.n }
+        ]
         ShapePath {
             strokeWidth: 0; fillColor: root.color
             startX: 0; startY: 0

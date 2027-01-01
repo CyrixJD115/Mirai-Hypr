@@ -1,6 +1,5 @@
 pragma Singleton
 import QtQuick
-import QtMultimedia
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
@@ -22,17 +21,17 @@ Singleton {
     function folder(set) { return built.includes(set) ? Quickshell.shellPath("assets/sounds/" + set) : ["", "hologram", "glass", "deep"].includes(set) ? folder("drone") : packs + set }
     readonly property bool muted: Quickshell.env("FURARCHY_QUIET") === "1"
     property var last: ({})
-    property var made: ({})
-    // At most one loaded effect per event. Drop the previous pack on switch
-    // so late loads cannot start it, and missing-file fallbacks reset.
+    property var made: ({}) // what sounds now, by its name
     Connections {
         target: root.o
         function onSoundSetChanged() {
-            for (const one of Object.values(root.made)) { one.cancel(); one.destroy() }
-            root.made = ({})
+            for (const one of Object.values(root.made)) one.cancel()
             root.last = ({})
         }
     }
+    // It comes with PipeWire.
+    property bool able: true
+    Process { running: !root.muted; command: ["sh", "-c", "command -v pw-play"]; stdout: StdioCollector {} onExited: code => root.able = code === 0 }
     function gain(name) {
         const group = groups[name]
         if (typeof group !== "string" || !o.sounds || (Motion.game && o.soundsGames)) return 0
@@ -51,39 +50,34 @@ Singleton {
             "menu-open": "menu-close", "menu-close": "menu-open", on: "off", off: "on",
             lock: "unlock", unlock: "lock", plug: "unplug", unplug: "plug"}
         made[pair[name]]?.cancel()
-        if (!made[name]) made[name] = effect.createObject(root, { name })
-        made[name].start(preview)
+        const before = made[name]
+        if (before && !preview && groups[name] !== "Buttons") return
+        before?.cancel()
+        if (able) made[name] = voice.createObject(root, { name, preview })
     }
+    // A program for each sound, and not Qt's SoundEffect: in Qt 6.12.1 one that ends may be let go by
+    // another thread, and then the shell hangs for good (QTBUG-152329). There is no sound in the tests,
+    // so they never showed it.
     Component {
-        id: effect
-        SoundEffect {
+        id: voice
+        Process {
             id: one
             required property string name
             property bool preview: false
-            property double due: 0
-            property bool spare: false
-            property bool own: root.theirs.includes(name + ".wav")
-            source: own ? "file://" + Quickshell.env("HOME") + "/.config/furarchy/sounds/" + name + ".wav"
-                : "file://" + root.folder(spare ? "drone" : root.o.soundSet) + "/" + name + ".wav"
-            volume: preview || root.o["sounds" + root.groups[name]] ? root.gain(name) : 0
+            property bool over: false
+            // One of the user's own, the set's, or ours: the first that there is.
+            property var files: [...(root.theirs.includes(name + ".wav") ? [Quickshell.env("HOME") + "/.config/furarchy/sounds"] : []), root.folder(root.o.soundSet), root.folder("drone")].map(f => f + "/" + name + ".wav")
+            property int at: 0
+            readonly property real volume: preview || root.o["sounds" + root.groups[name]] ? root.gain(name) : 0
             onVolumeChanged: if (volume <= 0) cancel()
-            function cancel() {
-                due = 0
-                if (playing) stop()
-            }
-            function start(sample) {
-                preview = sample
-                if (status === SoundEffect.Ready) {
-                    if (!playing || sample || root.groups[name] === "Buttons") play()
-                } else due = Date.now() + (sample ? 1500 : 300)
-            }
-            onStatusChanged: {
-                if (status === SoundEffect.Error && own) own = false
-                else if (status === SoundEffect.Error && !spare) spare = true
-                else if (status === SoundEffect.Ready && due) {
-                    if (Date.now() < due && volume > 0) play()
-                    due = 0
-                }
+            running: true
+            command: ["pw-play", "--latency", "40ms", "-P", "{ application.name = quickshell, media.role = event }", "--volume", volume.toFixed(3), files[at]]
+            function forget() { if (root.made[name] === one) delete root.made[name] }
+            function cancel() { over = true; forget(); running = false }
+            onExited: code => {
+                if (!over && code !== 0 && at + 1 < files.length) { at++; running = true; return }
+                forget()
+                one.destroy()
             }
         }
     }

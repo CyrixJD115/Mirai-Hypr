@@ -134,7 +134,7 @@ Item { // Player instance
                 Rectangle {
                     anchors.fill: parent
                     color: ColorUtils.transparentize(blendedColors.colLayer0, 0.3)
-                    radius: root.radius
+                    radius: back.corner
                 }
             }
 

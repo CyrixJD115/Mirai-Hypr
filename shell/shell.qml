@@ -74,7 +74,7 @@ ShellRoot {
         /// What can be seen of the panels and islands, on the desktop. Their windows are larger.
         function places(): string {
             const out = Object.values(P.Panels.views).map(v => { const p = v.places(); return { namespace: "furarchy-panel:" + v.pid, screen: v.screenName, name: P.Panels.panel(v.pid)?.name ?? "", x: p.x, y: p.y, width: p.shown ? p.width : 0, height: p.height } })
-            for (const name of Object.keys(IslandState.pills)) out.push(Object.assign({ namespace: "furarchy-island", screen: name, name: "" }, IslandState.pills[name].place()))
+            for (const name of Object.keys(IslandState.pills)) if (IslandState.pills[name]?.place && Quickshell.screens.some(s => s.name === name)) out.push(Object.assign({ namespace: "furarchy-island", screen: name, name: "" }, IslandState.pills[name].place()))
             return JSON.stringify(out)
         }
     }

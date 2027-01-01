@@ -9,7 +9,15 @@ Base {
     implicitWidth: opt("width"); implicitHeight: opt("height") + 24
     Row {
         spacing: 18
-        Repeater { model: [root.opt("a"), root.opt("b")].filter(k => k !== "none"); Label { required property string modelData; required property int index; sign: true; text: (Readings.names[modelData] ?? "") + "  " + Readings.show(modelData); px: 10; track: 1.4; color: index ? Theme.amber : root.tone } }
+        Repeater { model: [root.opt("a"), root.opt("b")].filter(k => k !== "none"); Row {
+            id: one
+            required property string modelData
+            required property int index
+            readonly property color hue: index ? Theme.amber : root.tone
+            spacing: 9
+            Label { sign: true; text: Readings.names[one.modelData] ?? ""; px: 10; track: 1.4; color: one.hue }
+            Label { text: Readings.show(one.modelData); px: 10; track: 1.4; color: one.hue } // kB/s stays kB/s
+        } }
     }
     Canvas {
         id: c

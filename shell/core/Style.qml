@@ -12,9 +12,14 @@ Singleton {
     id: root
     readonly property var o: Settings.o
     readonly property var table: {
-        try { return JSON.parse(file.text()) } catch (e) { console.warn("core/style.json:", e) }
-        return { names: [], numbers: {}, words: {}, fonts: {} }
+        try {
+            const all = JSON.parse(file.text())
+            if (all.numbers && all.words && all.fonts && all.names) return good.table = all
+            console.warn("core/style.json: something is missing")
+        } catch (e) { console.warn("core/style.json:", e) }
+        return good.table ?? { names: [], numbers: {}, words: {}, fonts: {} }
     }
+    readonly property var good: ({}) // the last one that could be read, for when it is half written
     // Waited for: nothing may be drawn before it is there.
     FileView { id: file; path: Quickshell.shellPath("core/style.json"); blockLoading: true; watchChanges: true; onFileChanged: reload() }
 
