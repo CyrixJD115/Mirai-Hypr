@@ -128,6 +128,22 @@ the login screen and boot menu, plugins from the net, touch, and CoolerControl.
 From `apps/mirai/tests/measure.py`, 3 rounds at 60 Hz in a private KWin without a screen, middle values,
 all in one go. Compare only within one table: another day the computer is busier.
 
+**Every page, 2026-12-31**, 2 rounds, on a busy computer (load 10)
+
+| | Old Den | Mirai Den |
+|---|---|---|
+| At rest: Hologram, Themes, Network | 0.4 % of a core | 0 %, nothing drawn |
+| At rest: Home, with its living backdrop | 15.1 % | 8.9 % |
+| At rest: Animations, with its films | 15.8 % | 14.9 % |
+| At rest: Gaming | 0.6 % | 2.2 %, its rings glide |
+| Memory | 57 to 62 MB | 68 to 92 MB |
+| First frame after | 157 ms | 342 ms |
+| Scrolling | 11.1 %, nothing late | 13.7 %, nothing late |
+| Changing pages | 13.4 % | 14.4 % |
+
+- Not reached: the first frame takes twice as long as in the old Den, about what it was before the other pages came.
+  The time goes into starting Qt and reading the window's QML; the pages themselves are read when they are opened.
+
 **Stage 1, 2026-12-29**
 
 | | Old Den | New Den before | New Den now |
@@ -140,7 +156,7 @@ all in one go. Compare only within one table: another day the computer is busier
 | Scrolling | 7.9 %, nothing late | 10.3 % | 9.9 %, nothing late |
 | Changing pages | 9.7 % | 6.4 %, without leaving | 9.5 % |
 
-- Not reached: the first frame still comes later than in the old Den, and scrolling takes a little more. See below.
+- Not reached: the first frame still comes later than in the old Den, and scrolling takes a little more.
 - The new Den takes only the driver of the chip that draws the desktop, and no other desktop's theme (`src/light.rs`).
   In the first run of that day, still with NVIDIA's driver, it took 81 to 102 MB.
 - `tests/beside.py` takes the same page in both Dens, to compare.
