@@ -97,6 +97,16 @@ pub fn share(line: &str) -> Option<f64> {
     before[digits..].parse::<f64>().ok().filter(|n| *n <= 100.0).map(|n| n / 100.0)
 }
 
+/// This program ends when the one that started it does, however that ends. False if it is gone already.
+pub fn end_with_parent() -> bool {
+    // SAFETY: both only ask the kernel about this process.
+    unsafe {
+        let parent = libc::getppid();
+        libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM);
+        libc::getppid() == parent
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

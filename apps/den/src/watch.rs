@@ -214,6 +214,10 @@ fn lights(seen: &mut Option<String>) {
 }
 
 pub fn run() -> Result<(), String> {
+    // Each shell starts one. Those of shells that are gone would do everything a second time.
+    if !den_core::job::end_with_parent() {
+        return Ok(());
+    }
     let mut events = Events::listen()?;
     let _ = Command::new(std::env::current_exe().map_err(|e| e.to_string())?).args(["widget", "adopt"]).status();
     std::thread::spawn(den_core::tuner::run);
