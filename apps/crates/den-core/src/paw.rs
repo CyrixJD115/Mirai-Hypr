@@ -113,7 +113,8 @@ mod tests {
         let offers = offers(&all);
         assert!(offers.iter().any(|o| o.command == RECORD.command && o.there && o.keys == RECORD.keys));
         assert!(offers.iter().all(|o| o.instead.is_empty()), "nothing it offers is taken");
-        let whole = WAYS.iter().filter(|w| w.command != RECORD.command).fold(all, |all, w| add(&all, w.command).unwrap());
+        assert!(offers.iter().any(|o| o.command == "pawprint" && o.there), "and Super+Shift+S");
+        let whole = offers.iter().filter(|o| !o.there).fold(all, |all, o| add(&all, o.command).unwrap());
         assert_eq!(conflicts(&whole), []);
         assert!(add(&whole, "pawprint").is_err() && add(&whole, "rm").is_err());
     }
