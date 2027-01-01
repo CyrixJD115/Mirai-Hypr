@@ -186,7 +186,7 @@ impl Paw {
                     let title = file.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
                     self.edit(rt, Shot { place: Place { x: 0.0, y: 0.0, w: f64::from(im.width()), h: f64::from(im.height()) }, image: im, scale: 1.0, title });
                     // It is a file already.
-                    self.change(rt, |s| s.keep()).unwrap_or_default();
+                    self.change(rt, |s| { let view = s.view(); s.keep(&view) }).unwrap_or_default();
                 }
                 Err(e) => self.fail(rt, &e),
             },
@@ -400,7 +400,7 @@ impl Paw {
             other => return Err(format!("a picture cannot go to {other}")),
         };
         if let Some(s) = lock(&self.sheet).as_mut() {
-            s.keep();
+            s.keep(&view);
         }
         if let Some(rt) = self.rt.get() {
             self.show(rt)?;

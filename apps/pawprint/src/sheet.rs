@@ -101,8 +101,9 @@ impl Sheet {
         !self.now.same(&self.kept)
     }
 
-    pub fn keep(&mut self) {
-        self.kept = self.now.clone();
+    /// It went out as `view` had it. What was drawn since then did not.
+    pub fn keep(&mut self, view: &View) {
+        self.kept = view.now.clone();
     }
 
     /// Something changes, and can be undone. The same `more` again is one step with the last.

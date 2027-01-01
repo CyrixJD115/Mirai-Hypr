@@ -170,7 +170,11 @@ impl Walls {
             let mut made = Studio::from_draft(walls::draft(&file)?);
             made.back = "Wallpapers";
             // The page of the themes shows it.
-            shared.lock().studio = Some(made);
+            let mut den = shared.lock();
+            if den.studio.is_some() {
+                return Err("another theme is being made in Theme Studio. Save or leave it first".into());
+            }
+            den.studio = Some(made);
             return Ok(());
         }
         let Some(rt) = self.window.get() else { return Ok(()) };

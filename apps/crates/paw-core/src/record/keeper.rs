@@ -13,6 +13,7 @@ use std::os::unix::net::{UnixListener, UnixStream};
 use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::atomic::Ordering::Relaxed;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant};
 
@@ -138,6 +139,10 @@ impl Keeper {
         let fps = if order.fps > 0 { order.fps } else { (rate.round() as u32).clamp(1, 240) };
         let mut file = Choices::read().films.join(files::name_for(&title, Some(pieces[0].pixels()))?);
         file.as_mut_os_string().push(format!(".{}", order.video.ending()));
+        // Now, and not after an hour of it.
+        let folder = file.parent().unwrap_or(Path::new("/"));
+        let probe = folder.join(format!(".pawprint-{}", std::process::id()));
+        std::fs::create_dir_all(folder).and_then(|()| File::create(&probe)).and_then(|_| std::fs::remove_file(&probe)).map_err(|e| format!("films cannot be kept in {}: {e}", folder.display()))?;
         let now = millis();
         let work = files::cache_dir().join(format!("film-{now}-{}", std::process::id()));
         std::fs::create_dir_all(&work).map_err(|e| format!("{}: {e}", work.display()))?;
@@ -366,17 +371,26 @@ impl Keeper {
         self.halt();
         let mut said = Instant::now();
         let (work, plan, sound) = (self.film.work.clone(), self.plan.clone(), self.ears.first.is_some());
+        let (began, slow) = (Instant::now(), way::moving(plan.video));
+        join::ENOUGH.store(false, Relaxed);
         let made = join::make(&work, &plan, sound, &mut |done| {
+            while let Ok(e) = self.hear.try_recv() {
+                // A long GIF takes minutes. Who asks again, or ends the session, has the film as it was recorded.
+                if slow && began.elapsed() > Duration::from_secs(2) && !matches!(e, Event::Ended(..)) {
+                    join::ENOUGH.store(true, Relaxed);
+                }
+                self.later.push_back(e);
+            }
             if said.elapsed() > Duration::from_millis(150) {
                 said = Instant::now();
                 self.film.done = done;
                 self.write();
             }
-        }).or_else(|e| {
-            let raw = join::spill(&work, &plan);
-            raw.first().cloned().ok_or(e)
         });
-        let _ = std::fs::remove_dir_all(&work);
+        let (made, whole) = saved(made, &work, &plan);
+        if whole {
+            let _ = std::fs::remove_dir_all(&work);
+        }
         let _ = std::fs::remove_file(door());
         let _ = std::fs::remove_file(note());
         while let Some(e) = self.later.pop_front().or_else(|| self.hear.try_recv().ok()) {
@@ -391,11 +405,32 @@ impl Keeper {
         // From here on the next one may begin.
         let lasts = self.film.lasts();
         drop(self);
+        // Programs that somebody opens from the message are to hear when they shall end.
+        hear_signals();
         match (made, broke) {
             (Ok(file), broke) if broke.is_some() || !quiet => announce(&file, lasts, broke.as_deref()),
             (Err(e), broke) if broke.is_some() || !quiet => crate::tell("There is no film", &broke.unwrap_or(e), None),
             _ => {}
         }
+    }
+}
+
+/// The film, or what was recorded as it is; and whether nothing is left in `work` that is nowhere else.
+fn saved(made: Result<PathBuf, String>, work: &Path, plan: &Plan) -> (Result<PathBuf, String>, bool) {
+    let Err(e) = made else { return (made, true) };
+    let raw = join::spill(work, plan);
+    let whole = !join::left(work);
+    let e = if whole { e } else { format!("{e}. What was recorded is kept in {}, and the next film or Den's page for screenshots tries again", work.display()) };
+    (raw.first().cloned().ok_or(e), whole)
+}
+
+/// Undoes what [`mind_signals`] did to this thread, which everything it starts would have as well.
+fn hear_signals() {
+    // SAFETY: only fills in and uses a set of its own.
+    unsafe {
+        let mut none: libc::sigset_t = std::mem::zeroed();
+        libc::sigemptyset(&raw mut none);
+        libc::pthread_sigmask(libc::SIG_SETMASK, &raw const none, std::ptr::null_mut());
     }
 }
 
@@ -445,13 +480,16 @@ pub fn rescue() -> Vec<PathBuf> {
         let work = e.path();
         // Its keeper lives, or someone else does this already.
         let Some(_mine) = claim(&work) else { continue };
-        if let Some(plan) = std::fs::read(work.join("plan.json")).ok().and_then(|t| serde_json::from_slice::<Plan>(&t).ok()) {
-            match join::make(&work, &plan, true, &mut |_| {}) {
-                Ok(file) => out.push(file),
-                Err(_) => out.extend(join::spill(&work, &plan)),
-            }
+        let plan = std::fs::read(work.join("plan.json")).ok().and_then(|t| serde_json::from_slice::<Plan>(&t).ok());
+        // Without a plan nobody knows what it was to be, but not that it was nothing.
+        let whole = plan.map_or_else(|| !join::left(&work), |plan| {
+            let (made, whole) = saved(join::make(&work, &plan, true, &mut |_| {}), &work, &plan);
+            out.extend(made.ok());
+            whole
+        });
+        if whole {
+            let _ = std::fs::remove_dir_all(&work);
         }
-        let _ = std::fs::remove_dir_all(&work);
     }
     if let Some(file) = out.first() {
         crate::tell("A film that was cut short", &format!("What there was of it is kept: {}", file.file_name().unwrap_or_default().to_string_lossy()), files::thumb(file).ok().as_deref());

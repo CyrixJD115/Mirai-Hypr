@@ -161,6 +161,21 @@ fn main() {
     assert_eq!((kept.extension().unwrap().to_str(), kept.file_stem()), (Some("mkv"), film.file.file_stem()));
     forget("spoil");
 
+    // The disk it was to go to is gone: what was recorded stays, and comes back with the disk.
+    let (videos, away) = (at.join("home/Videos"), at.join("home/away"));
+    let film = record::begin(&area(10.0, 401.0)).unwrap();
+    let works = || std::fs::read_dir(at.join("home/.cache/pawprint")).unwrap().flatten().map(|e| e.path()).filter(|p| p.file_name().is_some_and(|n| n.to_string_lossy().starts_with("film-"))).collect::<Vec<_>>();
+    std::fs::write(works()[0].join("0-0.mkv"), vec![7; 9000]).unwrap();
+    std::fs::rename(&videos, &away).unwrap();
+    std::fs::write(&videos, "in the way").unwrap();
+    let words = record::end(true).unwrap_err();
+    assert!(words.contains("is kept in") && works().len() == 1, "{words}");
+    assert!(record::begin(&area(10.0, 401.0)).unwrap_err().contains("films cannot be kept in"), "and the next one is not begun for nothing");
+    std::fs::remove_file(&videos).unwrap();
+    std::fs::rename(&away, &videos).unwrap();
+    assert_eq!(record::rescue(), [film.file]);
+    assert!(works().is_empty());
+
     // What was left by a keeper that was killed.
     let left = at.join("home/.cache/pawprint/film-1-1");
     std::fs::create_dir_all(&left).unwrap();

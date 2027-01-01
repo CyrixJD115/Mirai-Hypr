@@ -71,6 +71,18 @@ pub(crate) fn talk(c: &mut Command, input: Option<&[u8]>, line: &mut dyn FnMut(&
     });
     let (mut stdout, mut stderr) = (vec![], vec![]);
     loop {
+        // Before each line, too: one that talks all the time would never be asked to stop.
+        if stop.is_some_and(|stop| stop()) {
+            let end = |signal| {
+                // SAFETY: the group is that of our own child, which nobody has waited for yet.
+                unsafe { libc::kill(-(child.id() as i32), signal) };
+            };
+            end(libc::SIGTERM);
+            std::thread::sleep(Duration::from_millis(100));
+            end(libc::SIGKILL); // for one that does not listen
+            let _ = child.wait();
+            return Err(std::io::Error::new(std::io::ErrorKind::Interrupted, "stopped"));
+        }
         match hear.recv_timeout(Duration::from_millis(50)) {
             Ok((true, all)) => stderr = all,
             Ok((false, l)) => {
@@ -79,17 +91,6 @@ pub(crate) fn talk(c: &mut Command, input: Option<&[u8]>, line: &mut dyn FnMut(&
                 stdout.push(b'\n');
             }
             Err(mpsc::RecvTimeoutError::Disconnected) => return Ok(Output { status: child.wait()?, stdout, stderr }),
-            Err(mpsc::RecvTimeoutError::Timeout) if stop.is_some_and(|stop| stop()) => {
-                let end = |signal| {
-                    // SAFETY: the group is that of our own child, which nobody has waited for yet.
-                    unsafe { libc::kill(-(child.id() as i32), signal) };
-                };
-                end(libc::SIGTERM);
-                std::thread::sleep(Duration::from_millis(100));
-                end(libc::SIGKILL); // for one that does not listen
-                let _ = child.wait();
-                return Err(std::io::Error::new(std::io::ErrorKind::Interrupted, "stopped"));
-            }
             Err(_) => {}
         }
     }
@@ -155,8 +156,10 @@ impl Screen {
         if !self.on {
             return format!("hl.monitor({{ output = {}, disabled = true }})", q(&self.name));
         }
+        // One that was never on has no size yet.
+        let mode = if self.width == 0 || self.height == 0 { "preferred".into() } else { format!("{}x{}@{:.2}", self.width, self.height, self.rate) };
         // Hyprland adds to what it was told before, so what is not so is said as well.
-        format!("hl.monitor({{ output = {}, disabled = false, mode = \"{}x{}@{:.2}\", position = \"{}x{}\", scale = {}, transform = {}, vrr = {}, mirror = {} }})", q(&self.name), self.width, self.height, self.rate, self.x, self.y, self.scale, self.turn % 4, u8::from(self.vrr), q(&self.mirror))
+        format!("hl.monitor({{ output = {}, disabled = false, mode = \"{mode}\", position = \"{}x{}\", scale = {}, transform = {}, vrr = {}, mirror = {} }})", q(&self.name), self.x, self.y, self.scale, self.turn % 4, u8::from(self.vrr), q(&self.mirror))
     }
 }
 

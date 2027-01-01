@@ -227,8 +227,7 @@ fn act(words: &[&str], json: bool) -> Result<(), String> {
         }
         ["plugin", "build", name] => plugins::build(name).map(|()| plugins::renew(name)),
         ["plugin", "try", name] => {
-            plugins::build(name)?;
-            plugins::attempt(name).map(|()| println!("{name} works"))
+            plugins::build_and_try(name).map(|()| println!("{name} works"))
         }
         ["plugin", "dev", name] => develop(name),
         ["plugin", "new", name] => plugins::create(name).map(|d| println!("{}", d.display())),
@@ -595,7 +594,7 @@ fn develop(name: &str) -> Result<(), String> {
         let now = newest();
         if now != last {
             last = now;
-            match plugins::build(name).and_then(|()| plugins::attempt(name)) {
+            match plugins::build_and_try(name) {
                 Ok(()) => {
                     plugins::renew(name);
                     println!("{name} works");

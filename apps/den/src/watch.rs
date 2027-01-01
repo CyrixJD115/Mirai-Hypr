@@ -229,8 +229,15 @@ pub fn run() -> Result<(), String> {
     let mut clock = Played { all: Playtime::load(), last: Instant::now() };
     let mut minute = 0;
     games.sync(&mut store, &mut clock, None);
+    let mut lit = false;
+    den_core::screens::never_dark(store.screens(), &mut lit);
     loop {
         let e = events.next(Duration::from_secs(1))?;
+        if e.as_ref().is_some_and(|e| matches!(e.kind, "monitor-add" | "monitor-remove")) {
+            // Hyprland moves the workspaces first.
+            std::thread::sleep(Duration::from_millis(400));
+            den_core::screens::never_dark(Store::open().screens(), &mut lit);
+        }
         games.sync(&mut store, &mut clock, e.as_ref());
         if looked.elapsed() >= Duration::from_secs(15) {
             looked = Instant::now();

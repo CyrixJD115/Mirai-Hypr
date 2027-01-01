@@ -380,7 +380,7 @@ pub fn run(tool: &str, a: &Value, by: &str) -> Option<Said> {
             "plugin" => made(need(a, "name").and_then(plugins::create)),
             _ => Err("kind is addon or plugin".into()),
         },
-        "try_plugin" => need(a, "name").and_then(|n| plugins::build(n).and_then(|()| plugins::attempt(n))).and_then(|()| say(&"it builds and loads".into())),
+        "try_plugin" => need(a, "name").and_then(|n| plugins::build_and_try(n)).and_then(|()| say(&"it builds and loads".into())),
         "check_widgets" => check_widgets(a),
         "read_shell_log" => shell_log(a),
         "test_shell" => test_shell(),

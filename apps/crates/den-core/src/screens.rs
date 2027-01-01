@@ -3,7 +3,7 @@
 
 use crate::hypr;
 use crate::settings::{Kind, Setting, Store};
-use crate::system::{Screen, settle};
+use crate::system::{Plugged, Screen, plugged, settle};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::path::PathBuf;
@@ -66,7 +66,13 @@ pub fn change(all: &mut Vec<Screen>, i: usize, modes: &[Mode], key: &str, v: &Va
     let mut new = all.clone();
     let one = new.get_mut(i).ok_or("there is no such screen")?;
     match key {
-        "on" => one.on = v == true,
+        "on" => {
+            one.on = v == true;
+            // Off since the login it has no size that Hyprland could tell.
+            if one.on && (one.width == 0 || one.height == 0) && let Some(best) = modes.first() {
+                (one.width, one.height, one.rate) = *best;
+            }
+        }
         "size" => {
             let (w, h) = v.as_str().and_then(|t| t.split_once('x')).and_then(|(w, h)| Some((w.parse().ok()?, h.parse().ok()?))).ok_or("that is not a size")?;
             let best = modes.iter().filter(|m| (m.0, m.1) == (w, h)).map(|m| m.2).max_by(f64::total_cmp);
@@ -196,8 +202,10 @@ pub fn watch_over() -> bool {
     if std::env::args_os().nth(1).is_none_or(|a| a != GUARD) {
         return false;
     }
+    // By a clock that nobody can set back.
+    let since = std::time::Instant::now();
     while let Some((_, left)) = tried() {
-        if left.is_zero() {
+        if left.is_zero() || since.elapsed() >= TIME {
             let _ = go_back();
         } else {
             std::thread::sleep(left.min(Duration::from_millis(250)));
@@ -225,9 +233,67 @@ pub fn go_back() -> Result<bool, String> {
     take().map_or(Ok(false), |t| back(&t).map(|()| true))
 }
 
+// Never dark -------------------------------------------------------------------
+
+/// What has to be lit because nothing else shows a picture: somebody switched the
+/// built-in screen off at the desk, and has left the desk. `now` is what is plugged in.
+pub fn to_light(saved: &[Screen], now: &[Plugged]) -> Vec<Screen> {
+    // What Hyprland draws on when there is nothing.
+    let real = || now.iter().filter(|p| !p.now.name.starts_with("FALLBACK"));
+    if real().any(|p| own(&p.now)) {
+        return vec![];
+    }
+    real().map(|p| {
+        let kept = saved.iter().find(|s| s.name == p.now.name && s.width > 0).unwrap_or(&p.now);
+        let (width, height, rate) = if kept.width > 0 { (kept.width, kept.height, kept.rate) } else { p.modes.first().copied().unwrap_or_default() };
+        Screen { on: true, mirror: String::new(), width, height, rate, x: 0, y: 0, ..kept.clone() }
+    }).take(1).collect()
+}
+
+/// For who watches: after the login and whenever a screen comes or goes. `lit` is
+/// whether it had to light one; when there is another again, all is as it was chosen.
+pub fn never_dark(saved: &[Screen], lit: &mut bool) {
+    if saved.iter().all(|s| s.on) || tried().is_some() {
+        return;
+    }
+    let now = plugged();
+    if std::mem::take(lit) && now.iter().filter(|p| own(&p.now)).count() > 1 {
+        let _ = show(saved);
+        return;
+    }
+    let need = to_light(saved, &now);
+    if !need.is_empty() {
+        *lit = show(&need).is_ok();
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_laptop_away_from_its_desk_is_not_dark() {
+        let s = |name: &str, on: bool, width| Screen { name: name.into(), on, width, height: width / 2, rate: 60.0, x: 500, ..Screen::default() };
+        let p = |now: Screen| Plugged { now, title: String::new(), modes: vec![(1920, 1080, 144.0), (1280, 720, 60.0)] };
+        let saved = [s("eDP-1", false, 0), s("DP-1", true, 2560)];
+        assert!(to_light(&saved, &[p(s("eDP-1", false, 0)), p(s("DP-1", true, 2560))]).is_empty(), "the desk has a picture");
+        let lit = to_light(&saved, &[p(s("eDP-1", false, 0)), p(s("FALLBACK", true, 1920))]);
+        assert_eq!(lit.iter().map(|s| (s.name.as_str(), s.on, s.width, s.rate, s.x)).collect::<Vec<_>>(), [("eDP-1", true, 1920, 144.0, 0)]);
+        assert!(to_light(&saved, &[]).is_empty());
+        assert!(Screen { on: true, ..s("X", true, 0) }.lua().contains("mode = \"preferred\""));
+    }
+
+    #[test]
+    fn one_that_was_off_since_the_login_gets_a_size() {
+        let mut all = three();
+        (all[2].on, all[2].width, all[2].height) = (false, 0, 0);
+        change(&mut all, 2, &[(2560, 1440, 120.0), (1920, 1080, 60.0)], "on", &json!(true)).unwrap();
+        assert_eq!((all[2].width, all[2].rate), (2560, 120.0));
+        let mut at = places(&all);
+        at.sort_unstable();
+        at.dedup();
+        assert_eq!(at.len(), 3, "none lies on another: {all:?}");
+    }
 
     fn three() -> Vec<Screen> {
         let s = |name: &str, x, width, height| Screen { name: name.into(), x, width, height, ..Screen::default() };

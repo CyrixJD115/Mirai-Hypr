@@ -144,7 +144,10 @@ impl<T: Default> Side<T> {
         self.change(|h| {
             h.turned += 1;
             self.take(h, read);
-            (h.busy, h.searching) = (String::new(), false);
+            // Once this one was stopped, another may be at it already.
+            if Arc::ptr_eq(&h.stop, &stop) {
+                (h.busy, h.searching) = (String::new(), false);
+            }
         });
         (!stopped).then_some(done)
     }

@@ -200,30 +200,31 @@ fn trouble(text: &str) -> String {
     line.trim().chars().take(300).collect()
 }
 
-/// Build it for the Hyprland that runs now. Takes a while.
+/// Build it for the Hyprland that runs now, and let it prove itself if it is not ours. Takes a while.
 pub fn build(name: &str) -> Result<(), String> {
     build_heard(name, &Nobody)
 }
 
 pub fn build_heard(name: &str, ear: &dyn Ear) -> Result<(), String> {
-    make(&find(name)?, ear)
+    let p = find(name)?;
+    make(&p, ear)?;
+    if p.from == From::FurArchy { Ok(()) } else { attempt_heard(name, ear) }
 }
 
-/// The slow half of [`switch`]: build it if it must be, and let it prove itself
-/// if it is not ours.
+/// The same, and it proves itself also when it is ours.
+pub fn build_and_try(name: &str) -> Result<(), String> {
+    make(&find(name)?, &Nobody)?;
+    attempt(name)
+}
+
+/// The slow half of [`switch`]: build it if it must be.
 pub fn ready(name: &str, on: bool) -> Result<(), String> {
     ready_heard(name, on, &Nobody)
 }
 
 pub fn ready_heard(name: &str, on: bool, ear: &dyn Ear) -> Result<(), String> {
     let p = find(name)?;
-    if on && (!p.fits || p.held || p.stale) {
-        make(&p, ear)?;
-        if p.from != From::FurArchy {
-            attempt_heard(name, ear)?;
-        }
-    }
-    Ok(())
+    if on && (!p.fits || p.held || p.stale) { build_heard(name, ear) } else { Ok(()) }
 }
 
 pub fn switch(s: &mut Store, name: &str, on: bool) -> Result<(), String> {
@@ -275,8 +276,17 @@ fn make(p: &Plugin, ear: &dyn Ear) -> Result<(), String> {
     keep("now", stamp.as_bytes())?;
     keep("for", version.as_bytes())?;
     keep("options", &serde_json::to_vec_pretty(&options(&p.source, name)).expect("plain data"))?;
-    let _ = std::fs::remove_file(plugin_dir().join(format!("{name}.trying")));
+    // Until it has proved itself it counts as one that took a Hyprland along: den.lua leaves it out, and the
+    // switch builds and tries it again.
+    if p.from == From::FurArchy { let _ = std::fs::remove_file(trying(name)); } else { keep("trying", UNTRIED.as_bytes())?; }
     Ok(())
+}
+
+/// Stands where den.lua notes which Hyprland is trying a plugin.
+const UNTRIED: &str = "untried";
+
+fn trying(name: &str) -> PathBuf {
+    plugin_dir().join(format!("{name}.trying"))
 }
 
 /// How it stands with the window effects, for people, and whether they need a build.
@@ -438,6 +448,9 @@ pub fn attempt_heard(name: &str, ear: &dyn Ear) -> Result<(), String> {
         answer
     });
     let _ = std::fs::remove_file(&config);
+    if result.is_ok() && std::fs::read_to_string(trying(name)).is_ok_and(|t| t.trim() == UNTRIED) {
+        let _ = std::fs::remove_file(trying(name));
+    }
     result
 }
 

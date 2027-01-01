@@ -1021,9 +1021,18 @@ impl Store {
     /// when saving fails, before printing an ID or reporting a successful undo.
     pub fn flush_checked(&mut self) -> Result<(), String> {
         let text = |v: &dyn erased::Json| v.text();
-        let keep = |path: PathBuf, text: Vec<u8>| {
+        let trouble = std::cell::RefCell::new(None::<String>);
+        let missed = std::cell::Cell::new([false; 8]);
+        // What could not be written is said, and stays to be written.
+        let failed = |part: usize, words: String| {
+            let mut all = missed.get();
+            all[part] = true;
+            missed.set(all);
+            trouble.borrow_mut().get_or_insert(words);
+        };
+        let keep = |part: usize, path: PathBuf, text: Vec<u8>| {
             if let Err(e) = desktop::write(&path, &text) {
-                eprintln!("den: {}: {e}", path.display());
+                failed(part, format!("{}: {e}", path.display()));
             }
         };
         let was = std::mem::take(&mut self.unsaved);
@@ -1037,19 +1046,19 @@ impl Store {
             self.join(&was);
         }
         if was[SHELL] {
-            keep(self.shell_file(), text(&self.shell));
+            keep(SHELL, self.shell_file(), text(&self.shell));
         }
         if was[DESKTOP] {
             // Only our keys: the shell keeps others there.
             let set: Vec<(&str, Value)> = self.desktop.iter().map(|(k, v)| (k.as_str(), v.clone())).collect();
             if let Err(e) = desktop::change(&self.desktop_file(), &set) {
-                eprintln!("den: {e}");
+                failed(DESKTOP, e.to_string());
             }
         }
         if was[DESK] {
-            keep(self.desk_file(), text(&self.desk));
+            keep(DESK, self.desk_file(), text(&self.desk));
             let folders = [self.config.join("furarchy/themes"), theme::folders()[1].clone()];
-            keep(self.lua_file(), self.desk.lua(&theme::palette_of(&folders, &self.theme())).into_bytes());
+            keep(DESK, self.lua_file(), self.desk.lua(&theme::palette_of(&folders, &self.theme())).into_bytes());
         }
         let layout = if was[WIDGETS] {
             desktop::write(&self.widgets_file(), &text(&self.widgets)).map_err(|e| format!("widgets.json: {e}"))
@@ -1058,20 +1067,26 @@ impl Store {
             layout.and(desktop::write(&self.panels_file(), &text(&self.panels)).map_err(|e| format!("panels.json: {e}")))
         } else { layout };
         if was[AGENTS] {
-            keep(self.agents_file(), text(&self.policy));
+            keep(AGENTS, self.agents_file(), text(&self.policy));
         }
         if was[REACTIONS] {
-            keep(self.reactions_file(), text(&self.reactions));
+            keep(REACTIONS, self.reactions_file(), text(&self.reactions));
         }
         if was[HISTORY] && layout.is_ok() {
-            keep(self.history_file(), text(&self.history));
+            keep(HISTORY, self.history_file(), text(&self.history));
         }
         if was[WIDGETS] { self.widget_lock = None; }
         if was[PANELS] { self.panel_lock = None; }
-        if was != [false; 8] {
-            self.seen = self.stamps();
+        let now = self.stamps();
+        if self.seen.len() == now.len() {
+            // Only what was written here is known. What another program wrote meanwhile is still to be read.
+            (0..now.len()).filter(|i| was[*i]).for_each(|i| self.seen[i] = now[i]);
+        } else if was != [false; 8] {
+            self.seen = now;
         }
         drop(lock);
+        let (trouble, missed) = (trouble.into_inner(), missed.get());
+        (0..missed.len()).filter(|i| missed[*i]).for_each(|i| self.unsaved[i] = true);
         if std::mem::take(&mut self.redress) && self.live {
             let folders = [self.config.join("furarchy/themes"), theme::folders()[1].clone()];
             if let Some(pack) = packs::resolve(&folders, &self.theme()) {
@@ -1089,7 +1104,7 @@ impl Store {
         if layout.is_err() {
             self.seen.clear(); // reload the last successful edit on the next poll
         }
-        layout
+        layout.and(trouble.map_or(Ok(()), Err))
     }
 
     /// Take over the shortcuts, for a desktop that starts with Den.
@@ -1275,8 +1290,35 @@ mod tests {
         c.undo().unwrap();
         c.flush();
         a.flush();
-        let d = Store::at(d.join("config"), d.join("state"), false);
+        let (config, state) = (d.join("config"), d.join("state"));
+        let d = Store::at(config.clone(), state.clone(), false);
         assert_eq!((d.past().len(), d.is_set("hypr:general:gaps_out")), (6, false));
+        // One writes a file while the other has something to save in another file, and then something in that one.
+        let (mut a, mut b) = (d, Store::at(config.clone(), state.clone(), false));
+        a.set("desktop:motionFps", json!(45)).unwrap();
+        b.set("hypr:general:border_size", json!(7)).unwrap();
+        b.flush();
+        a.flush();
+        assert!(a.is_stale(), "what the other wrote is still to be read");
+        a.set("hypr:decoration:rounding", json!(3)).unwrap();
+        a.flush();
+        let c = Store::at(config, state, false);
+        assert_eq!((c.get("hypr:general:border_size"), c.get("hypr:decoration:rounding"), c.get("desktop:motionFps")), (json!(7), json!(3), json!(45)));
+    }
+
+    #[test]
+    fn what_cannot_be_written_is_said_and_kept() {
+        let (mut s, d) = store("full");
+        s.set("desktop:motionFps", json!(50)).unwrap();
+        s.flush_checked().unwrap();
+        s.set("shell:bar.swapSides", json!(true)).unwrap();
+        let file = d.join("config/furarchy/shell/config.json");
+        let _ = std::fs::remove_file(&file);
+        std::fs::create_dir_all(file.join("in the way")).unwrap();
+        assert!(s.flush_checked().unwrap_err().contains("config.json") && !s.is_saved());
+        std::fs::remove_dir_all(&file).unwrap();
+        s.flush_checked().unwrap();
+        assert!(s.is_saved() && Store::at(d.join("config"), d.join("state"), false).get("shell:bar.swapSides") == json!(true));
     }
 
     #[test]

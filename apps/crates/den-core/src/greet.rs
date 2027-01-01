@@ -288,6 +288,20 @@ fn put(text: &str, key: &str, value: &str) -> String {
     out.join("\n") + "\n"
 }
 
+/// Plymouth's file with another theme, and everything else that stands there.
+fn with_splash(old: &str, theme: &str) -> String {
+    if old.lines().any(|l| l.split_once('=').is_some_and(|(k, _)| k.trim() == "Theme")) {
+        return put(old, "Theme", theme);
+    }
+    let mut out: Vec<String> = old.lines().map(str::to_owned).collect();
+    let at = out.iter().position(|l| l.trim() == "[Daemon]").unwrap_or_else(|| {
+        out.push("[Daemon]".into());
+        out.len() - 1
+    });
+    out.insert(at + 1, format!("Theme={theme}"));
+    out.join("\n") + "\n"
+}
+
 fn run(program: &str, args: &[&str]) -> Result<(), String> {
     let out = Command::new(program).args(args).env("PATH", "/usr/bin").output().map_err(|e| format!("{program}: {e}"))?;
     if out.status.success() {
@@ -367,7 +381,7 @@ pub fn apply(root: &Path, w: &Wish) -> Result<(), String> {
     if let Some(s) = &w.splash {
         let file = root.join(SPLASH_FILE);
         let old = std::fs::read_to_string(&file).unwrap_or_default();
-        let new = if old.lines().any(|l| l.starts_with("Theme=")) { put(&old, "Theme", s) } else { format!("[Daemon]\nTheme={s}\n") };
+        let new = with_splash(&old, s);
         write(file.clone(), &new)?;
         if real && let Err(e) = run("mkinitcpio", &["-P"]) {
             write(file, &old)?;
@@ -380,6 +394,13 @@ pub fn apply(root: &Path, w: &Wish) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_start_picture_leaves_the_rest_of_the_file() {
+        assert_eq!(with_splash("", "fox"), "[Daemon]\nTheme=fox\n");
+        assert_eq!(with_splash("[Daemon]\nShowDelay=0\n", "fox"), "[Daemon]\nTheme=fox\nShowDelay=0\n");
+        assert_eq!(with_splash("# mine\n[Daemon]\nTheme = bgrt\nShowDelay=5\n", "fox"), "# mine\n[Daemon]\nTheme=fox\nShowDelay=5\n");
+    }
 
     #[test]
     fn a_design_and_its_colours() {

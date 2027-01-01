@@ -6,8 +6,10 @@ use crate::desk::Place;
 use crate::keep;
 use serde::{Deserialize, Serialize};
 use std::io::{BufRead, BufReader, Read};
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 
 /// How the pieces belong together. It stands beside them, so that a film can still be
 /// made when its keeper is gone.
@@ -56,10 +58,22 @@ pub fn kind(name: &str) -> Option<Video> {
     }
 }
 
+/// Somebody does not want to wait for the end: ffmpeg stops, and what was recorded stays as it is.
+pub static ENOUGH: AtomicBool = AtomicBool::new(false);
+
 /// Runs ffmpeg. `total` is how many seconds will come out, if that is known.
 fn ffmpeg(args: &[String], total: f64, done: &mut dyn FnMut(f64)) -> Result<(), String> {
-    let mut child = Command::new("ffmpeg").args(["-nostdin", "-v", "error", "-y", "-progress", "pipe:1", "-nostats"]).args(args)
-        .stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().map_err(|e| crate::missing("ffmpeg", &e))?;
+    let mut c = Command::new("ffmpeg");
+    c.args(["-nostdin", "-v", "error", "-y", "-progress", "pipe:1", "-nostats"]).args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    // SAFETY: only a call that is allowed between fork and exec. Without us nobody would take what
+    // it makes, and the next one to find the pieces would write beside it.
+    unsafe {
+        c.pre_exec(|| {
+            libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL);
+            Ok(())
+        });
+    }
+    let mut child = c.spawn().map_err(|e| crate::missing("ffmpeg", &e))?;
     let mut err = child.stderr.take().ok_or("no way out")?;
     let words = std::thread::spawn(move || {
         let mut all = vec![];
@@ -69,6 +83,10 @@ fn ffmpeg(args: &[String], total: f64, done: &mut dyn FnMut(f64)) -> Result<(), 
     for line in BufReader::new(child.stdout.take().ok_or("no way out")?).lines().map_while(Result::ok) {
         if let Some(at) = line.strip_prefix("out_time_us=").and_then(|t| t.parse::<f64>().ok()).filter(|_| total > 0.0) {
             done((at / 1e6 / total).clamp(0.0, 1.0));
+        }
+        if ENOUGH.load(Relaxed) {
+            let _ = child.kill();
+            break;
         }
     }
     let fine = child.wait().is_ok_and(|s| s.success());
@@ -228,15 +246,26 @@ pub fn make(work: &Path, plan: &Plan, sound: bool, done: &mut dyn FnMut(f64)) ->
     made.and_then(|()| settle(&to, &plan.file)).inspect_err(|_| { let _ = std::fs::remove_file(&to); })
 }
 
+fn raw(work: &Path) -> Vec<PathBuf> {
+    let mut all: Vec<PathBuf> = std::fs::read_dir(work).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "mkv") && p.metadata().is_ok_and(|m| m.len() > 4096)).collect();
+    all.sort();
+    all
+}
+
+/// Whether something that was recorded is nowhere else: then its folder stays.
+pub fn left(work: &Path) -> bool {
+    !raw(work).is_empty()
+}
+
 /// What was recorded as it is, when nothing can be made of it.
 pub fn spill(work: &Path, plan: &Plan) -> Vec<PathBuf> {
-    let mut raw: Vec<PathBuf> = std::fs::read_dir(work).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "mkv") && p.metadata().is_ok_and(|m| m.len() > 4096)).collect();
-    raw.sort();
+    let _ = std::fs::remove_file(work.join("whole.mkv"));
+    let raw = raw(work);
     let (dir, stem) = (plan.file.parent().unwrap_or(Path::new("/")), plan.file.file_stem().unwrap_or_default());
     raw.iter().filter_map(|from| {
         let to = keep::free(dir, Path::new(stem), "mkv").ok()?;
-        // The cache may be on another disk.
-        if std::fs::rename(from, &to).is_ok() || std::fs::copy(from, &to).is_ok() {
+        // The cache may be on another disk. What is there twice goes here, so that `left` knows.
+        if std::fs::rename(from, &to).is_ok() || std::fs::copy(from, &to).is_ok_and(|_| std::fs::remove_file(from).is_ok()) {
             return Some(to);
         }
         let _ = std::fs::remove_file(&to);

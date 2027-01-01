@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
 use std::path::PathBuf;
 use std::process::{ExitCode, Stdio};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError, mpsc};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, mpsc};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -126,9 +126,16 @@ fn save(shared: &Shared, touched: &mpsc::Receiver<()>) {
                 written = Instant::now();
             }
         }
-        shared.lock().store.flush();
+        // Said where the change was made; on a terminal nobody looks.
+        let done = shared.lock().store.flush_checked();
+        if let (Err(e), Some(rt)) = (done, WINDOW.get()) {
+            rt.emit("say", format!("This could not be saved: {e}"));
+        }
     }
 }
+
+/// For who has something to say without being asked.
+static WINDOW: OnceLock<Handle> = OnceLock::new();
 
 fn main() -> ExitCode {
     // Started by itself, to put back screens that nobody can see.
@@ -157,6 +164,7 @@ fn main() -> ExitCode {
         // Pages that watch something take a worker for as long as they are open.
         .background_limits(8, 64)
         .begin(move |rt| {
+            let _ = WINDOW.set(rt.clone());
             rings.begin(rt);
             let mut den = began.lock();
             den.pages = all;
