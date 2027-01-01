@@ -288,6 +288,9 @@ class Installer(unittest.TestCase):
         legacy = (self.data / "applications/den.desktop").read_text()
         self.assertIn(f'Exec="{self.bin}/den" legacy\n', legacy)
         self.assertIn("NoDisplay=true", legacy)
+        pawprint = (self.data / "applications/pawprint.desktop").read_text()
+        self.assertIn(f'Exec="{self.bin}/pawprint" home\n', pawprint)
+        self.assertNotIn("NoDisplay", pawprint)
 
     def test_existing_config_upgrade_and_recovery(self):
         self.lua.parent.mkdir(parents=True)

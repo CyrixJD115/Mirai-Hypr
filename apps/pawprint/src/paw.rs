@@ -4,11 +4,10 @@
 use crate::files::Files;
 use crate::film;
 use crate::home;
-use crate::look;
 use crate::sheet::Sheet;
 use crate::still::{self, Later};
 use den_core::settings::Store;
-use den_core::{hypr, light, theme};
+use den_core::{hypr, light, look, theme};
 use paw_core::call::{self, Call, Goal, Next};
 use paw_core::choice::{self, Then};
 use paw_core::paint::{Fonts, Frame, Mark};

@@ -105,6 +105,11 @@ mod tests {
             assert_eq!(listed.iter().filter(|l| *l == name).count(), 1, "{name}");
         }
         assert_eq!(all.len(), listed.len());
+        // Two of one name, and QML takes the one that the page did not mean.
+        let qml = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("qml");
+        for f in qml.join("pages").read_dir().unwrap().flatten() {
+            assert!(!qml.join(f.file_name()).exists(), "{} is in qml as well", f.file_name().display());
+        }
         for e in nav::all() {
             if let How::Own(file, ..) = e.how {
                 assert!(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("qml/pages/{file}.qml")).is_file(), "{file}");

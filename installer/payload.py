@@ -19,10 +19,12 @@ BINS = ("den", "mirai-den", "lupus-guard", "pawprint", "fyzen-explorer", "skulk"
 ENTRIES = {
     "den": ("Mirai Den Legacy", "The window from before Mirai Den", "Settings;", "settings;den;"),
     "lupus-guard": ("Lupus Guard", "Offline 2FA codes", "System;Security;", "2fa;totp;otp;code;authenticator;mfa;"),
-    "pawprint": ("Pawprint", "Take a picture of the screen and mark it up", "Graphics;", "screenshot;capture;annotate;ocr;snip;"),
+    "pawprint": ("Pawprint", "Pictures and films of the screen, and the words in them", "Graphics;", "screenshot;capture;record;screencast;video;annotate;blur;ocr;text;qr;snip;"),
 }
-# Their windows are there, but nobody has to see them in a menu.
-QUIET = {"den": " legacy"}
+# What a launcher starts besides the program itself.
+WORDS = {"den": " legacy", "pawprint": " home"}
+# The window is there, but nobody has to see it in a menu.
+QUIET = ("den",)
 # From repositories of their own, as submodules here.
 FYZEN, RT = "apps/fyzen-explorer", "apps/rt"
 OTHERS = {FYZEN: "Fyzen Explorer", RT: "Rt"}
@@ -171,7 +173,7 @@ def launchers(paths):
         files[name + ".png"] = File((APPS / name / "icon.png").read_bytes())
         files[name + ".desktop"] = File((
             f"[Desktop Entry]\nType=Application\nName={title}\nComment={description}\n"
-            f"Exec={desktop_exec(paths[name])}{QUIET.get(name, '')}\nIcon={name}\nCategories={categories}\n"
+            f"Exec={desktop_exec(paths[name])}{WORDS.get(name, '')}\nIcon={name}\nCategories={categories}\n"
             f"Keywords={keywords}\nStartupWMClass={name}\n" + "NoDisplay=true\n" * (name in QUIET)
         ).encode())
     for name, (app_id, folder, icon) in NATIVE.items():

@@ -194,7 +194,7 @@ Window {
             width: parent?.width ?? 0
             sourceComponent: over_.what === "found" ? words : asked
             Component { id: asked; Ask { win: root } }
-            Component { id: words; Found { win: root; found: root.found; busy: root.found === null } }
+            Component { id: words; Wording { win: root; found: root.found; busy: root.found === null } }
         }
     }
     Shortcut { sequence: "Escape"; enabled: root.modal !== ""; onActivated: root.modal = "" }

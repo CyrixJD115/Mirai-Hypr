@@ -4,7 +4,6 @@
 mod files;
 mod film;
 mod home;
-mod look;
 mod paw;
 mod sheet;
 mod still;

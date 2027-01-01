@@ -13,10 +13,7 @@ fn main() {
     // The font for reading comes with the shell. `Look` loads it when the style needs
     // it: as .ttf Rt would do so at once, and Qt then smooths all letters in grey.
     for cut in ["Light", "Regular", "Medium", "Bold"] {
-        let font = format!("../../shell/assets/fonts/SpaceGrotesk-{cut}.ttf");
-        if Path::new(&font).exists() {
-            app = app.file(font, &format!("art/SpaceGrotesk-{cut}.font"));
-        }
+        app = app.file(format!("../../shell/assets/fonts/SpaceGrotesk-{cut}.ttf"), &format!("art/SpaceGrotesk-{cut}.font"));
     }
     let mut all: Vec<_> = den.read_dir().expect("Den's window").flatten().filter(|f| f.path().is_file()).collect();
     all.sort_by_key(|f| f.file_name());
@@ -25,6 +22,8 @@ fn main() {
         if name.ends_with(".frag") {
             app = app.file(f.path(), &format!("art/{name}"));
         } else if name != "Main.qml" && (name.ends_with(".qml") || name == "qmldir") {
+            // Two of one name, and QML takes the other one.
+            assert!(!Path::new("qml").join(&name).exists(), "qml/{name} is a name that Den's pieces have already");
             app = app.file(f.path(), &format!("den/{name}"));
         }
     }

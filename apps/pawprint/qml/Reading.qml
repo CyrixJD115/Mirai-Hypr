@@ -34,7 +34,7 @@ FocusScope {
                     Small { mono: true; color: Look.dim; text: (root.o.w ?? 0) + " × " + (root.o.h ?? 0) }
                 }
             }
-            Found { win: root.win; found: root.o.found ?? null; busy: root.o.busy ?? false; most: Math.max(140, root.height - 330) }
+            Wording { win: root.win; found: root.o.found ?? null; busy: root.o.busy ?? false; most: Math.max(140, root.height - 330) }
         }
     }
     Row {

@@ -1,1 +1,0 @@
-../../mirai/qml/backdrop.frag
