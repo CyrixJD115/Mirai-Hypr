@@ -10,8 +10,8 @@ panel, a screen or all of them. Everything happens on this computer.
 shell": **Den → Screenshots** offers the new shortcut, says what it replaces, and moves the restart to
 **Super+Ctrl+Shift+R** when you add it. The other shortcuts are there too, one press each.
 
-**Super+Shift+S** and **Super+Print** open it. **Print** alone still copies an area at once, without a window. The right mouse button hands the
-cut-out to Pawprint.
+**Print**, **Super+Print** and **Super+Shift+S** open it. The shell's own quick selector, which copies an area at once,
+has no keys any more; **Den → Shortcuts** still offers it as "Screenshot".
 
 ## The windows
 

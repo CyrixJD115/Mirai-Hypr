@@ -125,7 +125,7 @@ choose one. **Theme Studio** makes new ones, from a picture or [with an AI of yo
 | **Super+E** | Files | **Super+A** | Left sidebar |
 | **Super+Return** | Terminal | **Super+Tab** | Workspaces |
 | **Super+.** | Island | **Super+/** | All shortcuts |
-| **Print** | Copy an area of the screen | **Super+Shift+R** | Record it, and end the film |
+| **Print** | Take an area, a window or a panel | **Super+Shift+R** | Record it, and end the film |
 
 Change them in **Den → Shortcuts**. An existing Hyprland setup keeps its own.
 

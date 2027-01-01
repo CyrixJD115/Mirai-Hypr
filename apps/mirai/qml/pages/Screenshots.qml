@@ -222,7 +222,7 @@ Page {
     Words {
         width: parent.width - 36; x: 18
         opacity: Look.ramp(0.3, 0.8, root.win.part(10))
-        text: "Print alone still copies an area at once, without a window; the right mouse button hands it to Pawprint instead. In a terminal and for scripts: pawprint --help."
+        text: "Drag an area, then Ctrl+C copies it, Ctrl+S saves it and Ctrl+E opens the editor. In a terminal and for scripts: pawprint --help."
         color: Look.dim; size: 11; wrapMode: Text.WordWrap; lineHeight: 1.25
     }
 }

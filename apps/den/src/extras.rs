@@ -126,7 +126,7 @@ fn shots<'a>(den: &'a Den, out: Column<'a, M>) -> Column<'a, M> {
     out.push(arrive(k, a, column![title("Pawprint", k), gap(9), card(k, ways)])).push(gap(18)).push(sections(den, "shots", 2)).push(gap(18))
         .push(arrive(k, b, card(j, column![
             small("Arrows, boxes, a pen, text and numbers; hide what others shall not read; cut, and put it in a frame of the theme's colours. Keys 1 to 8 choose a tool, Enter copies.", j),
-            small("Print alone still copies an area at once, without the editor.", j),
+            small("On a new desktop Print, Super+Print and Super+Shift+S open it.", j),
         ].spacing(8))))
 }
 

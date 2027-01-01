@@ -241,7 +241,7 @@ pub fn default_binds() -> Vec<Bind> {
         b("SUPER + period", "Panels", "Island", panel("furarchy:island")),
         b("SUPER + SHIFT + S", "Tools", "Choose an area, a window or a panel", run("pawprint")),
         b("SUPER + Print", "Tools", "Choose an area, a window or a panel", run("pawprint")),
-        b("Print", "Tools", "Screenshot", panel("quickshell:regionScreenshot")),
+        b("Print", "Tools", "Choose an area, a window or a panel", run("pawprint")),
         b(RECORD.keys, "Tools", RECORD.name, run(RECORD.command)),
         b("SUPER + Escape", "Session", "Power menu", panel("quickshell:sessionToggle")),
         b("SUPER + CTRL + L", "Session", "Lock", panel("quickshell:lock")),
