@@ -141,8 +141,8 @@ all in one go. Compare only within one table: another day the computer is busier
 | Scrolling | 11.1 %, nothing late | 13.7 %, nothing late |
 | Changing pages | 13.4 % | 14.4 % |
 
-- Not reached: the first frame takes twice as long as in the old Den, about what it was before the other pages came.
-  The time goes into starting Qt and reading the window's QML; the pages themselves are read when they are opened.
+- The first frame came twice as late as in the old Den. Since then the window shows itself before its page is made, and a
+  page is read when it is opened: 236 ms instead of 292 ms, measured in one go. What is left is starting Qt itself.
 
 **Stage 1, 2026-12-29**
 
