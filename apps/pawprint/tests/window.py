@@ -40,6 +40,10 @@ def choose():
         lit = [l.split("SAID ")[1] for l in log.splitlines() if "SAID " in l]
         check("without a mouse: from one thing to the next, and a screen made smaller", lit[0].startswith("window fox@den") and lit[1] == "window Mirai Den" and lit[2].startswith("window The quick") and lit[3] == "window Mirai Den" and lit[5].startswith('{"x":0,"y":0,"w":950,'), log)
 
+        # The one below is covered: it is asked for by itself, by what Wayland knows it by.
+        d.run(program, ['hand.tap("desk", 100, 200)', "0", "0", "0"])
+        check("a covered window is asked for alone", "-T" in d.asked("grim") and "0xa1" in d.asked("grim"), d.asked("grim"))
+
         # Over both screens: from 700,100 to 1400,400.
         DRAG = 'const s = hand.find("shade DP-4"); hand.over(s, 700, 100); chooser.press(700, 100, "new", 0); chooser.drag(1100, 300, 0); chooser.drag(1400, 400, 0); chooser.release(1400, 400)'
         code, log = d.run(program, [DRAG, "0", HOLE, key("Right"), key("Shift+Down"), key("Alt+Left"), HOLE, 'hand.tap("width")', 'hand.type("640")', key("Return"), key("Escape"), say('"typing " + (activeFocusItem.text !== undefined)'), HOLE, 'hand.tap("copy")', "0", "0"])

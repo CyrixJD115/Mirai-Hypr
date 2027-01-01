@@ -145,7 +145,12 @@ FocusScope {
             id: drop
             anchors.fill: parent
             onEntered: d => d.accepted = d.hasUrls || d.hasImage
-            onDropped: d => { const u = d.urls.find(u => /^file:/.test(u) && /\.(png|jpe?g|webp)$/i.test(u)); if (u) root.replace("bring", decodeURIComponent(String(u).replace(/^file:\/\//, ""))); else root.win.say("That is no picture", true) }
+            onDropped: d => {
+                // Qt asks the desktop's portal for the files, and without one it gives none. Most send them as words too.
+                const all = d.urls.length ? d.urls : d.text.split(/\r?\n/);
+                const u = all.find(u => /^file:/.test(u) && /\.(png|jpe?g|webp)$/i.test(u));
+                if (u) root.replace("bring", decodeURIComponent(String(u).replace(/^file:\/\//, ""))); else root.win.say("That is no picture", true);
+            }
         }
         Rectangle { anchors { fill: parent; margins: 8 } color: Look.fade(Look.accent, 0.06); border { width: 2; color: Look.accent } radius: Look.round(16); opacity: drop.containsDrag ? 1 : 0; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: Look.quick } } }
     }
@@ -367,10 +372,27 @@ FocusScope {
             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
             spacing: 4
             Press { objectName: "words"; glyph: "\u{F113D}"; words: root.width > 1120 ? "Words" : ""; hint: words ? "" : "Copy the words in it"; enabled: !root.busy && ((Rt.state.can?.words || Rt.state.can?.codes) ?? false); onClicked: root.read() }
-            Press { objectName: "hand"; glyph: "\u{F01DB}"; hint: "Drag it into another window"; enabled: !root.busy
+            Press {
+                id: dots
+                objectName: "hand"
+                glyph: "\u{F01DB}"; hint: "Drag it into another window"; enabled: !root.busy
+                onClicked: root.win.say("Hold it and drag it into the other window")
                 Drag.dragType: Drag.Automatic; Drag.supportedActions: Qt.CopyAction
-                DragHandler { target: null; onActiveChanged: if (active) root.win.ask("out", { to: "hand" }).then(r => { if (!r) return; parent.Drag.mimeData = { "text/uri-list": "file://" + encodeURI(r.file) + "\r\n" }; parent.Drag.imageSource = "file://" + root.sheet.file; parent.Drag.startDrag(Qt.CopyAction) }) }
-                onClicked: root.win.say("Hold it and drag it into the other window") }
+                Drag.imageSourceSize: Qt.size(240, 160)
+                Drag.onDragFinished: Drag.active = false
+                DragHandler {
+                    id: pulled
+                    target: null
+                    // First it has to be a file. Who has let go by then gets nothing.
+                    onActiveChanged: if (active) root.win.ask("out", { to: "hand" }).then(r => {
+                        if (!r || !pulled.active) return;
+                        const at = "file://" + encodeURI(r.file);
+                        dots.Drag.mimeData = { "text/uri-list": at + "\r\n", "text/plain": at };
+                        dots.Drag.imageSource = "file://" + root.sheet.file;
+                        dots.Drag.active = true;
+                    })
+                }
+            }
             Press { objectName: "folder"; visible: root.file !== ""; glyph: "\u{F0DCF}"; hint: "Show it in its folder"; onClicked: root.win.ask("folder", root.file) }
             Press { objectName: "path"; visible: root.file !== ""; glyph: "\u{F0339}"; hint: "Copy its path"; onClicked: root.win.ask("words.copy", root.file).then(() => root.win.say("The path is copied")) }
             Press { objectName: "save as"; glyph: "\u{F0CFC}"; words: root.width > 1020 ? "Save as" : ""; hint: words ? "" : "Save as · Ctrl Shift S"; enabled: !root.busy; onClicked: root.saveAs() }

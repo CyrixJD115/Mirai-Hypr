@@ -106,6 +106,13 @@ impl Still {
         Ok((im, scale))
     }
 
+    /// Does something lie above this window? What is on top comes first.
+    pub fn covered(&self, id: &str) -> bool {
+        let Some(at) = self.desk.things.iter().position(|t| t.id == id) else { return false };
+        let place = self.desk.things[at].place;
+        self.desk.things[..at].iter().any(|t| t.place.within(&place).is_some())
+    }
+
     /// The colour at a place of the desk.
     pub fn color(&self, x: f64, y: f64) -> Option<[u8; 3]> {
         let (p, im) = self.parts.iter().find(|(p, _)| p.has(x, y))?;
