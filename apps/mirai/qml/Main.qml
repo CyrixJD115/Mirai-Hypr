@@ -128,7 +128,12 @@ Window {
             else if (name === "say") root.say(data, true);
         }
     }
-    Component.onCompleted: { behind.enter(); arrive() }
+    // The window stands first. Its page glides in anyway, and is read and made after the first picture.
+    property bool drawn: false
+    onDrawnChanged: { body.load(); arrive() }
+    Connections { target: root; enabled: !root.drawn; function onFrameSwapped() { root.drawn = true } }
+    Timer { running: !root.drawn; interval: 250; onTriggered: root.drawn = true } // should nobody see it yet
+    Component.onCompleted: { behind.enter(); if (Look.opening) clock = 0 }
 
     // ---- over the page ----
 
@@ -266,15 +271,10 @@ Window {
                 Loader {
                     id: body
                     width: parent.width
-                    // A page of its own is a file in `pages`; the others are made here.
-                    readonly property string what: root.here.file || (["panels", "about", "home", ""].includes(root.here.kind) ? root.here.kind : "rows")
-                    function load() { if (root.here.file) setSource("pages/" + root.here.file + ".qml", { win: root }); else sourceComponent = ({ panels: panels, about: about, home: home, rows: rows })[what] ?? null }
+                    // By its file, so that a page is read when it is opened and not with the window.
+                    readonly property string what: root.here.file ? "pages/" + root.here.file : ({ panels: "PanelsPage", about: "About", home: "Home" })[root.here.kind] ?? (root.here.kind ? "Rows" : "")
+                    function load() { if (root.drawn) setSource(what ? what + ".qml" : "", { win: root }) }
                     onWhatChanged: load()
-                    Component.onCompleted: load()
-                    Component { id: rows; Rows { win: root } }
-                    Component { id: panels; PanelsPage { win: root } }
-                    Component { id: about; About { win: root } }
-                    Component { id: home; Home { win: root } }
                 }
             }
         }
@@ -307,10 +307,15 @@ Window {
                 y: Math.max(40, (parent.height - height) * 0.42)
                 width: Math.min(modal.what === "past" ? 620 : modal.what === "ask" ? 440 : 520, parent.width - 40); height: inside.height + 48
                 MouseArea { anchors.fill: parent }
-                Loader { id: inside; x: 24; y: 24; width: parent.width - 48; active: modal.visible; sourceComponent: modal.what === "past" ? past : modal.what === "ask" ? asked : finder }
-                Component { id: finder; Finder { win: root } }
-                Component { id: past; Past { win: root } }
-                Component { id: asked; Ask { win: root } }
+                Loader {
+                    id: inside
+                    x: 24; y: 24; width: parent.width - 48
+                    active: modal.visible
+                    readonly property string what: ({ past: "Past", ask: "Ask" })[modal.what] ?? "Finder"
+                    onWhatChanged: load()
+                    Component.onCompleted: load()
+                    function load() { setSource(what + ".qml", { win: root }) }
+                }
             }
         }
         Frame { // what happened
