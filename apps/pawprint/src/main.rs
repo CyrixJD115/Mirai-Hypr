@@ -21,6 +21,16 @@ fn sorry(e: &str) -> ExitCode {
 fn main() -> ExitCode {
     let began = std::time::Instant::now();
     let words: Vec<String> = std::env::args().skip(1).collect();
+    // What there is on the screens, for scripts and agents.
+    if words == ["things"] {
+        return match paw_core::call::things() {
+            Ok(all) => {
+                println!("{all}");
+                ExitCode::SUCCESS
+            }
+            Err(e) => sorry(&e),
+        };
+    }
     // First of all what needs no window: one that holds a film must not touch the graphics card.
     let next = Call::read(&words).and_then(|call| Ok((call.clone(), call.go()?)));
     let (call, next) = match next {

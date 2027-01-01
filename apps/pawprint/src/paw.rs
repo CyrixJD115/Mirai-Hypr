@@ -13,7 +13,7 @@ use paw_core::call::{self, Call, Goal, Next};
 use paw_core::choice::{self, Then};
 use paw_core::paint::{Fonts, Frame, Mark};
 use paw_core::record::Sound;
-use paw_core::{Choices, How, Place, Shot, What, desk, dress, keep, read, record};
+use paw_core::{Choices, How, Place, Shot, What, desk, dress, keep, read, record, take};
 use rt::{App, Handle, Result, Task};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -91,7 +91,8 @@ impl Paw {
         // One that moves has a picture that stands for it.
         let wall = if den_core::walls::is_live(&wall) { den_core::walls::still(&wall).display().to_string() } else { wall };
         let kept: Option<Frame> = std::fs::read(memory_file()).ok().and_then(|t| serde_json::from_slice::<Value>(&t).ok()).and_then(|v| serde_json::from_value(v["frame"].clone()).ok());
-        Frame { from: ink(&p.accent), to: ink(&p.bg), wall, ..kept.unwrap_or_default() }
+        // How it looks is remembered, but not every picture shall have one.
+        Frame { on: false, from: ink(&p.accent), to: ink(&p.bg), wall, ..kept.unwrap_or_default() }
     }
 
     /// What the window is bound to that does not come from a picture.
@@ -115,7 +116,7 @@ impl Paw {
         self.tell(rt, &lock(&self.call));
         rt.batch(|b| {
             b.set("tools", std::fs::read(memory_file()).ok().and_then(|t| serde_json::from_slice::<Value>(&t).ok()).map_or(json!({}), |v| v["tools"].clone()));
-            b.set("can", json!({ "words": installed("tesseract"), "codes": installed("zbarimg"), "film": installed("wf-recorder"), "ffmpeg": installed("ffmpeg"), "trash": installed("gio") }));
+            b.set("can", json!({ "words": installed("tesseract"), "codes": true, "film": installed("wf-recorder"), "ffmpeg": installed("ffmpeg"), "trash": installed("gio") }));
             // A test has all windows in one, where it can reach them.
             b.set("inside", std::env::var_os("PAWPRINT_INSIDE").is_some());
         });
@@ -300,15 +301,26 @@ impl Paw {
             }
         };
         // Later, or for longer: as it is then, not as it was.
+        if call.how.delay > 0.0 && matches!(call.goal, Goal::Words | Goal::Codes) {
+            let shot = take::take(&what, &call.how)?;
+            self.read(rt, shot);
+            return Ok(());
+        }
         if call.goal == Goal::Film || call.how.delay > 0.0 {
             let next = call.with(what)?;
             self.go(rt, next);
             return Ok(());
         }
         let still = lock(&self.still).clone().get()?;
-        let (image, scale) = still.cut(t.place, call.how.pointer)?;
-        let mut shot = Shot { image, place: t.place, scale, title: t.title };
         let marked = lock(&self.sheet).as_ref().is_some_and(Sheet::marked);
+        let picture = call.goal == Goal::Picture;
+        // One that others cover is asked for by itself, so that it is whole.
+        let alone = (t.sort == "window" && !marked && still.covered(&t.id)).then(|| {
+            take::take(&what, &How { border: picture && call.how.border, shadow: picture && call.how.shadow, ..call.how }).ok()
+        }).flatten();
+        let whole = alone.is_some();
+        let (image, scale) = still.cut(t.place, call.how.pointer)?;
+        let mut shot = alone.unwrap_or(Shot { image, place: t.place, scale, title: t.title });
         if marked {
             let mut sheet = {
                 let whole = lock(&self.sheet);
@@ -323,7 +335,7 @@ impl Paw {
             }
             sheet.show(&self.files)?;
             shot.image = sheet.view().flat();
-        } else if t.sort == "window" && call.goal == Goal::Picture && (call.how.border || call.how.shadow) {
+        } else if t.sort == "window" && !whole && picture && (call.how.border || call.how.shadow) {
             shot = dress::on(shot, &t.id, &call.how)?;
         }
         if matches!(call.goal, Goal::Words | Goal::Codes) {
@@ -566,7 +578,12 @@ pub fn run(paw: Paw, next: Next, began: Instant) -> ExitCode {
         .background("film.turn", |task, (file, kind): (PathBuf, String)| Ok(record::turning(&file, &kind, &mut |done| task.progress(done))?.display().to_string()))
         .background("film.strip", beside(|p, task, a| Ok(film::strip(task, &serde_json::from_value::<PathBuf>(a[0].clone())?, a[1].as_u64().unwrap_or(8) as u32, &p.files).map(|()| Value::Null)?)))
         .on("film.copy", |_, file: PathBuf| Ok(keep::copy_file(&file)?))
-        .background("film.play", |_, file: PathBuf| Ok(keep::open(&file)?))
+        .on("film.play", |_, file: PathBuf| {
+            // In the surroundings that we were started in, not in our own lean ones.
+            let mut child = light::child("xdg-open").arg(file).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn()?;
+            thread::spawn(move || child.wait());
+            Ok(())
+        })
         .on("trash", |_, file: PathBuf| Ok(keep::trash(&file)?))
         // ---- words, files, the web ----
         .on("words.copy", on(|_, _, t| Ok(keep::copy_words(t.as_str().unwrap_or_default()).map(|()| Value::Null)?)))

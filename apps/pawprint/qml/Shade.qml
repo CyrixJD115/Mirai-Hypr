@@ -16,6 +16,8 @@ FocusScope {
     focus: true
     /// The keys are for choosing again, not for a number that was typed.
     function hold() { touch.forceActiveFocus() }
+    Accessible.role: Accessible.Pane
+    Accessible.name: "Screen " + screen.name + (mine && chooser.now ? ". Lit: " + chooser.name(chooser.now) : "")
     readonly property alias hand: touch
     readonly property alias dark: night
     readonly property alias picture: art
