@@ -300,9 +300,10 @@ impl Paw {
             }
         };
         // Later, or for longer: as it is then, not as it was.
+        let codes = call.goal == Goal::Codes;
         if call.how.delay > 0.0 && matches!(call.goal, Goal::Words | Goal::Codes) {
             let shot = take::take(&what, &call.how)?;
-            self.read(rt, shot);
+            self.read(rt, shot, codes);
             return Ok(());
         }
         if call.goal == Goal::Film || call.how.delay > 0.0 {
@@ -338,7 +339,7 @@ impl Paw {
             shot = dress::on(shot, &t.id, &call.how)?;
         }
         if matches!(call.goal, Goal::Words | Goal::Codes) {
-            self.read(rt, shot);
+            self.read(rt, shot, codes);
             return Ok(());
         }
         let next = call.chosen(shot)?;
@@ -346,29 +347,45 @@ impl Paw {
         Ok(())
     }
 
-    /// The words and codes in a picture, in a small window.
-    fn read(self: &Arc<Self>, rt: &Handle, shot: Shot) {
+    /// The words and codes in a picture: to the clipboard, and into a small window if somebody wants to see them.
+    fn read(self: &Arc<Self>, rt: &Handle, shot: Shot, codes: bool) {
         let (me, rt) = (self.clone(), rt.clone());
+        if !Choices::read().show_words {
+            // The screens show themselves again already, and this ends once it is copied.
+            thread::spawn(move || {
+                let found = me.words(&shot.image, codes);
+                let (words, why) = (found["first"].as_str().unwrap_or_default(), found["why"].as_str().unwrap_or_default());
+                if found["copied"] == true {
+                    println!("{words}");
+                    paw_core::tell("Copied", words, None);
+                } else {
+                    paw_core::tell("Nothing copied", if why.is_empty() { "the clipboard cannot be reached" } else { why }, None);
+                }
+                rt.quit(0);
+            });
+            return;
+        }
         let file = self.files.write(&shot.image).unwrap_or_default();
         rt.set("words", json!({ "busy": true, "file": file, "w": shot.image.width(), "h": shot.image.height() }));
         *lock(&self.sheet) = Some(Sheet::new(shot.image.clone(), shot.title, self.fonts(), self.frame()));
         rt.set("mode", "words");
         thread::spawn(move || {
-            let found = me.words(&shot.image);
+            let found = me.words(&shot.image, codes);
             rt.set("words", json!({ "busy": false, "file": file, "w": shot.image.width(), "h": shot.image.height(), "found": found }));
         });
     }
 
-    fn words(&self, im: &image::RgbaImage) -> Value {
+    /// `code` is whether somebody asked for what a code says, and not for the words around it.
+    fn words(&self, im: &image::RgbaImage, code: bool) -> Value {
         let (text, codes) = thread::scope(|t| {
             let codes = t.spawn(|| read::codes(im));
             (read::words(im), codes.join().unwrap_or_else(|_| Err(String::new())))
         });
         let codes = codes.unwrap_or_default();
         let (text, why) = match text { Ok(t) => (t, String::new()), Err(e) => (String::new(), e) };
-        let first = if text.is_empty() { codes.join("\n") } else { text.clone() };
+        let first = if text.is_empty() || code && !codes.is_empty() { codes.join("\n") } else { text.clone() };
         let copied = !first.is_empty() && keep::copy_words(&first).is_ok();
-        json!({ "text": text, "links": read::links(&text), "codes": codes, "why": why, "copied": copied })
+        json!({ "text": text, "links": read::links(&text), "codes": codes, "why": why, "first": first, "copied": copied })
     }
 
     /// The picture goes somewhere.
@@ -396,7 +413,7 @@ impl Paw {
                 keep::save_as(&view.finished(), &file)?;
                 return Ok(json!({ "file": path(file) }));
             }
-            "words" => return Ok(self.words(&view.flat())),
+            "words" => return Ok(self.words(&view.flat(), false)),
             other => return Err(format!("a picture cannot go to {other}")),
         };
         if let Some(s) = lock(&self.sheet).as_mut() {
@@ -436,9 +453,18 @@ fn time(what: &str) {
     }
 }
 
+/// Hyprland is told before there is a window, so that none is tiled first and moves then. It
+/// remembers that until it reads its settings again; once is enough.
+fn in_the_middle(on: bool) {
+    let rule = format!("(function() if PAWPRINT_FLOATS == {on} then return end PAWPRINT_FLOATS = {on} \
+        hl.window_rule({{ name = 'pawprint', enabled = {on}, match = {{ class = '^(pawprint)$' }}, float = true, center = true }}) end)()");
+    let _ = hypr::eval(&rule); // without Hyprland there is nobody to tell
+}
+
 pub fn run(paw: Paw, next: Next, began: Instant) -> ExitCode {
     let _ = BEGAN.set(began);
     time("settings read");
+    in_the_middle(Choices::read().float);
     let paw = Arc::new(paw);
     // One for each command.
     let on = |f: fn(&Arc<Paw>, &Handle, Value) -> Result<Value>| {

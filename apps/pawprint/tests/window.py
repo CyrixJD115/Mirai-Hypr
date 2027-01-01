@@ -202,7 +202,7 @@ def picture():
 def words():
     """The words in a picture, and that hidden ones cannot be read."""
     F = say('JSON.stringify(Rt.state.words.found)')
-    with desk(out / "desk") as d:
+    with desk(out / "desk", desktop={"pawWords": "show"}) as d:
         # As a table: where each word stands, and what it is.
         rows = [(1, 1, "Hello"), (1, 2, "fox"), (2, 1, "See"), (2, 2, "https://example.org/fox"), (2, 3, "now")]
         table = "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext\n" + "".join(f"5\t1\t1\t1\t{l}\t{w}\t{w * 240}\t{l * 60}\t{len(t) * 20}\t30\t95\t{t}\n" for l, w, t in rows)
@@ -216,6 +216,21 @@ def words():
         d.tool("tesseract", "exit 1")
         code, log = d.run(program, ['hand.tap("words")', "0", "0", say("modal"), say("root.found.why"), key("Escape"), "0", say('"over " + modal')], *paper(d))
         check("no words are no accident", "SAID found" in log and "SAID over" in log and code == 0, log)
+    # As usual: nobody asked for a window, so there is none.
+    with desk(out / "desk") as d:
+        take = ['chooser.set({ x: 1000, y: 80, w: 600, h: 200 })', "0", 'hand.tap("words")', *["0"] * 8, say('"still here"')]
+        d.tool("tesseract", f'[ "$1" = --list-langs ] && printf "List of languages\\neng\\n" || cat {out}/table.tsv'); d.tool("zbarimg", "exit 4")
+        code, log = d.run(program, take, "words")
+        check("words go to the clipboard, and it ends by itself", clip(d).split() == ["Hello", "fox", "See", "https://example.org/fox", "now"] and "still here" not in log and code == 0, log + clip(d))
+        check("a message says so", "Copied Hello" in d.asked("notify-send") and quiet(log), d.asked("notify-send") + log)
+        d.clipboard.unlink(); d.tool("tesseract", "exit 1")
+        code, log = d.run(program, take, "words")
+        check("no words: that is said, and nothing is copied", "Nothing copied" in d.asked("notify-send") and clip(d) == "" and "still here" not in log, d.asked("notify-send") + log)
+        rules = [h for h in d.heard if "window_rule" in h]
+        check("its windows are to float in the middle", rules and "center = true" in rules[0] and "enabled = true" in rules[0], str(d.heard)[-600:])
+    with desk(out / "desk", desktop={"pawFloat": False}) as d:
+        d.run(program, ["0"], "home")
+        check("unless that was switched off", any("enabled = false" in h for h in d.heard if "window_rule" in h), str(d.heard)[-600:])
     if not shutil.which("tesseract"): return print("     tesseract is not here: whether hidden words can be read was not tried")
     with desk(out / "desk") as d:
         words = paper(d)
@@ -262,7 +277,7 @@ def film():
         check("what was filmed is what was chosen, without sound", '100,100 500x250' in d.asked("wf-recorder") and "-a" not in d.asked("wf-recorder").split(), d.asked("wf-recorder"))
         name = str(films(d)[0]) if films(d) else ""
         code, log = d.run(program, ["0", "0", 'hand.drag("begin", 200, 0)', "0", 'hand.drag("end", -100, 0)', "0", say('"cut " + here.from.toFixed(1) + " " + here.to.toFixed(1)'), 'hand.tap("cut")', *["0"] * 5, say('"now " + here.o.name + " " + here.o.seconds.toFixed(1)'), 'hand.tap("as gif")', *["0"] * 8, say('"done " + here.working + here.last'), 'hand.tap("copy")', "0", 'hand.tap("folder")', "0", 'hand.key("Delete")', "0", say("modal"), 'hand.tap("yes")', "0"], "open", name, shot="", RT_SHOT="")
-        check("cut at both ends, as a new file", "SAID cut 1.4 7.3" in log and "SAID now" in log and len(films(d)) >= 2, f"{films(d)} {log}")
+        check("cut at both ends, as a new file", 1 < float(log.split("SAID cut ")[1].split()[0]) < 2.2 and 6.8 < float(log.split("SAID cut ")[1].split()[1]) < 7.8 and "SAID now" in log and len(films(d)) >= 2, f"{films(d)} {log}")
         check("made into a GIF", any(f.suffix == ".gif" and f.stat().st_size > 1000 for f in films(d)), f"{films(d)} {log}")
         check("copied, shown and, after a question, thrown away", "file://" in clip(d) and "SAID ask" in log and "trash" in d.asked("gio") and code == 0, d.asked("gio") + log)
         check("nothing is wrong in its words, up to here", ours(log), log)

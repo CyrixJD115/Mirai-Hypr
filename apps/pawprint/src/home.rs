@@ -35,7 +35,7 @@ pub fn show(rt: &Handle, store: &Store) {
     };
     let ways: serde_json::Map<String, Value> = paw::offers(store.binds()).iter().filter(|o| o.there).map(|o| (o.command.to_owned(), keys(&o.keys).into())).collect();
     let short = |p: &PathBuf| std::env::var_os("HOME").and_then(|h| p.strip_prefix(h).ok().map(|r| format!("~/{}", r.display()))).unwrap_or_else(|| p.display().to_string());
-    rt.set("home", json!({ "after": after, "how": c.how, "sound": c.sound, "folder": short(&c.folder), "films": short(&c.films), "keys": ways }));
+    rt.set("home", json!({ "after": after, "words": if c.show_words { "show" } else { "copy" }, "how": c.how, "sound": c.sound, "folder": short(&c.folder), "films": short(&c.films), "keys": ways }));
 }
 
 /// The last pictures and films. Those of films are made when they are missing, which takes a moment.

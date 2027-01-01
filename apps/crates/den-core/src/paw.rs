@@ -9,6 +9,8 @@ use serde_json::{Value, json};
 pub fn default(id: &str) -> Value {
     match id.trim_start_matches("desktop:") {
         "pawAfter" => json!("edit"),
+        "pawWords" => json!("copy"),
+        "pawFloat" => json!(true),
         "pawName" => json!("{date}_{time}"),
         "pawFormat" => json!("png"),
         "pawQuality" => json!(90),

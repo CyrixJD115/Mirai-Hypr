@@ -129,7 +129,7 @@ FocusScope {
                     Fold { shown: root.goal === "picture"; Field { title: "Then"; Pills { objectName: "after"; of: [["edit", "Edit"], ["ask", "Ask"], ["copy", "Copy"], ["save", "Save"], ["both", "Both"]]; most: 340; value: root.o.after; onChosen: v => root.set("pawAfter", v) } } }
                     Fold { shown: root.goal === "picture"; Field { title: "A window's border"; Toggle { objectName: "home border"; Accessible.name: "A window's border"; on: root.o.how?.border ?? true; onClicked: root.set("pawBorder", !on) } } }
                     Fold { shown: root.goal === "picture"; Field { title: "A window's shadow"; Toggle { objectName: "home shadow"; Accessible.name: "A window's shadow"; on: root.o.how?.shadow ?? false; onClicked: root.set("pawShadow", !on) } } }
-                    Fold { shown: root.goal === "words"; Note { text: "They are copied at once"; more: "And shown, with their addresses and codes. Everything is read on this computer." } }
+                    Fold { shown: root.goal === "words"; Field { title: "Then"; help: root.o.words === "show" ? "With their addresses and codes" : "A short message says so, and no window opens"; Pills { objectName: "words after"; of: [["copy", "Just copy"], ["show", "Copy and show"]]; most: 340; value: root.o.words; onChosen: v => root.set("pawWords", v) } } }
                     Fold { shown: root.goal === "film"; Note { text: root.o.films; more: "It counts to three first. A small pill has its clock, and ends it." } }
                 }
             }

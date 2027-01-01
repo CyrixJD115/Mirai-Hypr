@@ -53,7 +53,8 @@ The six dots at the bottom are to drag the picture into another window. Marks th
 
 **A film** begins after three seconds, or at once with Space. Its pill stands at an edge that is not in the film, on another screen
 if need be; when every screen is filmed there is none, and the shortcut or the island ends it. Then the film can be played, cut at both ends, and made into
-MP4, WebM or GIF. **Words** come in a small window, copied already, with their addresses and codes.
+MP4, WebM or GIF. **Words** go straight to the clipboard, and a short message says which. To have them in a small
+window too, with their addresses and codes, set `desktop:pawWords` to `show`.
 
 **`pawprint home`** has all of it as buttons, with the settings and the last pictures and films.
 
@@ -89,6 +90,8 @@ is said on the error output, and the program ends with 1.
 | Setting | |
 | --- | --- |
 | `desktop:pawAfter` | After a picture: `edit`, `ask`, `copy`, `save`, `both` |
+| `desktop:pawWords` | Words and codes from the screen: `copy`, or `show` for a window as well |
+| `desktop:pawFloat` | Its windows float in the middle of the screen. Off: tiled like any other |
 | `desktop:pawPointer`, `pawBorder`, `pawShadow` | With the pointer; a window's border; room and a shadow around it |
 | `desktop:pawDelay` | Seconds to wait before |
 | `desktop:pawFilm`, `pawFps`, `pawSound` | `mp4`, `webm`, `gif`, `webp`; `30`, `60`, or `0` for as many as the screen shows; `none`, `desktop`, `microphone`, `both` |

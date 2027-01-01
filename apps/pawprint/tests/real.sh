@@ -38,6 +38,9 @@ sleep 1.5
 at() { echo $(( $1 * 1920 / 4480 )) $(( $2 * 1080 / 1440 )); }
 begin() { : >"$OUT/say.log"; "$PROGRAM" "$@" >>"$OUT/say.log" 2>&1 & P=$!; for _ in $(seq 100); do grep -q "drawn after" "$OUT/say.log" && break; sleep .02; done; }
 over() { hyprctl layers | grep -c furarchy-pawprint; }
+# Floating, and its middle is the middle of its screen.
+middle() { hyprctl -j clients | jq -e --argjson m "$(hyprctl -j monitors)" '.[] | select(.class == "pawprint") | . as $c | ($m[] | select(.id == $c.monitor)) as $s
+    | $c.floating and (($c.at[0] + $c.size[0] / 2 - $s.x - $s.width / 2) | fabs) < 3 and (($c.at[1] + $c.size[1] / 2 - $s.y - $s.height / 2) | fabs) < 3' >/dev/null; }
 if [ "${3:-}" = plain ]; then
     begin; sleep 1; grim "$OUT/plain.png"
     check "without layers there is a window over every screen" '[ "$(hyprctl -j clients | jq "[.[] | select(.class == \"pawprint\" and .fullscreen > 0) | .monitor] | sort | unique | length")" = 2 ] && [ $(over) = 0 ]'
@@ -71,6 +74,8 @@ move $A 20 40; move $B 960 40; sleep .8; grim -o WAYLAND-1 "$OUT/drag-before.png
 check "a picture can be dragged into another window" '[ "$(magick "$OUT/drag-after.png" -format "%[hex:p{1300,300}]" info: | cut -c1-6)" = 40C080 ]'
 grep -hE "[.]qml" "$OUT/a.log" "$OUT/b.log" >>"$OUT/wrong.log"; kill $A $B 2>/dev/null; sleep .5
 
+hyprctl eval 'hl.window_rule({ name = "two", enabled = false, match = { class = "^pawprint$" } })' >/dev/null # from here on it is only Pawprint's own
+
 # A film of an area, with the real recorder: the pill and the rim are never in it.
 pawed() { hyprctl -j layers | jq -r --arg n "$1" '[.[] | .levels[][] | select(.namespace == $n)] | length'; }
 begin record --sound none; "$MOUSE" drag $(at 300 200) $(at 1100 700); sleep .5; grim -o WAYLAND-1 "$OUT/6-film.png"
@@ -84,8 +89,16 @@ F=$(ls "$HOME"/Videos/*.mp4 2>/dev/null | head -1)
 check "Stop on the pill ends it, and the film is there" '[ -n "$F" ] && [ "$(ffprobe -v error -select_streams v -show_entries stream=width,height -of csv=p=0 "$F")" = 800,500 ]'
 [ -n "$F" ] && ffmpeg -v error -ss 1 -i "$F" -frames:v 1 "$OUT/film.png"
 check "the panel is a window" 'hyprctl clients | grep -q "class: pawprint" && [ $(pawed furarchy-pawprint-pill) = 0 ]'
+check "in the middle of the screen, above the others" middle
 grep -E "[.]qml" "$OUT/say.log" >>"$OUT/wrong.log"
 kill $P 2>/dev/null; sleep .4
+paws() { hyprctl -j clients | jq '[.[] | select(.class == "pawprint")] | length'; }
+home() { for _ in $(seq 50); do [ "$(paws)" = 0 ] && break; sleep .1; done; "$PROGRAM" home >"$OUT/say.log" 2>&1 & P=$!; for _ in $(seq 80); do [ "$(paws)" = 1 ] && break; sleep .1; done; sleep .8; }
+home; grim -o WAYLAND-1 "$OUT/9-home.png"
+check "so is the start window" middle
+kill $P; jq '.pawFloat = false' "$HOME/.config/furarchy/hypr-shell.json" >"$OUT/off.json" && cp "$OUT/off.json" "$HOME/.config/furarchy/hypr-shell.json"; home
+check "switched off it is tiled like the others" '[ "$(hyprctl -j clients | jq -c "[.[] | select(.class == \"pawprint\") | .floating]")" = "[false]" ]'
+kill $P; sleep .4; jq 'del(.pawFloat)' "$OUT/off.json" >"$HOME/.config/furarchy/hypr-shell.json"
 # All of one screen: the pill has to go to the other one.
 "$PROGRAM" record screen WAYLAND-1 --sound none >"$OUT/say.log" 2>&1 & P=$!; sleep 2.5
 check "with one screen filmed the pill is on the other" '[ "$(hyprctl -j layers | jq -r "to_entries[] | select([.value.levels[][].namespace] | index(\"furarchy-pawprint-pill\")) | .key")" = SIDE ]'

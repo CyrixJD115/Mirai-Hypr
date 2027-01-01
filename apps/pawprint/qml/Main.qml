@@ -6,7 +6,9 @@ import "../den"
 // everything that comes after it.
 Window {
     id: root
-    width: 1200; height: 800
+    /// As large as what is in it needs: words are few, a picture is not.
+    readonly property size fit: ({ words: Qt.size(760, 520), home: Qt.size(1040, 780), ask: Qt.size(1040, 700), film: Qt.size(1040, 780) })[mode] ?? Qt.size(1200, 800)
+    width: fit.width; height: fit.height
     minimumWidth: 720; minimumHeight: 480
     title: "Pawprint"
     color: Look.ink
@@ -87,7 +89,7 @@ Window {
         focus: root.mode === "choose"
         active: root.inside && root.mode === "choose"
         visible: root.choosing
-        Component.onCompleted: { if (root.inside) { root.width = Qt.binding(() => root.mode === "choose" ? chooser.still.all.w : 1200); root.height = Qt.binding(() => root.mode === "choose" ? chooser.still.all.h : 800) } }
+        Component.onCompleted: { if (root.inside) { root.width = Qt.binding(() => root.mode === "choose" ? chooser.still.all.w : root.fit.width); root.height = Qt.binding(() => root.mode === "choose" ? chooser.still.all.h : root.fit.height) } }
         sourceComponent: Item {
             objectName: "desk"
             focus: true

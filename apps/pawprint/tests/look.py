@@ -55,7 +55,7 @@ SHOTS = {
     "typing": ({}, PICTURE, [size(1200, 800), "studio.pick('text'); studio.press({x:600,y:330},1,0)", "hand.type('Look here')", "hand.key('Shift+Return')", "hand.type('twice')", "0", "0"]),
     "crop": ({}, PICTURE, [size(1200, 800), "studio.pick('crop')", "0", "hand.drag('crop se', -300, -160)", "0", "0"]),
     "asking": ({}, PICTURE, [size(1200, 800), *EDIT[:2], "root.close()", "0", "0"]),
-    "words": ({}, ["words"], ['chooser.set({ x: 1000, y: 80, w: 600, h: 200 })', "0", 'hand.tap("words")', *["0"] * 9], reads),
+    "words": ({"pawWords": "show"}, ["words"], ['chooser.set({ x: 1000, y: 80, w: 600, h: 200 })', "0", 'hand.tap("words")', *["0"] * 9], reads),
     "then": ({"pawAfter": "ask"}, [], ['hand.tap("desk", 1300, 300)', *["0"] * 4]),
     "count": ({}, ["record"], [*COUNT, "0"]),
     "filming": ({}, ["record"], [*COUNT, "0", 'hand.tap("skip")', *["0"] * 6]),

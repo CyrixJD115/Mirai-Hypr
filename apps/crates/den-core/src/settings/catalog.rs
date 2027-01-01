@@ -316,6 +316,9 @@ fn shell(l: &mut List) {
     l.at("shots", "After a picture");
     l.choice("desktop:pawAfter", "Then", "What Pawprint does with a picture it took",
         &[(json!("edit"), "Open the editor"), (json!("ask"), "Ask"), (json!("copy"), "Copy it"), (json!("save"), "Save it"), (json!("both"), "Copy and save")]).words("pawprint screenshot editor clipboard copy save");
+    l.choice("desktop:pawWords", "Words from the screen", "What happens with the text it reads, and with codes",
+        &[(json!("copy"), "Just copy"), (json!("show"), "Copy and show")]).words("pawprint ocr text extract clipboard qr code window");
+    l.switch("desktop:pawFloat", "Windows in the middle", "Its editor and the others float there. Off: they are tiled like any window").words("pawprint screenshot floating center centre popup tiled");
     l.at("shots", "How it is taken");
     l.switch("desktop:pawPointer", "With the pointer", "").words("pawprint screenshot mouse cursor");
     l.switch("desktop:pawBorder", "Border of a window", "The line Hyprland draws around it").words("pawprint screenshot frame outline");

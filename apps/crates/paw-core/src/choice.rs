@@ -67,6 +67,10 @@ pub struct Choices {
     pub folder: PathBuf,
     pub films: PathBuf,
     pub then: Then,
+    /// What was read is shown in a window, and not only copied.
+    pub show_words: bool,
+    /// Its windows float in the middle of the screen.
+    pub float: bool,
     /// A file's name, with `{date}` and the like in it.
     pub name: String,
     pub format: Format,
@@ -110,6 +114,8 @@ impl Choices {
                 Some("both") => Then { copy: true, save: true, ..Then::default() },
                 _ => Then { edit: true, ..Then::default() },
             },
+            show_words: get("pawWords") == "show",
+            float: get("pawFloat") != false,
             name: get("pawName").as_str().map(str::trim).filter(|n| !n.is_empty()).unwrap_or("{date}_{time}").to_owned(),
             format: serde_json::from_value(get("pawFormat")).unwrap_or_default(),
             quality: num("pawQuality").clamp(1.0, 100.0) as u8,
