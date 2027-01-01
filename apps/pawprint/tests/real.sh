@@ -1,6 +1,7 @@
 #!/bin/bash
 # Pawprint over real screens: layers, a mouse and keys, in an invisible Hyprland with
-# a profile of its own. Look at the pictures. usage: tests/real.sh PROGRAM <new output dir>
+# a profile of its own. Look at the pictures. usage: tests/real.sh PROGRAM <new output dir> [plain]
+# plain: as on a computer without layer-shell-qt.
 # No service of the desktop is started in it: portals hang without a real session.
 # needs the test mouse: cargo build --locked --release --manifest-path tests/mouse/Cargo.toml --target-dir build/mouse
 set -u
@@ -11,6 +12,7 @@ if [ -z "${INNER:-}" ]; then
     mkdir -p "$OUT/home/.config/"{hypr,furarchy,kitty} "$OUT/home/.local/state/furarchy"; RT=$(mktemp -d "$OUT/rt.XXXX"); chmod 700 "$RT"
     echo '<busconfig><type>session</type><listen>unix:tmpdir=/tmp</listen><policy context="default"><allow send_destination="*" eavesdrop="true"/><allow eavesdrop="true"/><allow own="*"/></policy></busconfig>' >"$OUT/bus.conf"
     HIDE=(); for n in /dev/nvidia*; do [ -c "$n" ] && HIDE+=(--bind /dev/null "$n"); done
+    [ "${3:-}" = plain ] && HIDE+=(--tmpfs /usr/lib/qt6/qml/org/kde/layershell)
     exec bwrap --dev-bind / / "${HIDE[@]}" --bind "$RT" "/run/user/$UID" --unshare-pid --proc /proc --die-with-parent \
         --setenv INNER 1 --setenv OUT "$OUT" --setenv PROGRAM "$PROGRAM" --setenv HOME "$OUT/home" --setenv XDG_RUNTIME_DIR "/run/user/$UID" --setenv PAWPRINT_TIME 1 \
         --unsetenv XDG_CONFIG_HOME --unsetenv XDG_STATE_HOME --unsetenv XDG_DATA_HOME --unsetenv XDG_CACHE_HOME \
@@ -36,6 +38,13 @@ sleep 1.5
 at() { echo $(( $1 * 1920 / 4480 )) $(( $2 * 1080 / 1440 )); }
 begin() { : >"$OUT/say.log"; "$PROGRAM" "$@" >>"$OUT/say.log" 2>&1 & P=$!; for _ in $(seq 100); do grep -q "drawn after" "$OUT/say.log" && break; sleep .02; done; }
 over() { hyprctl layers | grep -c furarchy-pawprint; }
+if [ "${3:-}" = plain ]; then
+    begin; sleep 1; grim "$OUT/plain.png"
+    check "without layers there is a window over every screen" '[ "$(hyprctl -j clients | jq "[.[] | select(.class == \"pawprint\" and .fullscreen > 0) | .monitor] | sort | unique | length")" = 2 ] && [ $(over) = 0 ]'
+    "$MOUSE" drag $(at 300 200) $(at 1100 700); sleep .5; wtype -k Return; sleep 1.5; grim -o WAYLAND-1 "$OUT/plain-edit.png"
+    check "and the picture comes into the editor" '[ "$(hyprctl -j clients | jq "[.[] | select(.class == \"pawprint\")] | length")" = 1 ]'
+    kill $P 2>/dev/null; kill $H; sleep .3; kill $K; exit $FAIL
+fi
 times=(); for _ in 1 2 3 4 5; do begin; times+=("$(grep -m1 -oE 'drawn after [0-9]+' "$OUT/say.log" | cut -d' ' -f3)"); sleep .4; wtype -k Escape; sleep .5; done
 cat "$OUT/say.log" >"$OUT/times.log"; echo "first frame after: ${times[*]} ms"
 check "Escape leaves nothing behind" '[ $(over) = 0 ] && ! kill -0 $P 2>/dev/null && [ -z "$(ls "$XDG_RUNTIME_DIR/pawprint" 2>/dev/null | grep w-)" ]'
